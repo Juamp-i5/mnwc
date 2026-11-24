@@ -8,8 +8,7 @@ import {
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseEnv } from "./supabase-env";
-
-type Player = { page: Page; context: BrowserContext; username: string };
+import { type Player } from "./teams";
 
 type Fixtures = {
   /** Cuenta nueva con sesión y sin perfil. */

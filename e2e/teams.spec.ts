@@ -1,24 +1,8 @@
-import { type Page } from "@playwright/test";
 import { expect, test, uniqueName } from "./fixtures";
+import { createTeam, invite, inviteSection } from "./teams";
 
 const INVITED = "Te invitaron a un equipo";
 const NOTICE = "1 invitación pendiente";
-
-async function createTeam(page: Page, name = uniqueName("Equipo ")) {
-  await page.goto("/equipos/crear");
-  await page.getByLabel("Nombre del equipo").fill(name);
-  await page.getByLabel("Rol de juego").selectOption("mid");
-  await page.getByRole("button", { name: "Crear equipo" }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  return { name, path: new URL(page.url()).pathname };
-}
-
-async function invite(page: Page, username: string) {
-  await page.getByLabel("Nombre de usuario exacto").fill(username);
-  await page.getByLabel("Tipo").selectOption("suplente");
-  await page.getByLabel("Rol de juego").selectOption("top");
-  await page.getByRole("button", { name: "Enviar invitación" }).click();
-}
 
 test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   const captain = await newPlayer();
@@ -99,14 +83,14 @@ test("un error conserva lo escrito y el foco", async ({ newPlayer }) => {
   // El guion bajo no es comodín: jugX no debe encontrar a jug_.
   const wildcard = username.replace(/.$/, "_");
   await field.fill(wildcard);
-  await page.getByLabel("Tipo").selectOption("staff");
+  await inviteSection(page).getByLabel("Tipo").selectOption("staff");
   await field.press("Enter");
   await expect(
     page.getByText("No existe un jugador con ese nombre."),
   ).toBeVisible();
   await expect(field).toHaveValue(wildcard);
   await expect(field).toBeFocused();
-  await expect(page.getByLabel("Tipo")).toHaveValue("staff");
+  await expect(inviteSection(page).getByLabel("Tipo")).toHaveValue("staff");
 
   await field.fill(username);
   await field.press("Enter");
