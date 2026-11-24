@@ -63,3 +63,12 @@ export const invitationSchema = z
     ...membership,
   })
   .refine(hasRequiredRole, roleError);
+
+export const memberSchema = z.object({
+  equipo_id: idSchema,
+  perfil_id: z.uuid(),
+});
+
+export const memberRoleSchema = memberSchema
+  .extend(membership)
+  .refine(hasRequiredRole, roleError);

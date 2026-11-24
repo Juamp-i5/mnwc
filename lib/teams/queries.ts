@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { LOGO_BUCKET } from "@/lib/teams/logo";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
 
 // Los CHECK de la base garantizan estos valores.
@@ -55,7 +56,7 @@ export const getTeam = cache(async (slug: string) => {
   const supabase = await createClient();
   const { data: team, error } = await supabase
     .from("equipos")
-    .select("id, nombre, region, disuelto_en")
+    .select("id, nombre, region, logo_ruta, disuelto_en")
     .eq("slug", slug)
     .maybeSingle();
   if (error) fail(error);
@@ -75,6 +76,10 @@ export const getTeam = cache(async (slug: string) => {
     id: team.id,
     name: team.nombre,
     region: team.region,
+    logoUrl:
+      team.logo_ruta &&
+      supabase.storage.from(LOGO_BUCKET).getPublicUrl(team.logo_ruta).data
+        .publicUrl,
     isDissolved: team.disuelto_en !== null,
     members: members.map((row) => ({
       userId: row.perfil_id,

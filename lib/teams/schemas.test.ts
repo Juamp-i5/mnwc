@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitationSchema, teamSchema } from "@/lib/teams/schemas";
+import { invitationSchema, memberRoleSchema, teamSchema } from "@/lib/teams/schemas";
 
 const team = { nombre: "Lobos", tipo: "titular", rol_juego: "mid" };
 const invitation = {
@@ -54,4 +54,25 @@ describe("invitationSchema", () => {
       invitationSchema.safeParse({ ...invitation, ...change }).success,
     ).toBe(false);
   });
+});
+
+describe("memberRoleSchema", () => {
+  const member = {
+    equipo_id: "7",
+    perfil_id: "11111111-2222-4333-8444-555555555555",
+    tipo: "titular",
+    rol_juego: "mid",
+  };
+
+  it("acepta un cambio válido", () => {
+    expect(memberRoleSchema.parse(member).tipo).toBe("titular");
+  });
+
+  it.each([{ perfil_id: "1" }, { perfil_id: null }, { rol_juego: "" }])(
+    "rechaza %j",
+    (change) => {
+      const result = memberRoleSchema.safeParse({ ...member, ...change });
+      expect(result.success).toBe(false);
+    },
+  );
 });
