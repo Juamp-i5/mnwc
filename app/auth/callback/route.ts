@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
+import { logAuthFailure } from "@/lib/auth/log";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,11 +13,20 @@ export async function GET(request: NextRequest) {
   }
 
   const code = searchParams.get("code");
-  if (!code) redirect("/auth/error");
+  if (!code) {
+    logAuthFailure("proveedor", {
+      code: searchParams.get("error_code") ?? searchParams.get("error"),
+      message: searchParams.get("error_description"),
+    });
+    redirect("/auth/error");
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) redirect("/auth/error");
+  if (error) {
+    logAuthFailure("canje", error);
+    redirect("/auth/error");
+  }
 
   const { data: profile } = await supabase
     .from("perfiles")
