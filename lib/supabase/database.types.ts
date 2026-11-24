@@ -1,0 +1,349 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "cuentas_riot": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"perfil_id": string | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"perfil_id"?: string | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"perfil_id"?: string | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cuentas_riot_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cuentas_riot_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cuentas_riot_rango_id_fkey"
+      columns: ["rango_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"equipos": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"id": number,"logo_ruta": string | null,"nombre": string,"region": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"disuelto_en"?: string | null,"id"?: never,"logo_ruta"?: string | null,"nombre": string,"region"?: string,"slug": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"disuelto_en"?: string | null,"id"?: never,"logo_ruta"?: string | null,"nombre"?: string,"region"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invitaciones_equipos": {
+                  Row: {
+                    "creado_en": string,"creado_por": string,"equipo_id": number,"estado": string,"id": number,"perfil_id": string,"respondida_en": string | null,"rol_juego": string | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"creado_por": string,"equipo_id": number,"estado"?: string,"id"?: never,"perfil_id": string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"estado"?: string,"id"?: never,"perfil_id"?: string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitaciones_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitaciones_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitaciones_equipos_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"jugadores_equipos": {
+                  Row: {
+                    "creado_en": string,"creado_por": string,"equipo_id": number,"es_capitan": boolean,"id": number,"perfil_id": string,"rol_juego": string | null,"salida_en": string | null,"salida_por": string | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"creado_por": string,"equipo_id": number,"es_capitan"?: boolean,"id"?: never,"perfil_id": string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"es_capitan"?: boolean,"id"?: never,"perfil_id"?: string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "jugadores_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jugadores_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jugadores_equipos_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jugadores_equipos_salida_por_fkey"
+      columns: ["salida_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"perfiles": {
+                  Row: {
+                    "actualizado_en": string,"anonimizado_en": string | null,"creado_en": string,"id": string,"nombre_usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"creado_en"?: string,"id": string,"nombre_usuario": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"creado_en"?: string,"id"?: string,"nombre_usuario"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"rangos": {
+                  Row: {
+                    "division": string | null,"id": number,"liga": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "division"?: string | null,"id": number,"liga": string
+                  }
+                  Update: {
+                    "division"?: string | null,"id"?: number,"liga"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "actualizar_logo_equipo":
+{ Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined
+                           },
+"anonimizar_perfil":
+{ Args: { "p_perfil_id": string }; Returns: undefined
+                           },
+"cambiar_rol_jugador":
+{ Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: undefined
+                           },
+"cancelar_invitacion":
+{ Args: { "p_invitacion_id": number }; Returns: undefined
+                           },
+"crear_equipo":
+{ Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
+                           },
+"desvincular_cuenta_riot":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"disolver_equipo":
+{ Args: { "p_equipo_id": number }; Returns: undefined
+                           },
+"invitar_jugador":
+{ Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: number
+                           },
+"quitar_logo_equipo":
+{ Args: { "p_equipo_id": number,"p_motivo": string }; Returns: undefined
+                           },
+"responder_invitacion":
+{ Args: { "p_aceptar": boolean,"p_invitacion_id": number }; Returns: undefined
+                           },
+"retirar_jugador":
+{ Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"salir_equipo":
+{ Args: { "p_equipo_id": number }; Returns: undefined
+                           },
+"transferir_capitania":
+{ Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"vincular_cuenta_riot":
+{ Args: { "p_etiqueta": string,"p_metodo": string,"p_nombre_juego": string,"p_perfil_id": string,"p_puuid": string,"p_rango_id"?: number,"p_region": string }; Returns: number
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            
+          }
+        }
+} as const
