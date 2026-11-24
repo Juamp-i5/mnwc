@@ -38,7 +38,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 ## Forma de trabajar
 
 - Antes de programar una funcionalidad, resume en 3–5 líneas rutas, tablas y componentes.
-- Cambios pequeños. Corre `npm run lint`, `npm test` y `npm run build`; revisa en local los cambios de UI.
+- Cambios pequeños. Corre `npm run lint`, `npm test` y `npm run build`; revisa en local los cambios de UI. Si cambias un flujo, corre `npm run test:e2e` y ajusta `e2e/`; no repitas a mano en el navegador lo que ya cubren.
 - Corrige la causa, no el síntoma; primero reprodúcelo.
 - En lógica de negocio, escribe antes la prueba y comprueba que falla por la razón esperada.
 - Prueba comportamiento, no implementación. Si pasaría con la función vacía, no sirve.

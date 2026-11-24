@@ -18,6 +18,8 @@ La primera versión incluirá cuentas y perfiles, equipos, torneos y scrims para
 
 ## Empezar
 
+Sigue la [guía de instalación paso a paso](docs/guia-instalacion.md).
+
 1. Instala las dependencias:
 
    ```bash
@@ -49,7 +51,7 @@ La primera versión incluirá cuentas y perfiles, equipos, torneos y scrims para
 
 4. Para entrar con Discord o Google, crea `supabase/.env` (git lo ignora) y reinicia Supabase con `npx supabase stop` y `start`:
 
-   ```
+   ```text
    SUPABASE_AUTH_EXTERNAL_DISCORD_CLIENT_ID=
    SUPABASE_AUTH_EXTERNAL_DISCORD_SECRET=
    SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=
@@ -73,6 +75,7 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 | `npm run dev` | Servidor de desarrollo |
 | `npm run lint` | ESLint |
 | `npm test` | Pruebas unitarias (Vitest) |
+| `npm run test:e2e` | Pruebas de punta a punta (Playwright), con Supabase local encendido |
 | `npm run build` | Build de producción y revisión de tipos |
 | `npm start` | Sirve el build |
 
@@ -82,13 +85,14 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 | --- | --- |
 | `app/` | Rutas |
 | `components/` | Componentes; primitivas en `components/ui/` |
+| `e2e/` | Pruebas de punta a punta; solo corren contra Supabase local |
 | `lib/supabase/` | Clientes de Supabase y sesión |
 | `supabase/` | Configuración del CLI y migraciones |
 | `docs/` | Decisiones y preguntas abiertas |
 
 ## Contribuir
 
-- Trabaja en una rama y abre un pull request; el CI corre lint, pruebas y build, y prueba la base de datos.
+- Trabaja en una rama y abre un pull request; el CI corre lint, build y las pruebas unitarias, de base de datos y de punta a punta.
 - Commits en español con [Conventional Commits](https://www.conventionalcommits.org/es/).
 - Cambia el esquema solo con migraciones, probadas antes en local.
 - Las normas completas están en [CLAUDE.md](CLAUDE.md) y lo que falta por decidir, en [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md).

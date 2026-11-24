@@ -57,3 +57,35 @@ jobs:
       - run: npx --yes "$SUPABASE_CLI" db lint --fail-on error
 
       - run: npx --yes "$SUPABASE_CLI" test db
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_CLI: supabase@3.3.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      # Supabase local: no usa secretos ni el proyecto remoto.
+      - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - run: npm run test:e2e
+
+      # Los reportes contienen sesiones de prueba de una base que ya no existe.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
