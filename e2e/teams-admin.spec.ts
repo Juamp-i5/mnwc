@@ -157,7 +157,8 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
   await expect(page.getByText("Logo actualizado.")).toBeVisible();
   await expect(logo).toBeVisible();
   const first = (await logo.getAttribute("src"))!;
-  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  // Visible no es descargada: hay que esperar a que cargue.
+  await expect(logo).toHaveJSProperty("naturalWidth", 1);
 
   await field.setInputFiles(png);
   await page.getByRole("button", { name: "Cambiar logo" }).click();
