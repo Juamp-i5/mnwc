@@ -2,10 +2,11 @@ const CONSTRAINT_MESSAGES = {
   equipos_nombre_uk: "Ya existe un equipo con ese nombre.",
   invitaciones_equipos_pendiente_uk: "Ya tiene una invitación pendiente.",
   jugadores_equipos_miembro_uk: "El jugador ya está en el equipo.",
+  cuentas_riot_perfil_id_uk: "Ya tienes una cuenta de Riot vinculada.",
 };
 
 /** Traduce un error de la base sin mostrar detalles internos. */
-export function teamErrorMessage(error: { code: string; message: string }) {
+export function databaseErrorMessage(error: { code: string; message: string }) {
   // P0001: mensajes en español que lanzan nuestras funciones.
   if (error.code === "P0001") return `${error.message}.`;
   if (error.code === "42501") return "No tienes permiso para hacer esto.";

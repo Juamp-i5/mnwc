@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { type TeamFormState } from "@/app/equipos/actions";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { teamErrorMessage } from "@/lib/teams/errors";
+import { databaseErrorMessage } from "@/lib/database-errors";
 import { isLogoPath, LOGO_BUCKET } from "@/lib/teams/logo";
 import { idSchema, memberRoleSchema, memberSchema } from "@/lib/teams/schemas";
 
@@ -29,7 +29,7 @@ export async function changeMemberRole(
     p_tipo: tipo,
     p_rol_juego: rol_juego,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   return { success: "Rol actualizado." };
@@ -48,7 +48,7 @@ export async function removeMember(
     p_equipo_id: parsed.data.equipo_id,
     p_perfil_id: parsed.data.perfil_id,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   return {};
@@ -67,7 +67,7 @@ export async function transferCaptaincy(
     p_equipo_id: parsed.data.equipo_id,
     p_perfil_id: parsed.data.perfil_id,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   return {};
@@ -85,7 +85,7 @@ export async function leaveTeam(
   const { error } = await supabase.rpc("salir_equipo", {
     p_equipo_id: id.data,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   redirect("/equipos");
@@ -113,7 +113,7 @@ export async function dissolveTeam(
   const { error } = await supabase.rpc("disolver_equipo", {
     p_equipo_id: id.data,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   redirect("/equipos");
@@ -150,7 +150,7 @@ export async function updateLogo(
   if (typeof unused === "string" && path !== current) {
     await supabase.storage.from(LOGO_BUCKET).remove([unused]);
   }
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   return { success: isValidPath ? "Logo actualizado." : "Logo quitado." };
