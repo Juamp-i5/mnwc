@@ -33,7 +33,7 @@ Dos solicitudes simultáneas pueden pasar la misma validación en la app; un ín
 `torneo_id` se repite en `inscripciones_jugadores` porque un índice no cruza tablas. La FK compuesta `(inscripcion_id, torneo_id)` impide que se contradigan.
 
 ### D5. El cupo se protege bloqueando la fila del torneo
-Ocupan lugar las inscripciones confirmadas y las pendientes sin vencer. Toda función que cambia el cupo bloquea el torneo, marca las vencidas, cuenta y decide. No depende de una tarea programada: una reserva vencida se libera en cuanto alguien la necesita. Orden de bloqueo, para evitar deadlocks: **torneo → equipo → inscripción → pago**. Nunca se llama a la pasarela con un bloqueo abierto.
+Ocupan lugar las inscripciones confirmadas y las pendientes sin vencer. Toda función que cambia el cupo bloquea el torneo, marca las vencidas, cuenta y decide. No depende de una tarea programada: una reserva vencida se libera en cuanto alguien la necesita. Orden de bloqueo, para evitar deadlocks: **perfil propio → torneo → equipo → invitación o inscripción → pago**. Nunca se llama a la pasarela con un bloqueo abierto.
 
 ### D6. Puede haber varios pagos confirmados por inscripción
 Con dos pestañas abiertas se puede cobrar dos veces. Prohibirlo en la base haría fallar el webhook y el cobro real quedaría sin registrar. Se registra todo lo cobrado: el primero válido confirma y cualquier otro genera un reembolso. Solo el pago *abierto* es único por inscripción.
@@ -121,6 +121,8 @@ Convenciones: `id` es `bigint identity` salvo que se indique. Todas llevan `crea
 
 `creado_por` admite nulo solo para el primer admin, que se crea a mano por SQL.
 
+**privado.auditoria** — correcciones de admin y cambios de estado. Solo se inserta (trigger). `actor_id`? (nulo = sistema), `accion`, `tabla`, `registro_id text`, `antes jsonb`?, `despues jsonb`?, `motivo` (obligatorio si actúa un admin).
+
 **rangos** — catálogo ordenado, para comparar rangos con `<` y `>`.
 
 | Columna | Tipo | Regla |
@@ -138,10 +140,10 @@ Convenciones: `id` es `bigint identity` salvo que se indique. Todas llevan `crea
 | region | text | CHECK: `LAN` |
 | rango_id | smallint? | FK. Nulo = sin clasificar. SoloQ [S14] |
 | rango_actualizado_en | timestamptz? | |
-| verificada_en | timestamptz? | |
-| metodo_verificacion | text? | `icono`, `rso`; obligatorio si está verificada |
+| verificada_en | timestamptz? | Obligatorio si hay perfil; nulo si se desvinculó |
+| metodo_verificacion | text? | `icono`, `rso`; igual que `verificada_en` |
 
-Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Antes de guardar puuids reales hay que confirmar con Riot si cambian al pasar de clave personal a producción; si cambian, se recalculan desde el Riot ID.
+Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Solo se guardan vínculos verificados: como `puuid` es único, uno sin verificar le bloquearía la cuenta a su dueño. Vincula el servidor (`service_role`), después de comprobar con Riot. Antes de guardar puuids reales hay que confirmar con Riot si cambian al pasar de clave personal a producción; si cambian, se recalculan desde el Riot ID.
 
 **equipos**
 
@@ -160,7 +162,8 @@ Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Antes de gu
 | tipo | text | `titular`, `suplente`, `staff` |
 | rol_juego | text? | `top`, `jungla`, `mid`, `adc`, `support`, `coach`, `fill`. Obligatorio en titular y suplente |
 | es_capitan | boolean | Único `(equipo_id)` abierto con capitán |
-| salida_en | timestamptz? | Posterior a `creado_en` |
+| salida_en | timestamptz? | No anterior a `creado_en` |
+| salida_por | uuid? | FK. Quién cerró la fila; junto con `salida_en` |
 
 Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice único garantiza *como máximo* un capitán; que siempre haya uno lo garantizan las funciones (el capitán transfiere antes de salir).
 
@@ -264,8 +267,6 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 | comprobante_ruta | text? | Bucket privado; obligatorio desde `pagado` |
 | verificado_por | uuid? | FK. Quién verifica: [S24] |
 
-**privado.auditoria** — correcciones de admin y cambios de estado. Solo se inserta. `actor_id`? (nulo = sistema), `accion`, `tabla`, `registro_id text`, `antes jsonb`?, `despues jsonb`?, `motivo` (obligatorio si actúa un admin).
-
 ### Fase 3
 
 **scrims**
@@ -307,8 +308,8 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 |---|---|---|---|---|
 | perfiles | Lee | + edita su `nombre_usuario` | | |
 | rangos | Lee | Lee | | |
-| cuentas_riot | Lee Riot ID y rango | Igual; vincula por función | | |
-| equipos, jugadores_equipos | Lee | + crea equipo por función | Gestiona el suyo por función | Corrige (auditado) |
+| cuentas_riot | Lee Riot ID y rango | Igual; desvincula por función. Vincula el servidor | | |
+| equipos, jugadores_equipos | Lee | + crea equipo por función | Gestiona el suyo por función | Quita logos (auditado) |
 | invitaciones_equipos | — | Las suyas | Las de su equipo | Lee todo |
 | torneos, premios_torneo | Lee no borradores | Igual | | Todo, por función |
 | inscripciones, inscripciones_jugadores | Lee confirmadas | + las que lo incluyen | + las de su equipo; inscribe por función | Todo, por función |
@@ -332,7 +333,7 @@ Además de los de FK y los únicos:
 | Lista de torneos | `torneos (estado, inicio_en)` |
 | Scrims disponibles | `scrims (servidor, inicio_en)` parcial sobre `disponible` |
 | Equipos de un torneo | `inscripciones (torneo_id, estado)` |
-| Mis equipos | `jugadores_equipos (perfil_id)` parcial sobre abiertas |
+| Mis equipos | `jugadores_equipos (perfil_id)`, el de la FK |
 | Webhooks y reembolsos por procesar | Parciales sobre `procesado_en` nulo y `pendiente` |
 
 Los demás filtros esperan a tener datos y medirlos.
