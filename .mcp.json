@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase-mnwc": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=ctzcsgbfjwjcklakptyh&read_only=true"
+    }
+  }
+}
