@@ -4,10 +4,10 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 
 | # | Pregunta | Supuesto |
 |---|---|---|
-| 1 | ¿Las políticas de Riot permiten cobrar inscripción y repartirla como premio? | Ninguno: resolver antes de cobrar |
+| 1 | Riot permite cobrar inscripción con el producto aprobado. ¿La comisión cuenta como inscripción y qué reglas hay para Latinoamérica? | Ninguno: preguntar a Riot antes de cobrar |
 | 2 | Sin edad mínima, ¿pueden pagar y cobrar premios los menores? ¿Lo permiten la pasarela y la ley? | Ninguno: resolver antes de cobrar |
 | 3 | ¿Stripe o Mercado Pago? | Modelo independiente de la pasarela |
-| 4 | ¿Qué % de la inscripción va a la bolsa variable? | Configurable por torneo |
+| 4 | ¿Qué % de la inscripción va a la bolsa variable? | Configurable por torneo, de 70 % o más (regla de Riot) |
 | 5 | ¿El mínimo de equipos aplica también con bolsa variable? | Opcional en ese caso |
 | 6 | ¿Qué pasa si dos equipos pagan el último lugar o el pago llega tarde? | Lugar apartado unos minutos al pagar; si ya no hay cupo, reembolso completo |
 | 7 | Al cancelar un torneo, ¿se devuelve también la comisión? | Sí, reembolso completo |
@@ -35,3 +35,5 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 29 | ¿Hay sanciones en la v1? | No |
 | 30 | ¿Hay máximo de staff? | No |
 | 31 | ¿El logo del equipo es obligatorio? ¿Quién lo modera? | Opcional; un admin puede quitarlo |
+| 32 | Riot pide 20 participantes por torneo: ¿son jugadores o equipos? | Jugadores: mínimo 4 equipos de 5. El modelo de la fase 2 hoy permite 2 |
+| 33 | ¿Cada cuánto se actualiza el rango de una cuenta vinculada? | Se guarda al vincular; para actualizarlo hay que vincular otra vez |

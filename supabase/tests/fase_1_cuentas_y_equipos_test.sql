@@ -343,11 +343,13 @@ select throws_ok('insert into public.equipos (nombre, slug, creado_por) values (
   '42501', null, 'El servidor tampoco escribe directo');
 reset role;
 
-select is((select count(*)::int from privado.auditoria where accion = 'vincular'), 1,
+select is((select count(*)::int from privado.auditoria
+  where accion = 'vincular' and actor_id = pg_temp.u(10)), 1,
   'Actualizar datos no se audita como vínculo');
 
 select pg_temp.como(11);
-select results_eq('select nombre_juego, rango_id::int from public.cuentas_riot',
+select results_eq('select nombre_juego, rango_id::int from public.cuentas_riot
+  where perfil_id = pg_temp.u(10)',
   $$values ('Nombre2', 6)$$, 'El Riot ID y el rango son públicos');
 select throws_ok('select puuid from public.cuentas_riot', '42501', null,
   'Un usuario no lee puuid');
@@ -357,7 +359,8 @@ reset role;
 
 select pg_temp.como(10);
 select lives_ok('select public.desvincular_cuenta_riot()', 'El dueño desvincula');
-select is_empty('select id from public.cuentas_riot', 'Una cuenta suelta no es pública');
+select is_empty($$select id from public.cuentas_riot where nombre_juego = 'Nombre2'$$,
+  'Una cuenta suelta no es pública');
 reset role;
 
 set local role service_role;

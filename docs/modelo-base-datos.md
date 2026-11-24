@@ -67,6 +67,11 @@ El usuario debe elegir `nombre_usuario`, y un trigger que falla bloquea el regis
 ### D13. GRANT explícitos en todo
 Desde el 30 oct 2026 Supabase aplica a los proyectos existentes el cambio por el que las tablas nuevas de `public` no se exponen solas; en local el CLI aún las expone. Se propone `auto_expose_new_tables = false` en `supabase/config.toml` para que local y remoto se comporten igual.
 
+### D14. Una verificación de Riot pendiente por perfil, en `privado`
+La cuenta se verifica cambiando al ícono que pide la página. La base elige el ícono entre los iniciales (0 a 28, que se supone que todas las cuentas tienen) y **nunca el actual**: si no, alguien podría vincular la cuenta de otro sin tocarla. Riot tarda en mostrar el cambio: en la primera prueba, unos 5 minutos. Por eso se comprueba a los 6 minutos y se reintenta una vez un minuto después; vence a los 10. La base decide cuándo toca, así que dos pestañas no gastan el reintento, y guarda el fallo para mostrarlo aunque se recargue la página.
+
+Entre una búsqueda y otra el perfil espera 30 segundos; protege la cuota de la clave de Riot. Se registra antes de llamar a Riot y vincular o desvincular no quita la espera. No es historial: vincular consume la verificación y anonimizar borra sus datos. El vínculo se audita aparte.
+
 ## 3. Modelo conceptual
 
 ```mermaid
@@ -74,6 +79,7 @@ erDiagram
   perfiles ||--o{ roles_plataforma : recibe
   perfiles |o--o{ cuentas_riot : vincula
   rangos |o--o{ cuentas_riot : clasifica
+  perfiles ||--o| verificaciones_riot : intenta
   perfiles ||--o{ jugadores_equipos : integra
   equipos ||--o{ jugadores_equipos : tiene
   equipos ||--o{ invitaciones_equipos : envia
@@ -144,6 +150,18 @@ Convenciones: `id` es `bigint identity` salvo que se indique. Todas llevan `crea
 | metodo_verificacion | text? | `icono`, `rso`; igual que `verificada_en` |
 
 Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Solo se guardan vínculos verificados: como `puuid` es único, uno sin verificar le bloquearía la cuenta a su dueño. Vincula el servidor (`service_role`), después de comprobar con Riot. Antes de guardar puuids reales hay que confirmar con Riot si cambian al pasar de clave personal a producción; si cambian, se recalculan desde el Riot ID.
+
+**privado.verificaciones_riot** — último intento y verificación pendiente (D14). Sin `creado_por`: el dueño es `perfil_id`.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| perfil_id | uuid | PK, FK |
+| ultimo_intento_en | timestamptz | El siguiente, 30 segundos después. Sin `creado_en`: no aporta |
+| puuid, nombre_juego, etiqueta, region | text? | Cuenta pedida. Igual que `cuentas_riot` |
+| icono_id | smallint? | 0–28 |
+| comprobaciones | smallint? | 0–2; con 2 ya falló |
+| siguiente_en | timestamptz? | Cuándo toca comprobar |
+| vence_en | timestamptz? | Todas las opcionales van juntas: llenas o nulas |
 
 **equipos**
 
@@ -320,7 +338,7 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 
 - `privado.es_admin()` y `privado.equipos_que_capitaneo()`, sin parámetros y sobre `auth.uid()`. La segunda devuelve los ids de una vez; evita la recursión de RLS en `jugadores_equipos` y evaluar una función por fila.
 - `puuid` queda fuera mediante GRANT por columna, así que la app no puede pedir `select *` en `cuentas_riot`.
-- Las funciones del webhook y de reembolsos solo las ejecuta `service_role`.
+- Las funciones del webhook, de reembolsos y de verificación de Riot solo las ejecuta `service_role`.
 - Bucket `logos`: lectura pública; sube y reemplaza el capitán, solo en la carpeta de su equipo; un admin puede quitarlo [S31]. Solo PNG, JPEG o WebP de hasta 1 MB; SVG no, porque puede llevar código. Cada subida usa un nombre nuevo, para no mostrar el anterior desde caché. `logo_ruta` la cambia una función que valida que la ruta sea de ese equipo.
 - Bucket privado `comprobantes`: sube el admin; lee el admin y el beneficiario.
 
@@ -356,6 +374,7 @@ Los demás filtros esperan a tener datos y medirlos.
 | Logo de equipo | `equipos.logo_ruta` y bucket `logos` |
 | LAN y USD | CHECK de región y moneda |
 | Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
+| Verificación con ícono | `privado.verificaciones_riot`, `iniciar_verificacion_riot`, `vincular_cuenta_riot` (D14) |
 
 ## 9. Reglas del servidor
 

@@ -200,11 +200,27 @@ isOneToOne: false
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
                            },
+"iniciar_verificacion_riot":
+{ Args: { "p_etiqueta": string,"p_icono_actual": number,"p_nombre_juego": string,"p_perfil_id": string,"p_puuid": string,"p_region": string }; Returns: undefined
+                           },
 "invitar_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: number
                            },
+"leer_verificacion_riot":
+{ Args: { "p_perfil_id": string }; Returns: {
+              "comprobaciones": number,"espera_s": number,"etiqueta": string,"fallida": boolean,"icono_id": number,"nombre_juego": string,"siguiente_en": string
+            }[]
+                           },
 "quitar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_motivo": string }; Returns: undefined
+                           },
+"registrar_comprobacion_riot":
+{ Args: { "p_perfil_id": string }; Returns: {
+              "etiqueta": string,"icono_id": number,"nombre_juego": string,"puuid": string,"region": string
+            }[]
+                           },
+"registrar_intento_riot":
+{ Args: { "p_perfil_id": string }; Returns: undefined
                            },
 "responder_invitacion":
 { Args: { "p_aceptar": boolean,"p_invitacion_id": number }; Returns: undefined

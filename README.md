@@ -47,7 +47,14 @@ Sigue la [guía de instalación paso a paso](docs/guia-instalacion.md).
    | `NEXT_PUBLIC_SUPABASE_URL` | URL de la API |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Llave *publishable* |
 
-   Nunca pongas la llave secreta en una variable `NEXT_PUBLIC_`.
+   Para vincular cuentas de Riot hacen falta además estas dos; si falta una, la opción no aparece:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `SUPABASE_SECRET_KEY` | Llave *secret* |
+   | `RIOT_API_KEY` | Clave personal de [Riot](https://developer.riotgames.com); solo en local |
+
+   Nunca pongas una llave secreta en una variable `NEXT_PUBLIC_`.
 
 4. Para entrar con Discord o Google, crea `supabase/.env` (git lo ignora) y reinicia Supabase con `npx supabase stop` y `start`:
 

@@ -1,0 +1,128 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireProfile } from "@/lib/auth/session";
+import { databaseErrorMessage } from "@/lib/database-errors";
+import { type RiotFailure } from "@/lib/riot/api";
+import { riotIdSchema } from "@/lib/riot/rules";
+import {
+  getRankId,
+  getRiotApi,
+  isRiotEnabled,
+} from "@/lib/riot/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export type RiotFormState = { error?: string; riotId?: string };
+
+// Solo se revalida si la acción funciona: al revalidar se pierde el mensaje.
+
+const DISABLED = "Vincular cuentas de Riot no está disponible.";
+
+const FAILURES: Record<Exclude<RiotFailure, "not_found">, string> = {
+  busy: "Riot recibió demasiadas consultas. Espera un minuto.",
+  unavailable: "No se pudo consultar a Riot. Inténtalo más tarde.",
+};
+
+function failureMessage(reason: RiotFailure, notFound: string) {
+  return reason === "not_found" ? notFound : FAILURES[reason];
+}
+
+export async function findRiotAccount(
+  _state: RiotFormState,
+  formData: FormData,
+): Promise<RiotFormState> {
+  const { userId } = await requireProfile();
+  if (!isRiotEnabled()) return { error: DISABLED };
+
+  const raw = formData.get("riot_id");
+  const riotId = typeof raw === "string" ? raw : "";
+  const parsed = riotIdSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { riotId, error: parsed.error.issues[0].message };
+  }
+
+  const admin = createAdminClient();
+  const attempt = await admin.rpc("registrar_intento_riot", {
+    p_perfil_id: userId,
+  });
+  if (attempt.error) {
+    return { riotId, error: databaseErrorMessage(attempt.error) };
+  }
+
+  const riot = getRiotApi();
+  const account = await riot.findAccount(parsed.data);
+  if (!account.ok) {
+    const notFound = "No existe una cuenta con ese Riot ID.";
+    return { riotId, error: failureMessage(account.reason, notFound) };
+  }
+  const { puuid, gameName, tagLine } = account.data;
+
+  const icon = await riot.findIcon(puuid);
+  if (!icon.ok) {
+    const notFound = "Esa cuenta no juega en LAN.";
+    return { riotId, error: failureMessage(icon.reason, notFound) };
+  }
+
+  const { error } = await admin.rpc("iniciar_verificacion_riot", {
+    p_perfil_id: userId,
+    p_puuid: puuid,
+    p_nombre_juego: gameName,
+    p_etiqueta: tagLine,
+    p_region: "LAN",
+    p_icono_actual: icon.data,
+  });
+  if (error) return { riotId, error: databaseErrorMessage(error) };
+
+  revalidatePath("/perfil/riot");
+  return {};
+}
+
+/**
+ * Si ya toca, comprueba el ícono y vincula. La base decide cuándo toca y guarda
+ * el resultado; aquí solo se registra la causa de un fallo.
+ */
+async function linkIfIconMatches(userId: string) {
+  const admin = createAdminClient();
+  const { data: pending, error } = await admin
+    .rpc("registrar_comprobacion_riot", { p_perfil_id: userId })
+    .maybeSingle();
+  if (error) throw new Error("No se pudo comprobar", { cause: error });
+  if (!pending) return;
+
+  const riot = getRiotApi();
+  const icon = await riot.findIcon(pending.puuid);
+  if (!icon.ok || icon.data !== pending.icono_id) return;
+
+  const rank = await riot.findSoloRank(pending.puuid);
+  if (!rank.ok) return;
+
+  const linked = await admin.rpc("vincular_cuenta_riot", {
+    p_perfil_id: userId,
+    p_puuid: pending.puuid,
+    p_nombre_juego: pending.nombre_juego,
+    p_etiqueta: pending.etiqueta,
+    p_region: pending.region,
+    p_metodo: "icono",
+    p_rango_id: await getRankId(rank.data),
+  });
+  if (linked.error) console.error(`Riot vincular: ${linked.error.code}`);
+}
+
+export async function checkRiotIcon() {
+  const { userId } = await requireProfile();
+  if (!isRiotEnabled()) return;
+
+  await linkIfIconMatches(userId);
+  revalidatePath("/perfil/riot");
+}
+
+export async function unlinkRiotAccount(): Promise<RiotFormState> {
+  await requireProfile();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("desvincular_cuenta_riot");
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/perfil/riot");
+  return {};
+}

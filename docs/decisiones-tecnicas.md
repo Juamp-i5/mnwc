@@ -42,8 +42,26 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Entrar con Discord y Google (proveedores integrados de Supabase), sin correo y contraseña. Facebook después.
 - Riot = cuenta vinculada, no método de login al inicio.
-- Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador.
+- Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador. La página comprueba sola a los 6 minutos y reintenta una vez un minuto después; el jugador deja el ícono puesto hasta que se le avisa si quedó vinculada o no. 30 segundos de espera entre búsquedas (24 nov 2026).
 - Con el prototipo, solicitar clave de producción + RSO en el Developer Portal.
 - Conectar RSO a Supabase como proveedor OAuth/OIDC personalizado.
 
-**Pendiente:** revisar con Carlos las políticas de Riot (sin apuestas/azar; monetización requiere producto registrado y aprobado) al describir inscripciones y premios.
+## Reglas de Riot (revisadas 24 nov 2026)
+
+De las [políticas generales](https://developer.riotgames.com/policies/general) (29 may 2025):
+
+- Se puede cobrar inscripción si el producto está registrado y su estado es *Approved* o *Acknowledged*.
+- Al menos 70 % de las inscripciones va a la bolsa: bolsa variable de 7000 puntos base o más; la fija tampoco puede quedar debajo.
+- Cada torneo tiene al menos 20 participantes: 4 equipos de 5, si cuentan jugadores.
+- Sin apuestas ni azar, y las condiciones para ganar son claras y justas.
+- Debe haber un nivel gratis.
+- El sitio debe mostrar, a la vista, el aviso legal de Riot ("isn't endorsed by Riot Games…").
+
+De la [documentación del portal](https://developer.riotgames.com/docs/portal) y la [de LoL](https://developer.riotgames.com/docs/lol):
+
+- La clave personal es para el desarrollador o una comunidad pequeña y privada; no permite alfa ni beta pública. Por eso `RIOT_API_KEY` no se pone en Vercel hasta tener clave de producción.
+- Límite de la clave personal: 20 consultas por segundo y 100 cada 2 minutos.
+- RSO exige clave de producción.
+- La clave no va en el código.
+
+**Por preguntar a Riot:** si la comisión cuenta como inscripción, qué reglas aplican en Latinoamérica y si el `puuid` cambia entre claves.

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { teamErrorMessage } from "@/lib/teams/errors";
+import { databaseErrorMessage } from "@/lib/database-errors";
 import { idSchema, invitationSchema, teamSchema } from "@/lib/teams/schemas";
 import { slugify } from "@/lib/teams/slug";
 
@@ -37,7 +37,7 @@ export async function createTeam(
       !error.message.includes("equipos_slug_uk") ||
       attempt === MAX_SLUG_ATTEMPTS
     ) {
-      return { error: teamErrorMessage(error) };
+      return { error: databaseErrorMessage(error) };
     }
     slug = slugify(nombre, crypto.randomUUID().slice(0, 4));
   }
@@ -71,7 +71,7 @@ export async function invitePlayer(
     p_tipo: tipo,
     p_rol_juego: rol_juego,
   });
-  if (error) return { error: teamErrorMessage(error) };
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   return { success: `Invitaste a ${player.nombre_usuario}.` };
@@ -97,7 +97,7 @@ export async function answerInvitation(
   });
   // También si falla: la invitación pudo cambiar mientras tanto.
   revalidatePath("/", "layout");
-  return error ? { error: teamErrorMessage(error) } : {};
+  return error ? { error: databaseErrorMessage(error) } : {};
 }
 
 export async function cancelInvitation(
@@ -113,5 +113,5 @@ export async function cancelInvitation(
     p_invitacion_id: id.data,
   });
   revalidatePath("/", "layout");
-  return error ? { error: teamErrorMessage(error) } : {};
+  return error ? { error: databaseErrorMessage(error) } : {};
 }
