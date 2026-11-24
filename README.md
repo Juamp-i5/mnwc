@@ -61,6 +61,7 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo |
 | `npm run lint` | ESLint |
+| `npm test` | Pruebas unitarias (Vitest) |
 | `npm run build` | Build de producción y revisión de tipos |
 | `npm start` | Sirve el build |
 
@@ -76,7 +77,7 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 
 ## Contribuir
 
-- Trabaja en una rama y abre un pull request; el CI corre lint y build.
+- Trabaja en una rama y abre un pull request; el CI corre lint, pruebas y build, y prueba la base de datos.
 - Commits en español con [Conventional Commits](https://www.conventionalcommits.org/es/).
 - Cambia el esquema solo con migraciones, probadas antes en local.
 - Las normas completas están en [CLAUDE.md](CLAUDE.md) y lo que falta por decidir, en [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md).
