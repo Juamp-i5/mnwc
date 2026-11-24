@@ -24,6 +24,7 @@
 - Torneos: los crean solo los admins por ahora.
 - Un jugador puede estar en varios equipos, pero solo en uno por torneo.
 - No hay edad mínima.
+- Los equipos llevan logo.
 
 Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respuesta"; para diseñar se usará la propuesta como supuesto.
 

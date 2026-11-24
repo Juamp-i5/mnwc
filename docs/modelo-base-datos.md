@@ -1,0 +1,372 @@
+# Modelo de base de datos
+
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). Las fases 2 y 3 se revisan antes de escribir su SQL.
+> **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
+
+## 1. Alcance
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
+| 2 | Torneos, inscripciones, pagos, reembolsos y premios | Lista para revisar; no se cobra hasta resolver [S1] y [S2] |
+| 3 | Scrims | Lista para revisar |
+| 4 | Partidos, reportes y disputas | **Aplazada** hasta evaluar brackets-manager.js [S12] |
+
+Sin tabla en la v1: fichajes, inhouse, ladder, buscar dúo y mensajes (fuera de alcance); sanciones y ranking (sin requisito escrito).
+
+## 2. Decisiones
+
+### D1. Llaves `bigint identity`; `uuid` solo en `perfiles`
+Hay una sola base, así que no hacen falta ids distribuidos. `bigint` ocupa la mitad que un uuid y se indexa en orden. Postgres 17 no trae UUIDv7 nativo y el v4 fragmenta índices. Las URLs públicas usan `slug`. Un id adivinable no da acceso: eso lo decide RLS.
+
+### D2. El roster del equipo y el del torneo son tablas distintas
+`jugadores_equipos` es el roster vivo. `inscripciones_jugadores` es la foto al inscribirse. Así el capitán cambia su equipo sin alterar un torneo ya pagado [S10] y el historial refleja quién participó.
+
+### D3. Los cambios de roster cierran una fila y abren otra
+Cambiar de rol o salir pone `salida_en` y, si aplica, inserta otra fila. Los índices únicos parciales miran solo las filas abiertas, y el historial sale gratis, sin otra tabla de eventos.
+
+### D4. "Un jugador, un equipo por torneo" lo garantiza un índice, no el código
+Dos solicitudes simultáneas pueden pasar la misma validación en la app; un índice único no lo permite. Hay dos, sobre filas sin `retirado_en`:
+- `(torneo_id, jugador_id)`: la misma persona.
+- `(torneo_id, cuenta_riot_id)`: la misma cuenta de Riot usada desde dos perfiles.
+
+`torneo_id` se repite en `inscripciones_jugadores` porque un índice no cruza tablas. La FK compuesta `(inscripcion_id, torneo_id)` impide que se contradigan.
+
+### D5. El cupo se protege bloqueando la fila del torneo
+Ocupan lugar las inscripciones confirmadas y las pendientes sin vencer. Toda función que cambia el cupo bloquea el torneo, marca las vencidas, cuenta y decide. No depende de una tarea programada: una reserva vencida se libera en cuanto alguien la necesita. Orden de bloqueo, para evitar deadlocks: **torneo → equipo → inscripción → pago**. Nunca se llama a la pasarela con un bloqueo abierto.
+
+### D6. Puede haber varios pagos confirmados por inscripción
+Con dos pestañas abiertas se puede cobrar dos veces. Prohibirlo en la base haría fallar el webhook y el cobro real quedaría sin registrar. Se registra todo lo cobrado: el primero válido confirma y cualquier otro genera un reembolso. Solo el pago *abierto* es único por inscripción.
+
+### D7. El webhook guarda primero y procesa después
+1. Se verifica la firma y se guarda el evento, único por `(pasarela, evento_id)`.
+2. Se bloquea el evento; si ya tiene `procesado_en`, no hace nada.
+3. Se aplica el efecto y se marca procesado en la misma transacción.
+
+Si el paso 3 falla, el evento queda pendiente y se reintenta. La confirmación exige que monto y moneda coincidan con el pago; si no, queda para revisión de un admin.
+
+### D8. Los reembolsos son una cola además de un registro
+Se insertan como `pendiente` en la misma transacción que los causa. El servidor llama después a la pasarela con `clave_idempotencia`, así que un reintento no devuelve dos veces. La suma de reembolsos no fallidos no supera el total: la función bloquea el pago y la valida.
+
+### D9. Bolsa y reparto en puntos base, con redondeo definido
+Los porcentajes son enteros en puntos base (10000 = 100 %). La bolsa variable se calcula sobre la **cuota** de las inscripciones confirmadas, sin la comisión, y no se guarda mientras cambia. El monto se fija en `pagos_premios` al finalizar. Los centavos sobrantes van al 1.º lugar. Hoy `premios_torneo` lleva una fila: lugar 1, 10000. Se usa solo porcentaje, porque un monto fijo no funciona con bolsa variable.
+
+### D10. Las escrituras sensibles pasan por funciones en dos capas
+El cliente no tiene INSERT, UPDATE ni DELETE en torneos, inscripciones, pagos, premios, scrims ni roster.
+- `public.inscribir_equipo(...)`: `SECURITY INVOKER`, es la puerta de la API.
+- `privado.inscribir_equipo(...)`: `SECURITY DEFINER`, verifica a `auth.uid()` y escribe.
+
+Una función `SECURITY DEFINER` en `public` sería un endpoint con privilegios elevados; Supabase recomienda dejarlas en un schema no expuesto.
+
+### D11. Las cuentas se anonimizan, no se borran [S11]
+`perfiles.id` apunta a `auth.users.id` sin cascada, así que Postgres impide borrar a un usuario con perfil. Se usa la baja lógica de Supabase Auth y se limpian los datos personales del perfil. Borrar desde el panel de Supabase fallará, a propósito.
+
+### D12. El perfil lo crea la app al primer ingreso, no un trigger en `auth.users`
+El usuario debe elegir `nombre_usuario`, y un trigger que falla bloquea el registro. Sin perfil no se puede hacer nada, porque todas las FK apuntan a `perfiles`.
+
+### D13. GRANT explícitos en todo
+Desde el 30 oct 2026 Supabase aplica a los proyectos existentes el cambio por el que las tablas nuevas de `public` no se exponen solas; en local el CLI aún las expone. Se propone `auto_expose_new_tables = false` en `supabase/config.toml` para que local y remoto se comporten igual.
+
+## 3. Modelo conceptual
+
+```mermaid
+erDiagram
+  perfiles ||--o{ roles_plataforma : recibe
+  perfiles |o--o{ cuentas_riot : vincula
+  rangos |o--o{ cuentas_riot : clasifica
+  perfiles ||--o{ jugadores_equipos : integra
+  equipos ||--o{ jugadores_equipos : tiene
+  equipos ||--o{ invitaciones_equipos : envia
+  perfiles ||--o{ invitaciones_equipos : recibe
+
+  rangos |o--o{ torneos : limita
+  torneos ||--o{ premios_torneo : reparte
+  torneos ||--o{ inscripciones : recibe
+  equipos ||--o{ inscripciones : solicita
+  inscripciones ||--o{ inscripciones_jugadores : incluye
+  perfiles ||--o{ inscripciones_jugadores : participa
+  cuentas_riot ||--o{ inscripciones_jugadores : identifica
+  inscripciones ||--o{ pagos : genera
+  pagos ||--o{ reembolsos : devuelve
+  eventos_pasarela }o--o| pagos : actualiza
+  premios_torneo ||--o{ pagos_premios : liquida
+  inscripciones ||--o{ pagos_premios : gana
+
+  equipos ||--o{ scrims : publica
+  equipos |o--o{ scrims : acepta
+  rangos |o--o{ scrims : limita
+```
+
+## 4. Diccionario de datos
+
+Convenciones: `id` es `bigint identity` salvo que se indique. Todas llevan `creado_en timestamptz`; las editables, `actualizado_en`. `creado_por` → `perfiles`, obligatorio salvo donde se diga. Textos con CHECK de longitud. Estados y tipos como `text` con CHECK. Toda FK lleva índice y ninguna usa cascada. "?" = admite nulo.
+
+### Fase 1
+
+**perfiles** — `id uuid` PK → `auth.users`. Sin `creado_por`: el dueño es `id`.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| nombre_usuario | text | Único sin distinguir mayúsculas |
+| anonimizado_en | timestamptz? | [S11] |
+
+**privado.roles_plataforma** — historial de permisos.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| perfil_id | uuid | FK |
+| rol | text | `admin`. Jugador es no tener fila |
+| revocado_en | timestamptz? | Único `(perfil_id, rol)` sin revocar |
+| revocado_por | uuid? | FK |
+
+`creado_por` admite nulo solo para el primer admin, que se crea a mano por SQL.
+
+**rangos** — catálogo ordenado, para comparar rangos con `<` y `>`.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| id | smallint | PK; el orden. 31 filas, de Hierro IV a Challenger |
+| liga, division | text, text? | Único; sin división desde Maestro |
+
+**cuentas_riot** — vinculación y elegibilidad.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| perfil_id | uuid? | FK. Nulo si se desvinculó; no se puede con inscripción activa |
+| puuid | text | Único global. No público |
+| nombre_juego, etiqueta | text | Riot ID; puede cambiar |
+| region | text | CHECK: `LAN` |
+| rango_id | smallint? | FK. Nulo = sin clasificar. SoloQ [S14] |
+| rango_actualizado_en | timestamptz? | |
+| verificada_en | timestamptz? | |
+| metodo_verificacion | text? | `icono`, `rso`; obligatorio si está verificada |
+
+Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Antes de guardar puuids reales hay que confirmar con Riot si cambian al pasar de clave personal a producción; si cambian, se recalculan desde el Riot ID.
+
+**equipos**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| nombre, slug | text | Únicos; el nombre sin distinguir mayúsculas, entre no disueltos |
+| region | text | CHECK: `LAN` |
+| logo_ruta | text? | Ruta en el bucket `logos`, no una URL. Opcional [S31] |
+| disuelto_en | timestamptz? | No con inscripciones activas |
+
+**jugadores_equipos** — roster, staff incluido (D3).
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| equipo_id, perfil_id | bigint, uuid | FK. Único `(equipo_id, perfil_id)` abierto |
+| tipo | text | `titular`, `suplente`, `staff` |
+| rol_juego | text? | `top`, `jungla`, `mid`, `adc`, `support`, `coach`, `fill`. Obligatorio en titular y suplente |
+| es_capitan | boolean | Único `(equipo_id)` abierto con capitán |
+| salida_en | timestamptz? | Posterior a `creado_en` |
+
+Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice único garantiza *como máximo* un capitán; que siempre haya uno lo garantizan las funciones (el capitán transfiere antes de salir).
+
+**invitaciones_equipos** — nadie entra a un equipo sin aceptar [S16].
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| equipo_id, perfil_id | bigint, uuid | FK. Único `(equipo_id, perfil_id)` pendiente |
+| tipo, rol_juego | text, text? | Igual que el roster |
+| estado | text | `pendiente`, `aceptada`, `rechazada`, `cancelada` |
+| respondida_en | timestamptz? | Nulo solo si está pendiente |
+
+### Fase 2
+
+**torneos**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| nombre, slug | text | Slug único |
+| descripcion | text? | |
+| formato | text | `eliminacion_directa`, `doble_eliminacion`, `suizo`, `round_robin`, `grupos`, `play_ins` |
+| region | text | CHECK: `LAN` |
+| rango_min_id, rango_max_id | smallint? | FK; mínimo ≤ máximo. Categoría de elo: [S17] |
+| tipo_horario | text | `fijo`, `flexible` [S18] |
+| inscripcion_abre_en, inscripcion_cierra_en, inicio_en | timestamptz | abre < cierra ≤ inicio |
+| cupo_equipos | integer | ≥ 2 |
+| minimo_equipos | integer? | 2 ≤ mínimo ≤ cupo. Obligatorio con bolsa fija; opcional con variable [S5] |
+| cuota_centavos | bigint | ≥ 0; 0 = gratis [S8] |
+| moneda | text | CHECK: `USD` |
+| tipo_bolsa | text | `fija`, `variable` |
+| bolsa_fija_centavos | bigint? | Solo con fija; ≥ 0 |
+| bolsa_variable_pb | integer? | Solo con variable; 1–10000 [S4]. Exige cuota > 0 |
+| estado | text | Ver transiciones |
+
+Desde la primera inscripción no cambian cuota, moneda, bolsa, premios, formato ni rangos, y el cupo no baja de los lugares ocupados [S19].
+
+**premios_torneo** — `torneo_id`, `lugar` (≥ 1, único por torneo), `porcentaje_pb` (1–10000). Al publicar deben sumar 10000.
+
+**inscripciones**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| torneo_id, equipo_id | bigint | FK. Único `(torneo_id, equipo_id)` pendiente o confirmada; único `(id, torneo_id)` para la FK compuesta |
+| capitan_id | uuid | FK. Capitán al inscribirse; paga y cobra [S20] |
+| estado | text | `pendiente_pago`, `confirmada`, `expirada`, `cancelada` |
+| vence_en | timestamptz? | Obligatorio si está pendiente [S6] |
+| confirmada_en, cancelada_en | timestamptz? | Coherentes con el estado |
+
+**inscripciones_jugadores** — foto del roster (D2, D4).
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| inscripcion_id, torneo_id | bigint | FK compuesta a `inscripciones` |
+| jugador_id | uuid | FK a `perfiles` |
+| cuenta_riot_id | bigint | FK |
+| rango_id | smallint? | FK. Rango al inscribirse: prueba de elegibilidad |
+| tipo, rol_juego | text | `titular`, `suplente`; el staff no entra [S21] |
+| retirado_en | timestamptz? | Se llena al expirar, cancelar o si un admin cambia el roster [S9][S10] |
+
+Mínimo 5 titulares con cuenta de Riot verificada y rango permitido [S22]. Sin clasificar solo entra si el torneo no limita rango.
+
+**pagos**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| inscripcion_id | bigint | FK. Único parcial: un pago `creado` |
+| pagador_id | uuid | FK |
+| pasarela | text | Sin CHECK de valores hasta elegir [S3] |
+| pasarela_pago_id | text? | Único `(pasarela, pasarela_pago_id)` |
+| cuota_centavos | bigint | > 0 |
+| comision_centavos | bigint | ≥ 0 |
+| total_centavos | bigint | Columna generada: cuota + comisión |
+| moneda | text | CHECK: `USD` |
+| estado | text | `creado`, `confirmado`, `fallido`, `expirado` |
+| confirmado_en | timestamptz? | Solo si está confirmado |
+
+Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no genera pago.
+
+**privado.eventos_pasarela** — `pasarela`, `evento_id` (únicos juntos), `tipo`, `pago_id`?, `datos jsonb`, `procesado_en`?, `error`?. Sin `creado_por`: lo escribe el servidor.
+
+**reembolsos**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| pago_id | bigint | FK |
+| monto_centavos | bigint | > 0 |
+| motivo | text | `torneo_cancelado`, `sin_cupo`, `jugador_ocupado`, `pago_duplicado`, `correccion_admin` |
+| estado | text | `pendiente`, `enviado`, `confirmado`, `fallido` |
+| clave_idempotencia | text | Único |
+| pasarela_reembolso_id | text? | |
+| creado_por | uuid? | Nulo = sistema; obligatorio en `correccion_admin` |
+
+**pagos_premios** — pago manual al capitán.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| premio_torneo_id, inscripcion_id | bigint | FK; del mismo torneo. Único por premio entre no anulados [S23] |
+| beneficiario_id | uuid | FK. Capitán de la inscripción [S20] |
+| monto_centavos, moneda | bigint, text | Fijados al finalizar (D9) |
+| estado | text | `pendiente`, `pagado`, `verificado`, `anulado` |
+| comprobante_ruta | text? | Bucket privado; obligatorio desde `pagado` |
+| verificado_por | uuid? | FK. Quién verifica: [S24] |
+
+**privado.auditoria** — correcciones de admin y cambios de estado. Solo se inserta. `actor_id`? (nulo = sistema), `accion`, `tabla`, `registro_id text`, `antes jsonb`?, `despues jsonb`?, `motivo` (obligatorio si actúa un admin).
+
+### Fase 3
+
+**scrims**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| equipo_anfitrion_id | bigint | FK |
+| equipo_rival_id | bigint? | FK; distinto del anfitrión. Nulo si está disponible, obligatorio si está tomada, confirmada o jugada |
+| inicio_en | timestamptz | Futuro al publicar (función) |
+| formato | text | `BO1`, `BO3`, `BO5` |
+| servidor | text | CHECK: `LAN` |
+| rango_min_id, rango_max_id | smallint? | FK; mínimo ≤ máximo. Solo informativo [S25] |
+| estado | text | Ver transiciones |
+
+`aceptar_scrim` es un solo UPDATE que exige `disponible`: si dos equipos llegan a la vez, el segundo no modifica nada y recibe un error claro.
+
+### Fase 4 (conceptual)
+
+Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez; si coinciden, se confirma y, si no, se abre una disputa con captura que resuelve un admin. Rondas, llaves y avance dependen de brackets-manager.js, así que no se definen columnas.
+
+## 5. Estados
+
+| Entidad | Transiciones válidas |
+|---|---|
+| Torneo | borrador → publicado → en_curso → finalizado; borrador, publicado o en_curso → cancelado |
+| Inscripción | pendiente_pago → confirmada, expirada o cancelada; expirada → confirmada (pago tardío con lugar); confirmada → cancelada (torneo cancelado o admin) |
+| Pago | creado → confirmado, fallido o expirado; fallido o expirado → confirmado (la pasarela puede avisar tarde) |
+| Reembolso | pendiente → enviado → confirmado o fallido; fallido → enviado |
+| Premio | pendiente → pagado → verificado; pendiente o pagado → anulado (admin, auditado) |
+| Scrim | disponible → tomada → confirmada → jugada; tomada → disponible (el anfitrión rechaza); cualquiera salvo jugada → cancelada |
+
+- "Inscripciones abiertas" no se guarda: es `publicado` y fecha dentro del rango.
+- Un torneo con mínimo no pasa a `en_curso` si no lo alcanza. Cancelarlo lo confirma un admin [S26].
+- Pago tardío: se confirma si el torneo sigue `publicado`, hay lugar, el equipo no tiene otra inscripción activa y sus jugadores siguen libres. Si no, reembolso completo [S6].
+
+## 6. Permisos
+
+| Tabla | Anónimo | Usuario | Capitán | Admin |
+|---|---|---|---|---|
+| perfiles | Lee | + edita su `nombre_usuario` | | |
+| rangos | Lee | Lee | | |
+| cuentas_riot | Lee Riot ID y rango | Igual; vincula por función | | |
+| equipos, jugadores_equipos | Lee | + crea equipo por función | Gestiona el suyo por función | Corrige (auditado) |
+| invitaciones_equipos | — | Las suyas | Las de su equipo | Lee todo |
+| torneos, premios_torneo | Lee no borradores | Igual | | Todo, por función |
+| inscripciones, inscripciones_jugadores | Lee confirmadas | + las que lo incluyen | + las de su equipo; inscribe por función | Todo, por función |
+| pagos, reembolsos | — | Los que él pagó | Igual: por pagador, no por equipo | Lee todo; corrige por función |
+| pagos_premios | — | Los que él cobra | | Todo, por función |
+| scrims | Lee disponibles | Igual | + los de su equipo; por función | Lee todo, cancela |
+| Todo `privado` | — | — | — | Solo por función |
+
+- `privado.es_admin()` y `privado.equipos_que_capitaneo()`, sin parámetros y sobre `auth.uid()`. La segunda devuelve los ids de una vez; evita la recursión de RLS en `jugadores_equipos` y evaluar una función por fila.
+- `puuid` queda fuera mediante GRANT por columna, así que la app no puede pedir `select *` en `cuentas_riot`.
+- Las funciones del webhook y de reembolsos solo las ejecuta `service_role`.
+- Bucket `logos`: lectura pública; sube y reemplaza el capitán, solo en la carpeta de su equipo; un admin puede quitarlo [S31]. Solo PNG, JPEG o WebP de hasta 1 MB; SVG no, porque puede llevar código. Cada subida usa un nombre nuevo, para no mostrar el anterior desde caché. `logo_ruta` la cambia una función que valida que la ruta sea de ese equipo.
+- Bucket privado `comprobantes`: sube el admin; lee el admin y el beneficiario.
+
+## 7. Índices por pantalla
+
+Además de los de FK y los únicos:
+
+| Pantalla | Índice |
+|---|---|
+| Lista de torneos | `torneos (estado, inicio_en)` |
+| Scrims disponibles | `scrims (servidor, inicio_en)` parcial sobre `disponible` |
+| Equipos de un torneo | `inscripciones (torneo_id, estado)` |
+| Mis equipos | `jugadores_equipos (perfil_id)` parcial sobre abiertas |
+| Webhooks y reembolsos por procesar | Parciales sobre `procesado_en` nulo y `pendiente` |
+
+Los demás filtros esperan a tener datos y medirlos.
+
+## 8. Trazabilidad
+
+| Requisito | Dónde se cumple |
+|---|---|
+| El capitán paga | `inscripciones.capitan_id`, `pagos.pagador_id`, `inscribir_equipo` |
+| Cuota por torneo; comisión a cargo del equipo | `torneos.cuota_centavos`; `pagos` separa cuota, comisión y total |
+| Inscrito solo si paga | Estado `confirmada`: lo pone el webhook o el torneo gratis [S8] |
+| Sin bajas ni reembolso por baja | No hay función ni motivo de baja voluntaria |
+| Bolsa fija o variable | CHECK en `torneos` |
+| Mínimo de equipos o se cancela | `minimo_equipos` y la transición a `en_curso` |
+| 1.º se lleva todo, configurable | `premios_torneo` |
+| Premio manual con comprobante | `pagos_premios` y bucket privado |
+| Solo admins crean torneos | Sin GRANT de escritura; la función exige `es_admin()` |
+| Varios equipos, uno por torneo | Índices de D4 |
+| Sin edad mínima | No se guarda la edad; pendiente [S2] |
+| Logo de equipo | `equipos.logo_ruta` y bucket `logos` |
+| LAN y USD | CHECK de región y moneda |
+| Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
+
+## 9. Reglas del servidor
+
+- Validar entrada, sesión y permisos en cada acción aunque la base también lo haga.
+- Calcular la comisión según la pasarela, nunca con montos enviados por el navegador.
+- Verificar la firma del webhook con el cuerpo sin modificar.
+- Llamar a la pasarela y a Riot fuera de transacciones.
+- Alinear la vigencia del cobro con `vence_en`. Si la pasarela exige más tiempo del apartado, hay que cancelar el cobro al vencer.
+
+## 10. Plan tras la aprobación
+
+1. Una migración por fase, con RLS, GRANT y funciones incluidos. Primero la 1.
+2. Pruebas pgTAP por rol: las del skill, más pago duplicado, pago tardío, monto distinto, logo en la carpeta de otro equipo, dos scrims aceptados a la vez y perfil sin privilegios sobre `privado`.
+3. Reinicio, pruebas y advisors en Supabase local; tipos generados.
+4. Remoto: solo con confirmación explícita.
