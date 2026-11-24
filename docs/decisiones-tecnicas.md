@@ -61,6 +61,14 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Se marcan al abrirlas, al resolver la invitación o todas juntas. Sin borrado manual: se muestran las 50 más recientes y duran 90 días.
 - Fuera de la v1: avisos del navegador y por correo.
 
+## Torneos (decidido 24 nov 2026)
+
+- Se puede guardar un torneo con cuota, pero no publicarlo hasta que haya pagos.
+- Mínimo de equipos obligatorio, de 4 o más (supuesto de la pregunta 32). Bolsa variable de 70 % o más; bolsa fija de 70 % o más de cuota × cupo.
+- Las fechas se capturan y se muestran en hora del centro de México.
+- Publicado, se edita todo mientras no haya inscripciones. No vuelve a borrador ni se borra; se cancela con un motivo que solo queda en la auditoría.
+- Inscripciones: el capitán inscribe sin que el jugador acepte; se le avisa y un admin puede liberarlo. Un equipo inscrito no se disuelve hasta que el torneo termine o se cancele; salir sí se puede. El rango guardado se acepta aunque sea viejo y se muestra su fecha.
+
 ## Reglas de Riot (revisadas 24 nov 2026)
 
 De las [políticas generales](https://developer.riotgames.com/policies/general) (29 may 2025):

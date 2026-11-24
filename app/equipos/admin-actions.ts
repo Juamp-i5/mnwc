@@ -2,21 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type TeamFormState } from "@/app/equipos/actions";
 import { requireProfile } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
 import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
+import { createClient } from "@/lib/supabase/server";
 import { isLogoPath, LOGO_BUCKET } from "@/lib/teams/logo";
 import { idSchema, memberRoleSchema, memberSchema } from "@/lib/teams/schemas";
 
 // La base comprueba en cada función que quien llama sea el capitán.
 
-const INVALID: TeamFormState = { error: "Los datos no son válidos." };
+const INVALID: FormState = { error: "Los datos no son válidos." };
 
 export async function changeMemberRole(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = memberRoleSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -36,9 +36,9 @@ export async function changeMemberRole(
 }
 
 export async function removeMember(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = memberSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return INVALID;
@@ -55,9 +55,9 @@ export async function removeMember(
 }
 
 export async function transferCaptaincy(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = memberSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return INVALID;
@@ -74,9 +74,9 @@ export async function transferCaptaincy(
 }
 
 export async function leaveTeam(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const id = idSchema.safeParse(formData.get("equipo_id"));
   if (!id.success) return INVALID;
@@ -92,9 +92,9 @@ export async function leaveTeam(
 }
 
 export async function dissolveTeam(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const id = idSchema.safeParse(formData.get("equipo_id"));
   const confirmation = formData.get("confirmacion");
@@ -121,9 +121,9 @@ export async function dissolveTeam(
 
 /** Sin logo_ruta, quita el logo. El archivo ya lo subió el navegador. */
 export async function updateLogo(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const id = idSchema.safeParse(formData.get("equipo_id"));
   if (!id.success) return INVALID;

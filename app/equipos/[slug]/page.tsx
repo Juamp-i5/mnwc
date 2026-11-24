@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { invitePlayer } from "@/app/equipos/actions";
 import { dissolveTeam, leaveTeam } from "@/app/equipos/admin-actions";
+import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { LogoForm } from "@/components/logo-form";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { SiteHeader } from "@/components/site-header";
-import { TeamForm } from "@/components/team-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSession } from "@/lib/auth/session";
@@ -121,7 +121,7 @@ async function CaptainTools({ team }: { team: Team }) {
         <h2 id="invitar" className="text-xl font-semibold">
           Invitar a un jugador
         </h2>
-        <TeamForm action={invitePlayer} submitLabel="Enviar invitación">
+        <ActionForm action={invitePlayer} submitLabel="Enviar invitación">
           <input type="hidden" name="equipo_id" value={team.id} />
           <div className="grid gap-2">
             <Label htmlFor="nombre_usuario">Nombre de usuario exacto</Label>
@@ -137,7 +137,7 @@ async function CaptainTools({ team }: { team: Team }) {
             />
           </div>
           <MembershipFields />
-        </TeamForm>
+        </ActionForm>
         {invitations.length > 0 && (
           <>
             <h3 className="font-semibold">Invitaciones pendientes</h3>

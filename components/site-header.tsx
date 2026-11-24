@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SessionMenu } from "@/components/session-menu";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { Button } from "@/components/ui/button";
 import { site } from "@/lib/site-content";
 
 /** checkRiot: false si la página ya comprueba la cuenta de Riot. */
@@ -15,7 +16,10 @@ export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
         <Link href="/" className="font-semibold">
           {site.name}
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/torneos">Torneos</Link>
+          </Button>
           <ThemeSwitcher />
           <Suspense>
             <SessionMenu checkRiot={checkRiot} />

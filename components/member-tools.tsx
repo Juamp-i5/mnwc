@@ -3,9 +3,9 @@ import {
   removeMember,
   transferCaptaincy,
 } from "@/app/equipos/admin-actions";
+import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MembershipFields } from "@/components/membership-fields";
-import { TeamForm } from "@/components/team-form";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
 
 type MemberToolsProps = {
@@ -33,7 +33,7 @@ export function MemberTools({
         Administrar a {username}
       </summary>
       <div className="grid gap-4 pt-4">
-        <TeamForm action={changeMemberRole} submitLabel="Guardar rol">
+        <ActionForm action={changeMemberRole} submitLabel="Guardar rol">
           <input type="hidden" name="equipo_id" value={teamId} />
           <input type="hidden" name="perfil_id" value={userId} />
           <MembershipFields
@@ -43,7 +43,7 @@ export function MemberTools({
             type={type}
             role={role}
           />
-        </TeamForm>
+        </ActionForm>
         {!isCaptain && (
           <div className="flex flex-wrap gap-2">
             <ConfirmDialog

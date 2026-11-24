@@ -26,14 +26,22 @@ export default function HomePage() {
           />
         </section>
         <section className="grid gap-8 md:grid-cols-2">
-          {home.features.map(({ title, text, image }) => (
+          {home.features.map(({ title, text, href, image }) => (
             <article key={title} className="grid content-start gap-3">
               <SiteImage
                 {...image}
                 sizes="(min-width: 768px) 50vw, 100vw"
                 className="h-auto w-full rounded-xl"
               />
-              <h2 className="text-xl font-semibold">{title}</h2>
+              <h2 className="text-xl font-semibold">
+                {href ? (
+                  <Link href={href} className="underline underline-offset-4">
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
+              </h2>
               <p className="text-muted-foreground">{text}</p>
             </article>
           ))}

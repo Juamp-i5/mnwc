@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,4 +37,20 @@ export async function requireProfile() {
   const { userId, profile } = await requireUser();
   if (!profile) redirect("/perfil/crear");
   return { userId, username: profile.nombre_usuario };
+}
+
+/** Para decidir qué mostrar; cada función de la base lo vuelve a comprobar. */
+export const isAdmin = cache(async () => {
+  if (!(await getSession())) return false;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("es_admin");
+  if (error) throw new Error("No se pudo leer el rol", { cause: error });
+  return data;
+});
+
+/** Exige sesión con perfil de admin; para los demás, la página no existe. */
+export async function requireAdmin() {
+  const profile = await requireProfile();
+  if (!(await isAdmin())) notFound();
+  return profile;
 }

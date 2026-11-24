@@ -1,7 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test, uniqueName } from "./fixtures";
 
-const PUBLIC_PATHS = ["/", "/auth/login", "/auth/error"];
+const PUBLIC_PATHS = ["/", "/torneos", "/auth/login", "/auth/error"];
 
 for (const path of PUBLIC_PATHS) {
   test(`${path} es accesible`, async ({ page }) => {

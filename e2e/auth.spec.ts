@@ -1,7 +1,7 @@
 import { expect, test, uniqueName } from "./fixtures";
 
 test.describe("sin sesión", () => {
-  for (const path of ["/perfil", "/equipos", "/equipos/crear"]) {
+  for (const path of ["/perfil", "/equipos", "/equipos/crear", "/torneos/crear"]) {
     test(`${path} lleva a entrar y recuerda el destino`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(

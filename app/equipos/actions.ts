@@ -4,52 +4,43 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
 import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
+import { insertWithSlug } from "@/lib/slug";
+import { createClient } from "@/lib/supabase/server";
 import { idSchema, invitationSchema, teamSchema } from "@/lib/teams/schemas";
-import { slugify } from "@/lib/teams/slug";
-
-export type TeamFormState = { error?: string; success?: string };
-
-const MAX_SLUG_ATTEMPTS = 3;
 
 export async function createTeam(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = teamSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const { nombre, tipo, rol_juego } = parsed.data;
   const supabase = await createClient();
-  let slug = slugify(nombre);
-  for (let attempt = 1; ; attempt++) {
-    const { error } = await supabase.rpc("crear_equipo", {
-      p_nombre: nombre,
-      p_slug: slug,
-      p_tipo: tipo,
-      p_rol_juego: rol_juego,
-    });
-    if (!error) break;
-    // Dos nombres distintos pueden dar el mismo slug.
-    if (
-      !error.message.includes("equipos_slug_uk") ||
-      attempt === MAX_SLUG_ATTEMPTS
-    ) {
-      return { error: databaseErrorMessage(error) };
-    }
-    slug = slugify(nombre, crypto.randomUUID().slice(0, 4));
-  }
+  const { slug, error } = await insertWithSlug(
+    nombre,
+    { fallback: "equipo", constraint: "equipos_slug_uk" },
+    (candidate) =>
+      supabase.rpc("crear_equipo", {
+        p_nombre: nombre,
+        p_slug: candidate,
+        p_tipo: tipo,
+        p_rol_juego: rol_juego,
+      }),
+  );
+  if (error) return { error: databaseErrorMessage(error) };
 
   revalidatePath("/", "layout");
   redirect(`/equipos/${slug}`);
 }
 
 export async function invitePlayer(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = invitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -83,9 +74,9 @@ const answerSchema = z.object({
 });
 
 export async function answerInvitation(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const parsed = answerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "La invitación no es válida." };
@@ -101,9 +92,9 @@ export async function answerInvitation(
 }
 
 export async function cancelInvitation(
-  _state: TeamFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<TeamFormState> {
+): Promise<FormState> {
   await requireProfile();
   const id = idSchema.safeParse(formData.get("invitacion_id"));
   if (!id.success) return { error: "La invitación no es válida." };

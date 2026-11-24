@@ -1,17 +1,17 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef } from "react";
-import { type TeamFormState } from "@/app/equipos/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { type FormState } from "@/lib/form-state";
 
 /** Formulario que conserva lo escrito si hay un error. */
-export function TeamForm({
+export function ActionForm({
   action,
   submitLabel,
   children,
 }: {
-  action: (state: TeamFormState, formData: FormData) => Promise<TeamFormState>;
+  action: (state: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
   children: React.ReactNode;
 }) {
