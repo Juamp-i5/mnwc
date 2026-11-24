@@ -6,10 +6,11 @@ import { ProviderButtons } from "@/components/provider-buttons";
 import { SiteHeader } from "@/components/site-header";
 import { getSession } from "@/lib/auth/session";
 import { firstParam, type SearchParams } from "@/lib/search-params";
+import { site } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Entrar",
-  description: "Entra a Mythical Northwest Carnaval con Discord o Google.",
+  description: `Entra a ${site.name} con Discord o Google.`,
 };
 
 async function LoginOptions({ searchParams }: { searchParams: SearchParams }) {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { site } from "@/lib/site-content";
 import "./globals.css";
 
 function getBaseUrl() {
@@ -20,10 +21,10 @@ function getBaseUrl() {
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
   title: {
-    default: "Mythical Northwest Carnaval",
-    template: "%s | MNWC",
+    default: site.name,
+    template: `%s | ${site.shortName}`,
   },
-  description: "Torneos y scrims de esports en la región LAN.",
+  description: site.description,
 };
 
 const geistSans = Geist({
