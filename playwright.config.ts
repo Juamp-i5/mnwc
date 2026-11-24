@@ -1,0 +1,27 @@
+import { defineConfig, devices } from "@playwright/test";
+import { getSupabaseEnv } from "./e2e/supabase-env";
+
+const PORT = 3100;
+const baseURL = `http://localhost:${PORT}`;
+const supabase = getSupabaseEnv();
+
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL, locale: "es-MX", trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: `npm run build && npm start -- -p ${PORT}`,
+    url: baseURL,
+    timeout: 180_000,
+    reuseExistingServer: false,
+    // Tienen prioridad sobre .env.local, aunque apunte al remoto.
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: supabase.url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+    },
+  },
+});
