@@ -8,7 +8,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 ## Idioma
 
 - Respuestas, textos de la interfaz, tablas y columnas: español.
-- Código y nombres de archivos: inglés.
+- Código y nombres de archivos: inglés. Excepción: las carpetas de rutas que ve el usuario van en español (`/perfil`), porque son la URL.
 - Commits: Conventional Commits en español, con título y descripción, sin atribución a Claude.
 
 ## Versiones
@@ -38,6 +38,11 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 ## Forma de trabajar
 
 - Antes de programar una funcionalidad, resume en 3–5 líneas rutas, tablas y componentes.
-- Cambios pequeños. Corre `npm run lint` y `npm run build`; revisa en local los cambios de UI.
+- Cambios pequeños. Corre `npm run lint`, `npm test` y `npm run build`; revisa en local los cambios de UI.
+- Corrige la causa, no el síntoma; primero reprodúcelo.
+- En lógica de negocio, escribe antes la prueba y comprueba que falla por la razón esperada.
+- Prueba comportamiento, no implementación. Si pasaría con la función vacía, no sirve.
+- Valida los datos al entrar; la lógica de negocio va en funciones puras.
+- Simplifica antes de agregar; una decisión vive en un solo lugar.
 - Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación.
 - No hagas commit, push ni PR sin que lo pidan.
