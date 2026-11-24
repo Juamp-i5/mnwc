@@ -55,7 +55,9 @@ export async function updateSession(request: NextRequest) {
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
+    const next = `${url.pathname}${url.search}`;
     url.pathname = "/auth/login";
+    url.search = new URLSearchParams({ next }).toString();
     return NextResponse.redirect(url);
   }
 

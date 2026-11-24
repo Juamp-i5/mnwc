@@ -34,7 +34,7 @@ describe("getSafeRedirectPath", () => {
     expect(getSafeRedirectPath(next, ORIGIN, "/inicio")).toBe("/inicio");
   });
 
-  it.each([null, ""])("usa el destino por defecto con %j", (next) => {
+  it.each([null, "", new File([], "x")])("usa el destino por defecto con %j", (next) => {
     expect(getSafeRedirectPath(next, ORIGIN, "/inicio")).toBe("/inicio");
     expect(getSafeRedirectPath(next, ORIGIN)).toBe("/");
   });

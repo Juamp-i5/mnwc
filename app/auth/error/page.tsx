@@ -1,51 +1,47 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { CenteredCard } from "@/components/centered-card";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { firstParam, type SearchParams } from "@/lib/search-params";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
+export const metadata: Metadata = {
+  title: "No se pudo entrar",
+  robots: { index: false },
+};
 
-  return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
+// El texto nunca sale de la URL: cualquiera podría escribir el suyo.
+const MESSAGES = new Map([
+  ["acceso_denegado", "Cancelaste el acceso. Puedes intentarlo de nuevo."],
+  ["cuenta_eliminada", "Esta cuenta fue eliminada."],
+]);
+const DEFAULT_MESSAGE =
+  "No se pudo iniciar sesión. Comprueba que tu cuenta de Discord o Google tenga un correo verificado e inténtalo de nuevo.";
+
+async function ErrorMessage({ searchParams }: { searchParams: SearchParams }) {
+  const reason = firstParam((await searchParams).motivo) ?? "";
+  return <p>{MESSAGES.get(reason) ?? DEFAULT_MESSAGE}</p>;
 }
 
-export default function Page({
+export default function AuthErrorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error: string }>;
+  searchParams: SearchParams;
 }) {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
+    <>
+      <SiteHeader />
+      <CenteredCard title="No se pudo entrar">
+        <div className="grid gap-4 text-sm">
+          <Suspense>
+            <ErrorMessage searchParams={searchParams} />
+          </Suspense>
+          <Button asChild>
+            <Link href="/auth/login">Volver a intentar</Link>
+          </Button>
         </div>
-      </div>
-    </div>
+      </CenteredCard>
+    </>
   );
 }

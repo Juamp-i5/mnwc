@@ -22,7 +22,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 
 - App Router con Server Components por defecto; `"use client"` solo si hay interactividad.
 - Clientes de Supabase: `lib/supabase/server.ts` y `lib/supabase/client.ts`, creados en cada uso, nunca globales.
-- Mutaciones con Server Actions o Route Handlers. Cada una verifica sesión y permisos y valida la entrada en el servidor (con Zod cuando se instale).
+- Mutaciones con Server Actions o Route Handlers. Cada una verifica sesión y permisos y valida la entrada en el servidor con Zod.
 - La llave secreta de Supabase solo en el servidor; nunca con `NEXT_PUBLIC_`.
 - Tipos de la base generados con `npx supabase gen types`, nunca a mano.
 - Pagos: el webhook verifica la firma y es idempotente. El redirect del navegador nunca confirma un pago. Los reembolsos y correcciones de un admin van por funciones auditadas.
