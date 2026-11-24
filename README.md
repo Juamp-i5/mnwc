@@ -47,7 +47,18 @@ La primera versión incluirá cuentas y perfiles, equipos, torneos y scrims para
 
    Nunca pongas la llave secreta en una variable `NEXT_PUBLIC_`.
 
-4. Inicia la app en [localhost:3000](http://localhost:3000):
+4. Para entrar con Discord o Google, crea `supabase/.env` (git lo ignora) y reinicia Supabase con `npx supabase stop` y `start`:
+
+   ```
+   SUPABASE_AUTH_EXTERNAL_DISCORD_CLIENT_ID=
+   SUPABASE_AUTH_EXTERNAL_DISCORD_SECRET=
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=
+   ```
+
+   La URL de retorno en ambos proveedores es `http://127.0.0.1:54321/auth/v1/callback`.
+
+5. Inicia la app en [localhost:3000](http://localhost:3000):
 
    ```bash
    npm run dev
