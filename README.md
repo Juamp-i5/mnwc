@@ -101,7 +101,8 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 
 - Trabaja en una rama y abre un pull request; el CI corre lint, build y las pruebas unitarias, de base de datos y de punta a punta.
 - Commits en español con [Conventional Commits](https://www.conventionalcommits.org/es/).
-- Cambia el esquema solo con migraciones, probadas antes en local.
+- Cambia el esquema solo con migraciones, probadas antes en local. Al hacer merge a `main`, el CI las aplica al remoto si las demás pruebas pasan.
+- Mientras tanto sigue sirviendo el código anterior, así que una migración no debe romperlo: primero se agrega, y lo que sobra se quita en otro PR.
 - Las normas completas están en [CLAUDE.md](CLAUDE.md) y lo que falta por decidir, en [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md).
 
 ## Claude Code (opcional)

@@ -44,6 +44,6 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 - Prueba comportamiento, no implementación. Si pasaría con la función vacía, no sirve.
 - Valida los datos al entrar; la lógica de negocio va en funciones puras.
 - Simplifica antes de agregar; una decisión vive en un solo lugar.
-- Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación.
+- Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación. El merge a `main` cuenta como confirmación: el CI aplica las migraciones (trabajo `migraciones`), así que no deben romper el código ya publicado.
 - Usa el agente `verificador` para correr pruebas, build y CI, y `explorador` para buscar o leer mucho. Base de datos, permisos, pagos, pruebas de seguridad y decisiones no se delegan.
 - No hagas commit, push ni PR sin que lo pidan.

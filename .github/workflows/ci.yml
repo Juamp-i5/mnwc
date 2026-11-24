@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # En main no: cortaría una migración a la mitad.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
@@ -89,3 +90,31 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # Después del merge y solo si todo pasó. Sin migraciones nuevas no hace nada.
+  # Vercel espera a este trabajo por su nombre; si cambia, cámbialo también allá.
+  migraciones:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci, base-datos, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_CLI: supabase@3.3.0
+      PROJECT_REF: ctzcsgbfjwjcklakptyh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [[ "$DB_URL" != *"$PROJECT_REF"* ]]; then
+            echo "::error::Falta el secreto SUPABASE_DB_URL o no es del proyecto MNWC."
+            exit 1
+          fi
+          npx --yes "$SUPABASE_CLI" db push --yes --remote="$DB_URL"
