@@ -25,6 +25,7 @@
 - Un jugador puede estar en varios equipos, pero solo en uno por torneo.
 - No hay edad mínima.
 - Los equipos llevan logo.
+- Al invitar a un jugador a un equipo, le sale una notificación dentro de la plataforma.
 
 Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respuesta"; para diseñar se usará la propuesta como supuesto.
 

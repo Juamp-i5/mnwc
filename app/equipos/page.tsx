@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { AnswerInvitation } from "@/components/invitation-actions";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { requireProfile } from "@/lib/auth/session";
+import { formatMembership } from "@/lib/teams/format";
+import { getMyInvitations, getMyTeams } from "@/lib/teams/queries";
+
+export const metadata: Metadata = { title: "Mis equipos" };
+
+async function Teams() {
+  const { userId } = await requireProfile();
+  const [invitations, teams] = await Promise.all([
+    getMyInvitations(userId),
+    getMyTeams(userId),
+  ]);
+
+  return (
+    <>
+      {invitations.length > 0 && (
+        <section aria-labelledby="invitaciones" className="grid gap-3">
+          <h2 id="invitaciones" className="text-xl font-semibold">
+            Te invitaron a un equipo
+          </h2>
+          <ul className="grid gap-3">
+            {invitations.map(({ id, team, type, role }) => (
+              <li
+                key={id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary p-4"
+              >
+                <div>
+                  <Link
+                    href={`/equipos/${team.slug}`}
+                    className="break-words font-medium underline-offset-4 hover:underline"
+                  >
+                    {team.nombre}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    {formatMembership(type, role)}
+                  </p>
+                </div>
+                <AnswerInvitation id={id} team={team.nombre} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-labelledby="equipos" className="grid gap-3">
+        <h2 id="equipos" className="text-xl font-semibold">
+          Equipos
+        </h2>
+        {teams.length === 0 && (
+          <p className="text-muted-foreground">Todavía no tienes equipos.</p>
+        )}
+        <ul className="grid gap-3">
+          {teams.map(({ team, type, role, isCaptain }) => (
+            <li key={team.slug} className="rounded-xl border p-4">
+              <Link
+                href={`/equipos/${team.slug}`}
+                className="break-words font-medium underline-offset-4 hover:underline"
+              >
+                {team.nombre}
+              </Link>
+              <p className="text-sm text-muted-foreground">
+                {formatMembership(type, role)}
+                {isCaptain && " · Capitán"}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function TeamsPage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Mis equipos</h1>
+          <Button asChild>
+            <Link href="/equipos/crear">Crear equipo</Link>
+          </Button>
+        </div>
+        <Suspense fallback={<p>Cargando…</p>}>
+          <Teams />
+        </Suspense>
+      </main>
+    </>
+  );
+}
