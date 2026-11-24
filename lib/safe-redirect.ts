@@ -3,11 +3,11 @@
  * Cualquier otro destino se descarta para evitar redirecciones abiertas.
  */
 export function getSafeRedirectPath(
-  next: string | null,
+  next: FormDataEntryValue | null,
   origin: string,
   fallback = "/",
 ): string {
-  if (!next) return fallback;
+  if (typeof next !== "string" || !next) return fallback;
 
   let url: URL;
   try {

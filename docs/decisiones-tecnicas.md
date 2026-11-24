@@ -39,7 +39,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 ## Login (aprobado 23 nov 2026)
 
-- Entrar con Discord y Google (proveedores integrados de Supabase). Facebook después.
+- Entrar con Discord y Google (proveedores integrados de Supabase), sin correo y contraseña. Facebook después.
 - Riot = cuenta vinculada, no método de login al inicio.
 - Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador.
 - Con el prototipo, solicitar clave de producción + RSO en el Developer Portal.
