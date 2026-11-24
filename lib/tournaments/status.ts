@@ -9,6 +9,16 @@ export type TournamentState = keyof typeof FIXED_STATUS | "publicado";
 
 type Tournament = { state: TournamentState; opensAt: string; closesAt: string };
 
+/** Si se puede inscribir un equipo; falta comprobar el cupo. */
+export function isOpen(
+  { state, opensAt, closesAt }: Tournament,
+  now: Date,
+): boolean {
+  return (
+    state === "publicado" && now >= new Date(opensAt) && now < new Date(closesAt)
+  );
+}
+
 /** "Inscripciones abiertas" no se guarda: depende de la fecha. */
 export function describeStatus(
   { state, opensAt, closesAt }: Tournament,

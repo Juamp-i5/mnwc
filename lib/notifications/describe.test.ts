@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeNotification,
   formatElapsed,
+  notificationHref,
 } from "@/lib/notifications/describe";
 
 describe("describeNotification", () => {
@@ -36,6 +37,36 @@ describe("describeNotification", () => {
         invitationStatus,
       }),
     ).toEqual({ text: "Te invitaron al equipo Lobos.", status });
+  });
+});
+
+describe("describeNotification de una inscripción", () => {
+  it.each([
+    ["confirmada", "Inscripción confirmada"],
+    ["cancelada", "Inscripción cancelada"],
+    ["liberado", "Ya no estás en la inscripción"],
+  ] as const)("muestra si está %s", (registrationStatus, status) => {
+    expect(
+      describeNotification({
+        type: "inscripcion_torneo",
+        team: "Lobos",
+        tournament: "Copa",
+        slug: "copa",
+        registrationStatus,
+      }),
+    ).toEqual({ text: "Lobos te inscribió en el torneo Copa.", status });
+  });
+});
+
+describe("notificationHref", () => {
+  it.each([
+    ["riot_vinculada", undefined, "/perfil/riot"],
+    ["riot_fallida", undefined, "/perfil/riot"],
+    ["invitacion_equipo", undefined, "/equipos"],
+    ["inscripcion_torneo", "copa", "/torneos/copa"],
+    ["inscripcion_torneo", undefined, "/torneos"],
+  ] as const)("%s con %s lleva a %s", (type, slug, expected) => {
+    expect(notificationHref(type, slug)).toBe(expected);
   });
 });
 

@@ -34,7 +34,7 @@ export function TournamentCard({
         {[
           FORMATS[tournament.format],
           tournament.region,
-          `${tournament.capacity} equipos`,
+          `${tournament.registered} de ${tournament.capacity} equipos`,
           formatEntryFee(tournament.entryFee),
           formatPrizePool(tournament.pool),
         ].join(" · ")}

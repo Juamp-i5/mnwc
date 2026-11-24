@@ -1,23 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { type PrizePool } from "@/lib/tournaments/format";
+import { rankName, type PrizePool, type Rank } from "@/lib/tournaments/format";
 import { type Format, type Schedule } from "@/lib/tournaments/options";
 import { type TournamentState } from "@/lib/tournaments/status";
 
 const LIST_LIMIT = 50;
 
 const COLUMNS =
-  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division)";
+  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division), inscripciones(count)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los torneos", { cause: error });
-}
-
-type Rank = { liga: string; division: string | null };
-
-function rankName({ liga, division }: Rank) {
-  return division ? `${liga} ${division}` : liga;
 }
 
 type Row = {
@@ -43,6 +37,7 @@ type Row = {
   publicado_en: string | null;
   rango_min: Rank | null;
   rango_max: Rank | null;
+  inscripciones: { count: number }[];
 };
 
 // Los CHECK de la base garantizan estos valores.
@@ -67,6 +62,7 @@ function toTournament(row: Row) {
     opensAt: row.inscripcion_abre_en,
     closesAt: row.inscripcion_cierra_en,
     startsAt: row.inicio_en,
+    registered: row.inscripciones[0].count,
     capacity: row.cupo_equipos,
     minimum: row.minimo_equipos,
     entryFee: row.cuota_centavos,
@@ -88,6 +84,7 @@ export async function getTournaments({ view, format }: TournamentFilters) {
     .from("torneos")
     .select(COLUMNS)
     .not("publicado_en", "is", null)
+    .eq("inscripciones.estado", "confirmada")
     .in(
       "estado",
       isActive ? ["publicado", "en_curso"] : ["finalizado", "cancelado"],
@@ -108,6 +105,7 @@ export async function getDrafts() {
     .from("torneos")
     .select(COLUMNS)
     .eq("estado", "borrador")
+    .eq("inscripciones.estado", "confirmada")
     .order("creado_en", { ascending: false })
     .limit(LIST_LIMIT);
   if (error) fail(error);
@@ -121,6 +119,7 @@ export const getTournament = cache(async (slug: string) => {
     .from("torneos")
     .select(`${COLUMNS}, premios_torneo(lugar, porcentaje_pb)`)
     .eq("slug", slug)
+    .eq("inscripciones.estado", "confirmada")
     .order("lugar", { referencedTable: "premios_torneo" })
     .maybeSingle();
   if (error) fail(error);

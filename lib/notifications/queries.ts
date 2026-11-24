@@ -31,11 +31,31 @@ type Row = {
     estado: string;
     equipos: { nombre: string };
   } | null;
+  inscripciones_jugadores: {
+    retirado_en: string | null;
+    inscripciones: {
+      estado: string;
+      equipos: { nombre: string };
+      torneos: { nombre: string; slug: string };
+    };
+  } | null;
 };
 
 // Los CHECK de la base garantizan estos valores.
 function toContent(row: Row): NotificationContent {
   const type = row.tipo as NotificationType;
+  if (type === "inscripcion_torneo") {
+    const { retirado_en, inscripciones } = row.inscripciones_jugadores!;
+    const status = inscripciones.estado as "confirmada" | "cancelada";
+    const isReleased = status === "confirmada" && retirado_en !== null;
+    return {
+      type,
+      team: inscripciones.equipos.nombre,
+      tournament: inscripciones.torneos.nombre,
+      slug: inscripciones.torneos.slug,
+      registrationStatus: isReleased ? "liberado" : status,
+    };
+  }
   if (type !== "invitacion_equipo") return { type, riotId: row.riot_id! };
 
   const { estado, equipos } = row.invitaciones_equipos!;
@@ -52,7 +72,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre))",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug)))",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })

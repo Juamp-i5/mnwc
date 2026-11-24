@@ -19,10 +19,19 @@ async function EditForm({ params }: { params: Params }) {
   if (!tournament || !isEditable(tournament.state)) notFound();
 
   return (
-    <ActionForm action={updateTournament} submitLabel="Guardar cambios">
-      <input type="hidden" name="torneo_id" value={tournament.id} />
-      <TournamentFields tournament={tournament} />
-    </ActionForm>
+    <>
+      {tournament.registered > 0 && (
+        <p className="text-muted-foreground">
+          Ya hay equipos inscritos: no puedes cambiar la cuota, la bolsa, el
+          formato ni los rangos, y el cupo no puede ser menor que{" "}
+          {tournament.registered}.
+        </p>
+      )}
+      <ActionForm action={updateTournament} submitLabel="Guardar cambios">
+        <input type="hidden" name="torneo_id" value={tournament.id} />
+        <TournamentFields tournament={tournament} />
+      </ActionForm>
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 # Modelo de base de datos
 
-> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos y premios_torneo aprobados** (24 nov 2026); el resto y la fase 3 se revisan antes de escribir su SQL.
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto y la fase 3 se revisan antes de escribir su SQL.
 > **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
 
 ## 1. Alcance
@@ -8,7 +8,7 @@
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
-| 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
+| 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos e inscripciones gratis, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
 | 3 | Scrims | Lista para revisar |
 | 4 | Partidos, reportes y disputas | **Aplazada** hasta evaluar brackets-manager.js [S12] |
 
@@ -87,6 +87,15 @@ Cada quien ve solo las suyas, ni el admin ve las de otros, y las marca por funci
 Mientras no haya pagos, `publicar_torneo` y `editar_torneo` rechazan un torneo publicado con cuota; el borrador sí la guarda. Con la inscripción ya cerrada se puede corregir lo demás, pero no mover el cierre al pasado.
 
 `crear_torneo` y `editar_torneo` reciben `p_datos jsonb` con los nombres de las columnas y solo leen las editables: región, moneda, estado y autor no salen de ahí. Son 15 datos; como parámetros se repetirían en cuatro funciones y sus permisos.
+
+### D17. Las reglas para inscribirse viven en una función
+`privado.candidatos_inscripcion` devuelve el roster y lo que le impide a cada quien entrar. La usan la página, que lo muestra antes de confirmar, y `inscribir_equipo`, que exige 5 titulares sin problemas y guarda la foto. Un suplente que no cumple queda fuera sin bloquear al equipo.
+
+Por ahora una inscripción solo está `confirmada` o `cancelada`; los pagos agregan los demás estados y `vence_en`. `rango_actualizado_en` se copia en la foto porque el rango puede ser viejo.
+
+Un equipo o una cuenta de Riot están atados mientras su torneo esté `publicado` o `en_curso`: el equipo no se disuelve, la cuenta no se desvincula y el perfil no se anonimiza. Inscribir bloquea las cuentas del roster y desvincular escribe antes de revisar, así que una espera a la otra. Solo un admin libera a un jugador o cancela una inscripción, con motivo y auditado.
+
+Los índices de D4 son la última defensa: con el torneo bloqueado, el error que se ve es el de la función.
 
 ## 3. Modelo conceptual
 
@@ -218,9 +227,10 @@ Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice úni
 | Columna | Tipo | Regla |
 |---|---|---|
 | perfil_id | uuid | FK. Quién la recibe |
-| tipo | text | `riot_vinculada`, `riot_fallida`, `invitacion_equipo` |
+| tipo | text | `riot_vinculada`, `riot_fallida`, `invitacion_equipo`, `inscripcion_torneo` |
 | invitacion_id | bigint? | FK, única. Solo en `invitacion_equipo` |
 | riot_id | text? | `Nombre#LAN`. Solo en los de Riot |
+| inscripcion_jugador_id | bigint? | FK, única. Solo en `inscripcion_torneo`; el capitán que inscribe no recibe aviso |
 | leida_en | timestamptz? | No cambia al marcarla otra vez |
 
 ### Fase 2
@@ -250,25 +260,26 @@ Desde la primera inscripción no cambian cuota, moneda, bolsa, premios, formato 
 
 **premios_torneo** — `torneo_id`, `lugar` (≥ 1, único por torneo), `porcentaje_pb` (1–10000). Al publicar deben sumar 10000.
 
-**inscripciones**
+**inscripciones** — sin `creado_por`: es `capitan_id`. Las filas con pago llegan con los pagos (D17).
 
 | Columna | Tipo | Regla |
 |---|---|---|
 | torneo_id, equipo_id | bigint | FK. Único `(torneo_id, equipo_id)` pendiente o confirmada; único `(id, torneo_id)` para la FK compuesta |
 | capitan_id | uuid | FK. Capitán al inscribirse; paga y cobra [S20] |
-| estado | text | `pendiente_pago`, `confirmada`, `expirada`, `cancelada` |
-| vence_en | timestamptz? | Obligatorio si está pendiente [S6] |
-| confirmada_en, cancelada_en | timestamptz? | Coherentes con el estado |
+| estado | text | `confirmada`, `cancelada`. Con pago: `pendiente_pago`, `expirada` |
+| vence_en | timestamptz? | Con pago: obligatorio si está pendiente [S6] |
+| cancelada_en | timestamptz? | Coherente con el estado |
+| confirmada_en | timestamptz? | Con pago; sin él es `creado_en` |
 
-**inscripciones_jugadores** — foto del roster (D2, D4).
+**inscripciones_jugadores** — foto del roster (D2, D4). Sin `creado_por`: lo tiene la inscripción.
 
 | Columna | Tipo | Regla |
 |---|---|---|
 | inscripcion_id, torneo_id | bigint | FK compuesta a `inscripciones` |
 | jugador_id | uuid | FK a `perfiles` |
 | cuenta_riot_id | bigint | FK |
-| rango_id | smallint? | FK. Rango al inscribirse: prueba de elegibilidad |
-| tipo, rol_juego | text | `titular`, `suplente`; el staff no entra [S21] |
+| rango_id, rango_actualizado_en | smallint?, timestamptz? | FK. Rango al inscribirse y su fecha: prueba de elegibilidad |
+| tipo, rol_juego | text | `titular`, `suplente`; el staff no entra [S21]. Rol obligatorio |
 | retirado_en | timestamptz? | Se llena al expirar, cancelar o si un admin cambia el roster [S9][S10] |
 
 Mínimo 5 titulares con cuenta de Riot verificada y rango permitido [S22]. Sin clasificar solo entra si el torneo no limita rango.
@@ -409,7 +420,7 @@ Los demás filtros esperan a tener datos y medirlos.
 | LAN y USD | CHECK de región y moneda |
 | Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
 | Verificación con ícono | `privado.verificaciones_riot`, `iniciar_verificacion_riot`, `vincular_cuenta_riot` (D14) |
-| Avisos dentro de la plataforma | `notificaciones` y sus triggers (D15) |
+| Avisos dentro de la plataforma | `notificaciones`, sus triggers e `inscribir_equipo` (D15) |
 
 ## 9. Reglas del servidor
 
