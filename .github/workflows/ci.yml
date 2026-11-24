@@ -34,3 +34,24 @@ jobs:
       - run: npm run lint
 
       - run: npm run build
+
+  base-datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_CLI: supabase@3.3.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Solo Postgres local: no usa secretos ni el proyecto remoto.
+      - run: npx --yes "$SUPABASE_CLI" db start
+
+      - run: npx --yes "$SUPABASE_CLI" db lint --fail-on error
+
+      - run: npx --yes "$SUPABASE_CLI" test db
