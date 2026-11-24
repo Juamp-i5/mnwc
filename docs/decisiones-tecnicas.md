@@ -38,6 +38,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Pagos: Stripe o Mercado Pago, por decidir según moneda y países
 - Brackets: evaluar brackets-manager.js (eliminación directa, doble, round robin); suizo propio
 
+### Despliegue (decidido 24 nov 2026)
+
+- Al hacer merge a `main`, el trabajo `migraciones` del CI aplica las pendientes al remoto, después de que pasen las pruebas. No hay otro paso de confirmación: el merge lo es.
+- Usa el secreto de GitHub `SUPABASE_DB_URL`: la conexión *Session pooler* de MNWC, porque GitHub no tiene IPv6. No usa un token de la cuenta.
+- Vercel no debe publicar hasta que termine ese trabajo (Deployment Checks).
+
 ## Login (aprobado 23 nov 2026)
 
 - Entrar con Discord y Google (proveedores integrados de Supabase), sin correo y contraseña. Facebook después.
