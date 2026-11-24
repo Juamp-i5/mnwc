@@ -4,7 +4,8 @@ import { SessionMenu } from "@/components/session-menu";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { site } from "@/lib/site-content";
 
-export function SiteHeader() {
+/** checkRiot: false si la página ya comprueba la cuenta de Riot. */
+export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
   return (
     <header className="border-b border-b-foreground/10">
       <nav
@@ -17,7 +18,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <ThemeSwitcher />
           <Suspense>
-            <SessionMenu />
+            <SessionMenu checkRiot={checkRiot} />
           </Suspense>
         </div>
       </nav>

@@ -145,6 +145,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notificaciones": {
+                  Row: {
+                    "creado_en": string,"id": number,"invitacion_id": number | null,"leida_en": string | null,"perfil_id": string,"riot_id": string | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"id"?: never,"invitacion_id"?: number | null,"leida_en"?: string | null,"perfil_id": string,"riot_id"?: string | null,"tipo": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"id"?: never,"invitacion_id"?: number | null,"leida_en"?: string | null,"perfil_id"?: string,"riot_id"?: string | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notificaciones_invitacion_id_fkey"
+      columns: ["invitacion_id"]
+isOneToOne: true
+      referencedRelation: "invitaciones_equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"perfiles": {
                   Row: {
                     "actualizado_en": string,"anonimizado_en": string | null,"creado_en": string,"id": string,"nombre_usuario": string
@@ -200,6 +226,9 @@ isOneToOne: false
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
                            },
+"fallar_verificacion_riot":
+{ Args: { "p_perfil_id": string,"p_puuid": string }; Returns: undefined
+                           },
 "iniciar_verificacion_riot":
 { Args: { "p_etiqueta": string,"p_icono_actual": number,"p_nombre_juego": string,"p_perfil_id": string,"p_puuid": string,"p_region": string }; Returns: undefined
                            },
@@ -210,6 +239,12 @@ isOneToOne: false
 { Args: { "p_perfil_id": string }; Returns: {
               "comprobaciones": number,"espera_s": number,"etiqueta": string,"fallida": boolean,"icono_id": number,"nombre_juego": string,"siguiente_en": string
             }[]
+                           },
+"marcar_notificacion_leida":
+{ Args: { "p_notificacion_id": number }; Returns: undefined
+                           },
+"marcar_notificaciones_leidas":
+{ Args: { "p_hasta_id": number }; Returns: undefined
                            },
 "quitar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_motivo": string }; Returns: undefined

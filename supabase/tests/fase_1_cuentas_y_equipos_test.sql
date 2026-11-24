@@ -322,23 +322,23 @@ select throws_ok($$update privado.auditoria set motivo = 'x'$$, 'P0001', null,
 
 select pg_temp.como(10);
 select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(10), 'p-1', 'Nombre', 'LAN', 'LAN', 'icono'), '42501', null,
+  pg_temp.u(10), 'p-1', 'Nombre', 'LAN', 'LAN', 'rso'), '42501', null,
   'El usuario no verifica su propia cuenta');
 reset role;
 
 set local role service_role;
 select lives_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L, 5::smallint)',
-  pg_temp.u(10), 'p-1', 'Nombre', 'LAN', 'LAN', 'icono'), 'El servidor vincula');
+  pg_temp.u(10), 'p-1', 'Nombre', 'LAN', 'LAN', 'rso'), 'El servidor vincula');
 select lives_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L, 6::smallint)',
-  pg_temp.u(10), 'p-1', 'Nombre2', 'LAN', 'LAN', 'icono'), 'El servidor actualiza datos');
+  pg_temp.u(10), 'p-1', 'Nombre2', 'LAN', 'LAN', 'rso'), 'El servidor actualiza datos');
 select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(11), 'p-1', 'Nombre', 'LAN', 'LAN', 'icono'), 'P0001',
+  pg_temp.u(11), 'p-1', 'Nombre', 'LAN', 'LAN', 'rso'), 'P0001',
   'Esa cuenta de Riot ya está vinculada a otro perfil', 'Una cuenta, un perfil');
 select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(10), 'p-2', 'Nombre', 'LAN', 'LAN', 'icono'), '23505', null,
+  pg_temp.u(10), 'p-2', 'Nombre', 'LAN', 'LAN', 'rso'), '23505', null,
   'Un perfil, una cuenta');
 select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(11), 'p-3', 'Nombre', 'NA1', 'NA', 'icono'), '23514', null, 'Solo LAN');
+  pg_temp.u(11), 'p-3', 'Nombre', 'NA1', 'NA', 'rso'), '23514', null, 'Solo LAN');
 select throws_ok('insert into public.equipos (nombre, slug, creado_por) values (null, null, null)',
   '42501', null, 'El servidor tampoco escribe directo');
 reset role;
@@ -365,7 +365,7 @@ reset role;
 
 set local role service_role;
 select lives_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(11), 'p-1', 'Nombre', 'LAN', 'LAN', 'icono'), 'Suelta, otro la puede vincular');
+  pg_temp.u(11), 'p-1', 'Nombre', 'LAN', 'LAN', 'rso'), 'Suelta, otro la puede vincular');
 reset role;
 
 -- ---------------------------------------------------------------------------

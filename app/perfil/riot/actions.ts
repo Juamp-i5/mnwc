@@ -11,6 +11,7 @@ import {
   isRiotEnabled,
 } from "@/lib/riot/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { type Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 export type RiotFormState = { error?: string; riotId?: string };
@@ -78,26 +79,19 @@ export async function findRiotAccount(
   return {};
 }
 
-/**
- * Si ya toca, comprueba el ícono y vincula. La base decide cuándo toca y guarda
- * el resultado; aquí solo se registra la causa de un fallo.
- */
-async function linkIfIconMatches(userId: string) {
-  const admin = createAdminClient();
-  const { data: pending, error } = await admin
-    .rpc("registrar_comprobacion_riot", { p_perfil_id: userId })
-    .maybeSingle();
-  if (error) throw new Error("No se pudo comprobar", { cause: error });
-  if (!pending) return;
+type PendingAccount =
+  Database["public"]["Functions"]["registrar_comprobacion_riot"]["Returns"][number];
 
+/** Vincula si el ícono coincide; devuelve si lo hizo. */
+async function linkIfIconMatches(userId: string, pending: PendingAccount) {
   const riot = getRiotApi();
   const icon = await riot.findIcon(pending.puuid);
-  if (!icon.ok || icon.data !== pending.icono_id) return;
+  if (!icon.ok || icon.data !== pending.icono_id) return false;
 
   const rank = await riot.findSoloRank(pending.puuid);
-  if (!rank.ok) return;
+  if (!rank.ok) return false;
 
-  const linked = await admin.rpc("vincular_cuenta_riot", {
+  const { error } = await createAdminClient().rpc("vincular_cuenta_riot", {
     p_perfil_id: userId,
     p_puuid: pending.puuid,
     p_nombre_juego: pending.nombre_juego,
@@ -106,15 +100,37 @@ async function linkIfIconMatches(userId: string) {
     p_metodo: "icono",
     p_rango_id: await getRankId(rank.data),
   });
-  if (linked.error) console.error(`Riot vincular: ${linked.error.code}`);
+  if (error) console.error(`Riot vincular: ${error.code}`);
+  return !error;
+}
+
+/**
+ * Si ya toca, comprueba y guarda el resultado. La base decide cuándo toca y si
+ * un fallo es definitivo.
+ */
+async function checkPendingAccount(userId: string) {
+  const admin = createAdminClient();
+  const { data: pending, error } = await admin
+    .rpc("registrar_comprobacion_riot", { p_perfil_id: userId })
+    .maybeSingle();
+  if (error) throw new Error("No se pudo comprobar", { cause: error });
+  if (!pending || (await linkIfIconMatches(userId, pending))) return;
+
+  const failed = await admin.rpc("fallar_verificacion_riot", {
+    p_perfil_id: userId,
+    p_puuid: pending.puuid,
+  });
+  // Si no se guarda, el fallo llega al vencer.
+  if (failed.error) console.error(`Riot fallar: ${failed.error.code}`);
 }
 
 export async function checkRiotIcon() {
   const { userId } = await requireProfile();
   if (!isRiotEnabled()) return;
 
-  await linkIfIconMatches(userId);
-  revalidatePath("/perfil/riot");
+  await checkPendingAccount(userId);
+  // El aviso puede aparecer en cualquier página.
+  revalidatePath("/", "layout");
 }
 
 export async function unlinkRiotAccount(): Promise<RiotFormState> {

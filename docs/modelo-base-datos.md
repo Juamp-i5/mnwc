@@ -68,9 +68,18 @@ El usuario debe elegir `nombre_usuario`, y un trigger que falla bloquea el regis
 Desde el 30 oct 2026 Supabase aplica a los proyectos existentes el cambio por el que las tablas nuevas de `public` no se exponen solas; en local el CLI aún las expone. Se propone `auto_expose_new_tables = false` en `supabase/config.toml` para que local y remoto se comporten igual.
 
 ### D14. Una verificación de Riot pendiente por perfil, en `privado`
-La cuenta se verifica cambiando al ícono que pide la página. La base elige el ícono entre los iniciales (0 a 28, que se supone que todas las cuentas tienen) y **nunca el actual**: si no, alguien podría vincular la cuenta de otro sin tocarla. Riot tarda en mostrar el cambio: en la primera prueba, unos 5 minutos. Por eso se comprueba a los 6 minutos y se reintenta una vez un minuto después; vence a los 10. La base decide cuándo toca, así que dos pestañas no gastan el reintento, y guarda el fallo para mostrarlo aunque se recargue la página.
+La cuenta se verifica cambiando al ícono que pide la página. La base elige el ícono entre los iniciales (0 a 28, que se supone que todas las cuentas tienen) y **nunca el actual**: si no, alguien podría vincular la cuenta de otro sin tocarla. Riot tarda en mostrar el cambio: en la primera prueba, unos 5 minutos. Por eso se comprueba a los 6 minutos y se reintenta una vez un minuto después; vence a los 10. La base decide cuándo toca, así que dos pestañas no gastan el reintento, y guarda el fallo (`fallida_en`) para mostrarlo aunque se recargue la página.
+
+La comprobación la dispara el navegador desde cualquier página del sitio; con todo cerrado, vence. No hay tarea en el servidor porque Riot no corre en Vercel sin clave de producción y entonces se usará RSO. Falla por una de dos vías: el servidor informa que el reintento no vinculó, o `pg_cron` cierra cada minuto las vencidas. Gastar el reintento todavía no es fallar: Riot aún no responde. Vincular con ícono exige la verificación comprobada y sin cerrar, para no vincular después de avisar que falló.
 
 Entre una búsqueda y otra el perfil espera 30 segundos; protege la cuota de la clave de Riot. Se registra antes de llamar a Riot y vincular o desvincular no quita la espera. No es historial: vincular consume la verificación y anonimizar borra sus datos. El vínculo se audita aparte.
+
+### D15. Los avisos los crea la base y no repiten datos
+`notificaciones` guarda a quién, qué tipo y si se leyó. Se crean en la misma transacción que el hecho: con triggers donde varias funciones lo producen (invitación creada o resuelta, verificación fallida) y dentro de `vincular_cuenta_riot`, que es la única que vincula.
+
+Una invitación solo se apunta; su equipo y su estado se leen de `invitaciones_equipos`. Responderla, cancelarla o disolver el equipo marca el aviso como leído. Los de Riot copian el Riot ID, porque la verificación se sobrescribe y la cuenta puede cambiar de dueño.
+
+Cada quien ve solo las suyas, ni el admin ve las de otros, y las marca por función. No son historial: se borran a los 90 días y al anonimizar. Se actualizan al navegar y al volver a la pestaña; Realtime se puede sumar sin cambiar la tabla.
 
 ## 3. Modelo conceptual
 
@@ -84,6 +93,8 @@ erDiagram
   equipos ||--o{ jugadores_equipos : tiene
   equipos ||--o{ invitaciones_equipos : envia
   perfiles ||--o{ invitaciones_equipos : recibe
+  perfiles ||--o{ notificaciones : recibe
+  invitaciones_equipos ||--o| notificaciones : avisa
 
   rangos |o--o{ torneos : limita
   torneos ||--o{ premios_torneo : reparte
@@ -161,7 +172,8 @@ Una cuenta vinculada por perfil: único parcial `(perfil_id)` [S15]. Solo se gua
 | icono_id | smallint? | 0–28 |
 | comprobaciones | smallint? | 0–2; con 2 ya falló |
 | siguiente_en | timestamptz? | Cuándo toca comprobar |
-| vence_en | timestamptz? | Todas las opcionales van juntas: llenas o nulas |
+| vence_en | timestamptz? | Todas las opcionales anteriores van juntas: llenas o nulas |
+| fallida_en | timestamptz? | Solo con una cuenta pedida. Al llenarse crea el aviso |
 
 **equipos**
 
@@ -193,6 +205,16 @@ Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice úni
 | tipo, rol_juego | text, text? | Igual que el roster |
 | estado | text | `pendiente`, `aceptada`, `rechazada`, `cancelada` |
 | respondida_en | timestamptz? | Nulo solo si está pendiente |
+
+**notificaciones** — avisos dentro de la plataforma (D15). Sin `creado_por`: las crea la base.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| perfil_id | uuid | FK. Quién la recibe |
+| tipo | text | `riot_vinculada`, `riot_fallida`, `invitacion_equipo` |
+| invitacion_id | bigint? | FK, única. Solo en `invitacion_equipo` |
+| riot_id | text? | `Nombre#LAN`. Solo en los de Riot |
+| leida_en | timestamptz? | No cambia al marcarla otra vez |
 
 ### Fase 2
 
@@ -329,6 +351,7 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | cuentas_riot | Lee Riot ID y rango | Igual; desvincula por función. Vincula el servidor | | |
 | equipos, jugadores_equipos | Lee | + crea equipo por función | Gestiona el suyo por función | Quita logos (auditado) |
 | invitaciones_equipos | — | Las suyas | Las de su equipo | Lee todo |
+| notificaciones | — | Las suyas; las marca por función | Igual | Igual |
 | torneos, premios_torneo | Lee no borradores | Igual | | Todo, por función |
 | inscripciones, inscripciones_jugadores | Lee confirmadas | + las que lo incluyen | + las de su equipo; inscribe por función | Todo, por función |
 | pagos, reembolsos | — | Los que él pagó | Igual: por pagador, no por equipo | Lee todo; corrige por función |
@@ -352,6 +375,8 @@ Además de los de FK y los únicos:
 | Scrims disponibles | `scrims (servidor, inicio_en)` parcial sobre `disponible` |
 | Equipos de un torneo | `inscripciones (torneo_id, estado)` |
 | Mis equipos | `jugadores_equipos (perfil_id)`, el de la FK |
+| Notificaciones | `notificaciones (perfil_id, id desc)` |
+| Contador de la campana | `notificaciones (perfil_id)` parcial sobre `leida_en` nulo |
 | Webhooks y reembolsos por procesar | Parciales sobre `procesado_en` nulo y `pendiente` |
 
 Los demás filtros esperan a tener datos y medirlos.
@@ -375,6 +400,7 @@ Los demás filtros esperan a tener datos y medirlos.
 | LAN y USD | CHECK de región y moneda |
 | Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
 | Verificación con ícono | `privado.verificaciones_riot`, `iniciar_verificacion_riot`, `vincular_cuenta_riot` (D14) |
+| Avisos dentro de la plataforma | `notificaciones` y sus triggers (D15) |
 
 ## 9. Reglas del servidor
 

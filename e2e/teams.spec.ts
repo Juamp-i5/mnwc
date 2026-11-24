@@ -1,8 +1,8 @@
 import { expect, test, uniqueName } from "./fixtures";
+import { expectUnread } from "./notifications";
 import { createTeam, invite, inviteSection } from "./teams";
 
 const INVITED = "Te invitaron a un equipo";
-const NOTICE = "1 invitación pendiente";
 
 test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   const captain = await newPlayer();
@@ -10,7 +10,7 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   const team = await createTeam(captain.page);
 
   await guest.page.goto("/");
-  await expect(guest.page.getByRole("banner")).not.toContainText("pendiente");
+  await expectUnread(guest.page, 0);
 
   await invite(captain.page, guest.username.toUpperCase());
   await expect(
@@ -21,14 +21,14 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   ).toBeVisible();
 
   await guest.page.goto("/");
-  await expect(guest.page.getByRole("banner")).toContainText(NOTICE);
+  await expectUnread(guest.page, 1);
   await guest.page.getByRole("link", { name: "Equipos" }).click();
   await expect(guest.page.getByText(INVITED)).toBeVisible();
   await guest.page
     .getByRole("button", { name: `Aceptar la invitación de ${team.name}` })
     .click();
   await expect(guest.page.getByText(INVITED)).toBeHidden();
-  await expect(guest.page.getByRole("banner")).not.toContainText("pendiente");
+  await expectUnread(guest.page, 0);
 
   // La página del equipo es pública y no muestra herramientas del capitán.
   await visitor.goto(team.path);
@@ -71,8 +71,7 @@ test("cancelar quita el aviso", async ({ newPlayer }) => {
   ).toBeHidden();
 
   await guest.page.goto("/");
-  await expect(guest.page.getByRole("banner")).toContainText(guest.username);
-  await expect(guest.page.getByRole("banner")).not.toContainText("pendiente");
+  await expectUnread(guest.page, 0);
 });
 
 test("un error conserva lo escrito y el foco", async ({ newPlayer }) => {

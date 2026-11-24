@@ -50,7 +50,13 @@ export function RiotSearchForm({ isRetry }: { isRetry: boolean }) {
 }
 
 /** Comprueba el ícono cuando termina la espera. */
-export function RiotAutoCheck({ waitSeconds }: { waitSeconds: number }) {
+export function RiotAutoCheck({
+  waitSeconds,
+  hidden = false,
+}: {
+  waitSeconds: number;
+  hidden?: boolean;
+}) {
   const [remaining, setRemaining] = useState(waitSeconds);
   const [pending, startTransition] = useTransition();
 
@@ -79,6 +85,8 @@ export function RiotAutoCheck({ waitSeconds }: { waitSeconds: number }) {
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [waitSeconds]);
+
+  if (hidden) return null;
 
   return (
     <p role="timer" className="text-sm font-medium">

@@ -17,6 +17,7 @@ describe("isPublicPath", () => {
     "/perfil",
     "/perfil/crear",
     "/perfil/riot",
+    "/notificaciones",
     "/equipos",
     "/equipos/",
     "/equipos/crear",

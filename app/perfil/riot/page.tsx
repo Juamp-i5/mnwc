@@ -86,9 +86,9 @@ function PendingVerification({
         className="rounded-xl border"
       />
       <p className="text-sm">
-        <strong>Déjalo puesto</strong> y mantén esta página abierta hasta que te
-        avisemos aquí si la cuenta quedó vinculada o no se pudo. Riot tarda unos
-        minutos en mostrar el cambio.
+        <strong>Déjalo puesto</strong> hasta que te avisemos si la cuenta quedó
+        vinculada o no se pudo. Puedes usar otras páginas de este sitio, pero
+        mantén alguna abierta: Riot tarda unos minutos en mostrar el cambio.
       </p>
       <RiotAutoCheck key={nextAt} waitSeconds={waitSeconds} />
     </section>
@@ -119,7 +119,7 @@ async function RiotAccount() {
 export default function RiotPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader checkRiot={false} />
       <CenteredCard
         title="Cuenta de Riot"
         description="Tu Riot ID y tu rango serán públicos."

@@ -185,7 +185,10 @@ reset role;
 select pg_temp.pasan(1, interval '1 minute');
 set local role service_role;
 select results_eq('select pg_temp.comprobar(1)', $$values ('r-1')$$, 'Reintenta');
-select is(pg_temp.estado(1), '2 0 t', 'Después del reintento ya falló');
+select is(pg_temp.estado(1), '2 0 f', 'Falta la respuesta de Riot al reintento');
+select lives_ok($$select public.fallar_verificacion_riot(pg_temp.u(1), 'r-1')$$,
+  'El servidor informa que no coincidió');
+select is(pg_temp.estado(1), '2 0 t', 'Ya falló');
 reset role;
 
 select pg_temp.pasan(1, interval '1 minute');
@@ -218,6 +221,10 @@ reset role;
 
 set local role service_role;
 select lives_ok($$select pg_temp.iniciar(2, 'r-2')$$, 'Inicia para vincular');
+reset role;
+select pg_temp.pasan(2, interval '6 minutes');
+set local role service_role;
+select results_eq('select pg_temp.comprobar(2)', $$values ('r-2')$$, 'Comprueba');
 select lives_ok($$select pg_temp.vincular(2, 'r-2')$$, 'Vincula');
 select is_empty('select * from public.leer_verificacion_riot(pg_temp.u(2))',
   'Vincular consume la verificación');
@@ -227,12 +234,12 @@ select throws_ok($$select pg_temp.iniciar(3, 'r-2')$$, 'P0001',
   'Esa cuenta de Riot ya está vinculada a otro perfil', 'No se pide una cuenta ajena');
 reset role;
 
-select is(pg_temp.ultimo(2), now(), 'Vincular no quita la espera');
+select is(pg_temp.ultimo(2), now() - interval '6 minutes', 'Vincular conserva el último intento');
 
 select pg_temp.como(2);
 select lives_ok('select public.desvincular_cuenta_riot()', 'El dueño desvincula');
 reset role;
-select is(pg_temp.ultimo(2), now(), 'Desvincular tampoco');
+select is(pg_temp.ultimo(2), now() - interval '6 minutes', 'Desvincular también');
 
 set local role service_role;
 select lives_ok($$select pg_temp.iniciar(3, 'r-2')$$, 'Suelta, otro la puede pedir');
