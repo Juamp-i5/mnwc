@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { logAuthFailure } from "@/lib/auth/log";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,7 +13,10 @@ export async function signInWithProvider(formData: FormData) {
   const provider = providerSchema.safeParse(formData.get("provider"));
   // Next ya comprobó que Origin coincide con Host.
   const origin = (await headers()).get("origin");
-  if (!provider.success || !origin) redirect("/auth/error");
+  if (!provider.success || !origin) {
+    logAuthFailure("inicio", { message: "Proveedor u origen no válido" });
+    redirect("/auth/error");
+  }
 
   const callback = new URL("/auth/callback", origin);
   callback.searchParams.set(
@@ -25,7 +29,10 @@ export async function signInWithProvider(formData: FormData) {
     provider: provider.data,
     options: { redirectTo: callback.toString() },
   });
-  if (error) redirect("/auth/error");
+  if (error) {
+    logAuthFailure("inicio", error);
+    redirect("/auth/error");
+  }
   redirect(data.url);
 }
 
