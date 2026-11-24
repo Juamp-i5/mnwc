@@ -91,11 +91,12 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Después del merge y solo si todo pasó. Sin migraciones nuevas no hace nada.
+  # Después del merge. Sin migraciones nuevas no hace nada. No espera a e2e: ya
+  # pasó en el PR, y base-datos prueba las migraciones desde cero.
   # Vercel espera a este trabajo por su nombre; si cambia, cámbialo también allá.
   migraciones:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [ci, base-datos, e2e]
+    needs: [ci, base-datos]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

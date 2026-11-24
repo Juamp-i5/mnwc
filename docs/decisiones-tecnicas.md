@@ -40,7 +40,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 ### Despliegue (decidido 24 nov 2026)
 
-- Al hacer merge a `main`, el trabajo `migraciones` del CI aplica las pendientes al remoto, después de que pasen las pruebas. No hay otro paso de confirmación: el merge lo es.
+- Al hacer merge a `main`, el trabajo `migraciones` del CI aplica las pendientes al remoto, después de `ci` y `base-datos`. No espera a `e2e`, que ya pasó en el PR. No hay otro paso de confirmación: el merge lo es.
 - Usa el secreto de GitHub `SUPABASE_DB_URL`: la conexión *Session pooler* de MNWC, porque GitHub no tiene IPv6. No usa un token de la cuenta.
 - Vercel no debe publicar hasta que termine ese trabajo (Deployment Checks).
 
