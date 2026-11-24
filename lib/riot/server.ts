@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createRiotApi } from "@/lib/riot/api";
 import { hasRiotKeys, type Rank } from "@/lib/riot/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +40,7 @@ export async function getLinkedAccount(userId: string) {
 }
 
 /** Verificación pendiente, o la última si falló; null si no hay. */
-export async function getVerification(userId: string) {
+export const getVerification = cache(async (userId: string) => {
   const { data, error } = await createAdminClient()
     .rpc("leer_verificacion_riot", { p_perfil_id: userId })
     .maybeSingle();
@@ -49,12 +50,12 @@ export async function getVerification(userId: string) {
   return {
     riotId: `${data.nombre_juego}#${data.etiqueta}`,
     iconId: data.icono_id,
-    isRetry: data.comprobaciones > 0,
+    isRetry: data.comprobaciones === 1,
     nextAt: data.siguiente_en,
     waitSeconds: data.espera_s,
     failed: data.fallida,
   };
-}
+});
 
 /** Id en la tabla rangos; undefined si no está clasificado. */
 export async function getRankId(rank: Rank | null) {

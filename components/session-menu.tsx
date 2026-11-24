@@ -1,30 +1,25 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
+import { NotificationBell } from "@/components/notification-bell";
+import { RefreshOnReturn } from "@/components/refresh-on-return";
+import { RiotAutoCheck } from "@/components/riot-forms";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
-import { getMyInvitations } from "@/lib/teams/queries";
+import { getVerification, isRiotEnabled } from "@/lib/riot/server";
 
-async function TeamsLink({ userId }: { userId: string }) {
-  const count = (await getMyInvitations(userId)).length;
-  const notice =
-    count === 1 ? "1 invitación pendiente" : `${count} invitaciones pendientes`;
+/** Comprueba la cuenta pendiente desde cualquier página. */
+async function RiotCheck({ userId }: { userId: string }) {
+  if (!isRiotEnabled()) return null;
 
-  return (
-    <Button asChild size="sm" variant="ghost">
-      <Link href="/equipos">
-        Equipos
-        {count > 0 && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-            <span aria-hidden>{count}</span>
-            <span className="sr-only">, {notice}</span>
-          </span>
-        )}
-      </Link>
-    </Button>
-  );
+  const verification = await getVerification(userId);
+  if (!verification || verification.failed) return null;
+
+  const { nextAt, waitSeconds } = verification;
+  return <RiotAutoCheck key={nextAt} waitSeconds={waitSeconds} hidden />;
 }
 
-export async function SessionMenu() {
+export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
   const session = await getSession();
 
   if (!session) {
@@ -39,7 +34,20 @@ export async function SessionMenu() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {profile && !profile.anonimizado_en && <TeamsLink userId={userId} />}
+      {profile && !profile.anonimizado_en && (
+        <>
+          <RefreshOnReturn />
+          {checkRiot && (
+            <Suspense>
+              <RiotCheck userId={userId} />
+            </Suspense>
+          )}
+          <NotificationBell userId={userId} />
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/equipos">Equipos</Link>
+          </Button>
+        </>
+      )}
       {/* Una cuenta anonimizada solo puede salir. */}
       {!profile?.anonimizado_en && (
         <Button asChild size="sm" variant="ghost">

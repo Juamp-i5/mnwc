@@ -42,9 +42,18 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Entrar con Discord y Google (proveedores integrados de Supabase), sin correo y contraseña. Facebook después.
 - Riot = cuenta vinculada, no método de login al inicio.
-- Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador. La página comprueba sola a los 6 minutos y reintenta una vez un minuto después; el jugador deja el ícono puesto hasta que se le avisa si quedó vinculada o no. 30 segundos de espera entre búsquedas (24 nov 2026).
+- Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador. El navegador comprueba solo a los 6 minutos, desde cualquier página del sitio, y reintenta una vez un minuto después; el jugador deja el ícono puesto hasta que se le avisa si quedó vinculada o no. Con el sitio cerrado no se comprueba y vence a los 10 minutos. 30 segundos de espera entre búsquedas (24 nov 2026).
 - Con el prototipo, solicitar clave de producción + RSO en el Developer Portal.
 - Conectar RSO a Supabase como proveedor OAuth/OIDC personalizado.
+
+## Notificaciones (decidido 24 nov 2026)
+
+- Se avisa: cuenta de Riot vinculada, cuenta que no se pudo vincular e invitación a un equipo.
+- Las crea la base en la misma transacción que el hecho. El vencimiento de una verificación lo cierra `pg_cron` cada minuto.
+- Campana con contador que lleva a `/notificaciones`; sustituye al contador de Equipos. Las invitaciones se responden en `/equipos`.
+- Se actualizan al navegar y al volver a la pestaña; sin Realtime por ahora.
+- Se marcan al abrirlas, al resolver la invitación o todas juntas. Sin borrado manual: se muestran las 50 más recientes y duran 90 días.
+- Fuera de la v1: avisos del navegador y por correo.
 
 ## Reglas de Riot (revisadas 24 nov 2026)
 

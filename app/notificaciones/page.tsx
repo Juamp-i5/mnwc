@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { openNotification } from "@/app/notificaciones/actions";
+import { MarkAllRead } from "@/components/mark-all-read";
+import { SiteHeader } from "@/components/site-header";
+import { requireProfile } from "@/lib/auth/session";
+import {
+  describeNotification,
+  formatElapsed,
+} from "@/lib/notifications/describe";
+import { countUnread, getNotifications } from "@/lib/notifications/queries";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Notificaciones" };
+
+type Notification = Awaited<ReturnType<typeof getNotifications>>[number];
+
+function NotificationItem({
+  notification: { id, content, createdAt, isUnread },
+  now,
+}: {
+  notification: Notification;
+  now: Date;
+}) {
+  const { text, status } = describeNotification(content);
+  const details = [status, formatElapsed(new Date(createdAt), now)];
+
+  return (
+    <li>
+      <form action={openNotification}>
+        <input type="hidden" name="notificacion_id" value={id} />
+        <input type="hidden" name="tipo" value={content.type} />
+        <button
+          type="submit"
+          className={cn(
+            "grid w-full gap-1 rounded-xl border p-4 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isUnread && "border-primary",
+          )}
+        >
+          <span className={cn("break-words", isUnread && "font-medium")}>
+            {isUnread && <span className="text-primary">Sin leer: </span>}
+            {text}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {details.filter(Boolean).join(" · ")}
+          </span>
+        </button>
+      </form>
+    </li>
+  );
+}
+
+async function Notifications() {
+  const { userId } = await requireProfile();
+  const [notifications, unread] = await Promise.all([
+    getNotifications(userId),
+    countUnread(userId),
+  ]);
+  if (notifications.length === 0) {
+    return <p className="text-muted-foreground">No tienes notificaciones.</p>;
+  }
+
+  const now = new Date();
+  return (
+    <>
+      {unread > 0 && <MarkAllRead lastId={notifications[0].id} />}
+      <ul className="grid gap-3">
+        {notifications.map((notification) => (
+          <NotificationItem
+            key={notification.id}
+            notification={notification}
+            now={now}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export default function NotificationsPage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto grid max-w-2xl gap-6 px-5 py-12">
+        <h1 className="text-3xl font-bold">Notificaciones</h1>
+        <Suspense fallback={<p>Cargando…</p>}>
+          <Notifications />
+        </Suspense>
+      </main>
+    </>
+  );
+}

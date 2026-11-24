@@ -2,8 +2,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { checkAccessibility } from "./accessibility";
 import { expect, test, uniqueName } from "./fixtures";
+import {
+  expectUnread,
+  notification,
+  openNotifications,
+} from "./notifications";
 import { RIOT_API_URL } from "./riot-env";
-import { type Player } from "./teams";
+import { createTeam, type Player } from "./teams";
 
 type RiotAccount = {
   puuid: string;
@@ -32,19 +37,25 @@ async function setAccount(changes: Partial<RiotAccount> = {}) {
 
 const riotId = ({ gameName, tagLine }: RiotAccount) => `${gameName}#${tagLine}`;
 
+async function runInDatabase(sql: string) {
+  await promisify(execFile)("docker", [
+    ...["exec", "supabase_db_mnwc", "psql", "-U", "postgres", "-qc"],
+    sql,
+  ]);
+}
+
 /** Da por pasados esos segundos, en la base local. */
 async function pass({ username }: Player, seconds: number) {
   expect(username).toMatch(/^\w+$/);
   const elapsed = `interval '${seconds} seconds'`;
-  await promisify(execFile)("docker", [
-    ...["exec", "supabase_db_mnwc", "psql", "-U", "postgres", "-qc"],
+  await runInDatabase(
     `update privado.verificaciones_riot v
      set ultimo_intento_en = ultimo_intento_en - ${elapsed},
          siguiente_en = siguiente_en - ${elapsed},
          vence_en = vence_en - ${elapsed}
      from public.perfiles p
      where p.id = v.perfil_id and p.nombre_usuario = '${username}'`,
-  ]);
+  );
 }
 
 async function search({ page }: Player, value: string) {
@@ -119,6 +130,7 @@ test("con la página abierta se vincula sola a los 6 minutos", async ({
   await pass(player, 360);
   await page.clock.fastForward("06:00");
   await expect(status(player)).toHaveText(LINKED);
+  await expectUnread(page, 1);
 
   const main = page.getByRole("main");
   await expect(
@@ -175,9 +187,48 @@ test("si el reintento falla, avisa y deja buscar otra vez", async ({
 
   await page.reload();
   await expect(status(player)).toContainText(failure);
+  await expectUnread(page, 1);
+  await openNotifications(page);
+  await notification(page, failure).getByRole("button").click();
+  await expect(page).toHaveURL("/perfil/riot");
+  await expectUnread(page, 0);
 
   await startVerification(player, account);
   await expect(status(player)).toBeEmpty();
+});
+
+test("se comprueba desde otra página sin perder lo escrito", async ({
+  newPlayer,
+}) => {
+  const player = await newPlayer();
+  const { page } = player;
+  const account = await setAccount();
+  const team = await createTeam(page);
+  await page.clock.install();
+  const icon = await startVerification(player, account);
+  await setAccount({ ...account, icon });
+
+  await page.goto("/equipos/crear");
+  await expectUnread(page, 0);
+  await page.getByLabel("Nombre del equipo").fill(team.name);
+  await page.getByLabel("Rol de juego").selectOption("mid");
+  await page.getByRole("button", { name: "Crear equipo" }).click();
+  const error = page.getByText("Ya existe un equipo con ese nombre.");
+  await expect(error).toBeVisible();
+  await page.getByLabel("Nombre del equipo").fill("A medias");
+  await pass(player, 360);
+  await page.clock.fastForward("06:00");
+  await expectUnread(page, 1);
+  await expect(error).toBeVisible();
+  await expect(page.getByLabel("Nombre del equipo")).toHaveValue("A medias");
+
+  await openNotifications(page);
+  await notification(page, `Tu cuenta ${riotId(account)} quedó vinculada.`)
+    .getByRole("button")
+    .click();
+  await expect(page).toHaveURL("/perfil/riot");
+  await expect(status(player)).toHaveText(LINKED);
+  await expectUnread(page, 0);
 });
 
 test("antes de los 6 minutos no comprueba aunque el ícono ya esté", async ({
@@ -210,6 +261,10 @@ test("quien no vuelve en 10 minutos se entera de que falló", async ({
   await pass(player, 600);
   await player.page.goto("/perfil/riot");
   await expect(status(player)).toContainText("No se pudo vincular");
+
+  await runInDatabase("select privado.cerrar_verificaciones_riot_vencidas()");
+  await player.page.reload();
+  await expectUnread(player.page, 1);
 });
 
 test("quien vuelve a tiempo se vincula", async ({ newPlayer }) => {
