@@ -4,6 +4,11 @@ const OFFSET = "-06:00";
 const OFFSET_MS = -6 * 60 * 60 * 1000;
 const LOCAL_LENGTH = "2026-12-05T18:00".length;
 
+const date = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "medium",
+  timeZone: TIME_ZONE,
+});
+
 export const TIME_ZONE_LABEL = "hora del centro de México";
 
 const dateTime = new Intl.DateTimeFormat("es-MX", {
@@ -28,6 +33,10 @@ export function parseLocalDateTime(value: string): string | null {
   // Un 31 de febrero se convierte en marzo: ya no es lo que se escribió.
   const iso = date.toISOString();
   return toLocalDateTime(iso) === value ? iso : null;
+}
+
+export function formatDate(iso: string): string {
+  return date.format(new Date(iso));
 }
 
 export function formatDateTime(iso: string): string {

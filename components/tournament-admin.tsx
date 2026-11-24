@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { cancelTournament, publishTournament } from "@/app/torneos/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ReasonField } from "@/components/reason-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { type Tournament } from "@/lib/tournaments/queries";
 import { isCancelable, isEditable } from "@/lib/tournaments/status";
 
@@ -51,16 +50,7 @@ export function TournamentAdmin({
           }`}
           confirmLabel="Cancelar torneo"
         >
-          <div className="grid gap-2">
-            <Label htmlFor="motivo">Motivo (solo lo ve la administración)</Label>
-            <Input
-              id="motivo"
-              name="motivo"
-              autoComplete="off"
-              required
-              maxLength={500}
-            />
-          </div>
+          <ReasonField id="motivo" />
         </ConfirmDialog>
       </div>
     </section>

@@ -14,7 +14,7 @@ export const home = {
   features: [
     {
       title: "Torneos",
-      text: "Consulta los torneos y prepara a tu equipo. Inscripciones próximamente.",
+      text: "Consulta los torneos e inscribe a tu equipo.",
       href: "/torneos",
       image: { src: "/images/tournaments.svg", width: 800, height: 450, alt: "" },
     },

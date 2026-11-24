@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RegistrationList } from "@/components/registration-list";
 import { SiteHeader } from "@/components/site-header";
 import { TournamentAdmin } from "@/components/tournament-admin";
 import { TournamentDate } from "@/components/tournament-date";
+import { Button } from "@/components/ui/button";
 import { isAdmin } from "@/lib/auth/session";
 import {
   formatEntryFee,
@@ -14,7 +17,7 @@ import {
 } from "@/lib/tournaments/format";
 import { getTournament } from "@/lib/tournaments/queries";
 import { FORMATS, SCHEDULES } from "@/lib/tournaments/options";
-import { describeStatus } from "@/lib/tournaments/status";
+import { describeStatus, isOpen } from "@/lib/tournaments/status";
 
 type Params = Promise<{ slug: string }>;
 
@@ -53,15 +56,28 @@ async function TournamentContent({ params }: { params: Params }) {
     isAdmin(),
   ]);
   if (!tournament) notFound();
+  const now = new Date();
 
   return (
     <>
       <div className="grid gap-1">
         <h1 className="break-words text-3xl font-bold">{tournament.name}</h1>
         <p className="font-medium text-primary">
-          {describeStatus(tournament, new Date())}
+          {describeStatus(tournament, now)}
         </p>
       </div>
+      {isOpen(tournament, now) &&
+        (tournament.registered < tournament.capacity ? (
+          <div>
+            <Button asChild>
+              <Link href={`/torneos/${tournament.slug}/inscribir`}>
+                Inscribir equipo
+              </Link>
+            </Button>
+          </div>
+        ) : (
+          <p>Ya no hay lugares.</p>
+        ))}
       {tournament.description && (
         <p className="whitespace-pre-line break-words">
           {tournament.description}
@@ -105,6 +121,9 @@ async function TournamentContent({ params }: { params: Params }) {
           </Detail>
         </dl>
       </section>
+      {tournament.isPublished && (
+        <RegistrationList tournament={tournament} isAdmin={canManage} />
+      )}
       {canManage && <TournamentAdmin {...tournament} />}
     </>
   );

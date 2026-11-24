@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SLUG_PATTERN } from "@/lib/slug";
 import { type TablesInsert } from "@/lib/supabase/database.types";
 import { idSchema } from "@/lib/teams/schemas";
 import { parseLocalDateTime } from "@/lib/tournaments/dates";
@@ -149,10 +150,26 @@ export const tournamentSchema = base.transform(
 
 export const tournamentIdSchema = z.object({ torneo_id: idSchema });
 
-export const cancelSchema = tournamentIdSchema.extend({
+const reason = {
   motivo: z
     .string({ error: "Escribe el motivo." })
     .trim()
     .min(1, "Escribe el motivo.")
     .max(500, "El motivo debe tener hasta 500 caracteres."),
+};
+
+export const cancelSchema = tournamentIdSchema.extend(reason);
+
+export const registrationSchema = tournamentIdSchema.extend({
+  equipo_id: idSchema,
+  slug: z.string().regex(SLUG_PATTERN),
+});
+
+export const cancelRegistrationSchema = z.object({
+  inscripcion_id: idSchema,
+  ...reason,
+});
+
+export const releaseSchema = cancelRegistrationSchema.extend({
+  jugador_id: z.uuid(),
 });

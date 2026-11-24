@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cancelSchema, tournamentSchema } from "@/lib/tournaments/schemas";
+import {
+  cancelSchema,
+  registrationSchema,
+  releaseSchema,
+  tournamentSchema,
+} from "@/lib/tournaments/schemas";
 
 const form = {
   nombre: " Copa LAN ",
@@ -128,6 +133,54 @@ describe("cancelSchema", () => {
     (change) => {
       const data = { torneo_id: "7", motivo: "Sin sede", ...change };
       expect(cancelSchema.safeParse(data).success).toBe(false);
+    },
+  );
+});
+
+describe("registrationSchema", () => {
+  const data = { torneo_id: "7", equipo_id: "8", slug: "copa" };
+
+  it("lee los ids y el torneo", () => {
+    expect(registrationSchema.parse(data)).toEqual({
+      torneo_id: 7,
+      equipo_id: 8,
+      slug: "copa",
+    });
+  });
+
+  it.each([
+    { torneo_id: "x" },
+    { equipo_id: "0" },
+    { slug: "../perfil" },
+    { slug: "/otro.com" },
+  ])("rechaza %j", (change) => {
+    expect(registrationSchema.safeParse({ ...data, ...change }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("releaseSchema", () => {
+  const data = {
+    inscripcion_id: "7",
+    jugador_id: "3f0c8a52-6d0a-4f0e-9a53-0c4f5f1f7a11",
+    motivo: " No quería ",
+  };
+
+  it("limpia el motivo", () => {
+    expect(releaseSchema.parse(data)).toEqual({
+      ...data,
+      inscripcion_id: 7,
+      motivo: "No quería",
+    });
+  });
+
+  it.each([{ inscripcion_id: "" }, { jugador_id: "7" }, { motivo: " " }])(
+    "rechaza %j",
+    (change) => {
+      expect(releaseSchema.safeParse({ ...data, ...change }).success).toBe(
+        false,
+      );
     },
   );
 });

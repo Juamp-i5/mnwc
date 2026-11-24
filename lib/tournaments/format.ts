@@ -33,6 +33,12 @@ export function hasPrizePool(pool: PrizePool): boolean {
   return pool.type === "variable" || pool.amount > 0;
 }
 
+export type Rank = { liga: string; division: string | null };
+
+export function rankName({ liga, division }: Rank): string {
+  return division ? `${liga} ${division}` : liga;
+}
+
 export function formatRankRange(
   min: string | null,
   max: string | null,

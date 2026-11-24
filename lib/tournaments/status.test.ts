@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeStatus, type TournamentState } from "@/lib/tournaments/status";
+import { describeStatus, isOpen, type TournamentState } from "@/lib/tournaments/status";
 
 const dates = {
   opensAt: "2026-12-01T00:00:00+00:00",
@@ -28,4 +28,22 @@ describe("describeStatus", () => {
   ] as const)("%s no depende de las fechas", (state, expected) => {
     expect(at(state, "2026-12-05T00:00:00Z")).toBe(expected);
   });
+});
+
+describe("isOpen", () => {
+  const during = new Date("2026-12-05T00:00:00Z");
+
+  it.each([
+    ["2026-11-30T23:59:59Z", false],
+    ["2026-12-01T00:00:00Z", true],
+    ["2026-12-09T23:59:59Z", true],
+    ["2026-12-10T00:00:00Z", false],
+  ])("publicado a las %s: %s", (now, expected) => {
+    expect(isOpen({ state: "publicado", ...dates }, new Date(now))).toBe(expected);
+  });
+
+  it.each(["borrador", "en_curso", "finalizado", "cancelado"] as const)(
+    "%s no está abierto",
+    (state) => expect(isOpen({ state, ...dates }, during)).toBe(false),
+  );
 });

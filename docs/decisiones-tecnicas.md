@@ -54,7 +54,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 ## Notificaciones (decidido 24 nov 2026)
 
-- Se avisa: cuenta de Riot vinculada, cuenta que no se pudo vincular e invitación a un equipo.
+- Se avisa: cuenta de Riot vinculada, cuenta que no se pudo vincular, invitación a un equipo e inscripción a un torneo.
 - Las crea la base en la misma transacción que el hecho. El vencimiento de una verificación lo cierra `pg_cron` cada minuto.
 - Campana con contador que lleva a `/notificaciones`; sustituye al contador de Equipos. Las invitaciones se responden en `/equipos`.
 - Se actualizan al navegar y al volver a la pestaña; sin Realtime por ahora.
@@ -67,7 +67,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Mínimo de equipos obligatorio, de 4 o más (supuesto de la pregunta 32). Bolsa variable de 70 % o más; bolsa fija de 70 % o más de cuota × cupo.
 - Las fechas se capturan y se muestran en hora del centro de México.
 - Publicado, se edita todo mientras no haya inscripciones. No vuelve a borrador ni se borra; se cancela con un motivo que solo queda en la auditoría.
-- Inscripciones: el capitán inscribe sin que el jugador acepte; se le avisa y un admin puede liberarlo. Un equipo inscrito no se disuelve hasta que el torneo termine o se cancele; salir sí se puede. El rango guardado se acepta aunque sea viejo y se muestra su fecha.
+- Inscripciones: el capitán inscribe sin que el jugador acepte; se le avisa y un admin puede liberarlo. Un equipo inscrito no se disuelve hasta que el torneo termine o se cancele; salir sí se puede. El rango guardado se acepta aunque sea viejo y se muestra su fecha. Un suplente que no cumple no impide inscribir: queda fuera y el capitán lo ve antes de confirmar.
 
 ## Reglas de Riot (revisadas 24 nov 2026)
 

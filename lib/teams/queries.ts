@@ -38,7 +38,7 @@ export async function getMyTeams(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("jugadores_equipos")
-    .select("tipo, rol_juego, es_capitan, equipos(nombre, slug)")
+    .select("tipo, rol_juego, es_capitan, equipos(id, nombre, slug)")
     .eq("perfil_id", userId)
     .is("salida_en", null)
     .order("creado_en");
