@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef } from "react";
-import { type TeamFormState } from "@/app/equipos/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { type FormState } from "@/lib/form-state";
 
 type ConfirmDialogProps = {
-  action: (state: TeamFormState, formData: FormData) => Promise<TeamFormState>;
+  action: (state: FormState, formData: FormData) => Promise<FormState>;
   /** Campos ocultos que se envían. */
   fields: Record<string, string | number>;
   label: string;

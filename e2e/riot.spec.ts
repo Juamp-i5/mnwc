@@ -1,6 +1,5 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { checkAccessibility } from "./accessibility";
+import { runInDatabase } from "./database";
 import { expect, test, uniqueName } from "./fixtures";
 import {
   expectUnread,
@@ -36,13 +35,6 @@ async function setAccount(changes: Partial<RiotAccount> = {}) {
 }
 
 const riotId = ({ gameName, tagLine }: RiotAccount) => `${gameName}#${tagLine}`;
-
-async function runInDatabase(sql: string) {
-  await promisify(execFile)("docker", [
-    ...["exec", "supabase_db_mnwc", "psql", "-U", "postgres", "-qc"],
-    sql,
-  ]);
-}
 
 /** Da por pasados esos segundos, en la base local. */
 async function pass({ username }: Player, seconds: number) {

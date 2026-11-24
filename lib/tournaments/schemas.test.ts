@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import { cancelSchema, tournamentSchema } from "@/lib/tournaments/schemas";
+
+const form = {
+  nombre: " Copa LAN ",
+  descripcion: "",
+  formato: "eliminacion_directa",
+  rango_min_id: "",
+  rango_max_id: "",
+  tipo_horario: "fijo",
+  inscripcion_abre_en: "2026-12-01T10:00",
+  inscripcion_cierra_en: "2026-12-08T10:00",
+  inicio_en: "2026-12-09T10:00",
+  cupo_equipos: "16",
+  minimo_equipos: "4",
+  cuota: "0",
+  tipo_bolsa: "fija",
+  bolsa_fija: "0",
+};
+
+const variable = {
+  tipo_bolsa: "variable",
+  cuota: "10",
+  bolsa_fija: undefined,
+  bolsa_variable: "70",
+};
+
+function parse(change: Record<string, unknown> = {}) {
+  return tournamentSchema.safeParse({ ...form, ...change });
+}
+
+describe("tournamentSchema", () => {
+  it("convierte el formulario en columnas", () => {
+    expect(parse().data).toEqual({
+      nombre: "Copa LAN",
+      descripcion: null,
+      formato: "eliminacion_directa",
+      rango_min_id: null,
+      rango_max_id: null,
+      tipo_horario: "fijo",
+      inscripcion_abre_en: "2026-12-01T16:00:00.000Z",
+      inscripcion_cierra_en: "2026-12-08T16:00:00.000Z",
+      inicio_en: "2026-12-09T16:00:00.000Z",
+      cupo_equipos: 16,
+      minimo_equipos: 4,
+      cuota_centavos: 0,
+      tipo_bolsa: "fija",
+      bolsa_fija_centavos: 0,
+      bolsa_variable_pb: null,
+    });
+  });
+
+  it("convierte dinero y porcentaje sin decimales flotantes", () => {
+    expect(
+      parse({ ...variable, cuota: "19.99", bolsa_variable: "70.1" }).data,
+    ).toMatchObject({
+      cuota_centavos: 1999,
+      bolsa_fija_centavos: null,
+      bolsa_variable_pb: 7010,
+    });
+    expect(parse({ bolsa_fija: "1234.5" }).data?.bolsa_fija_centavos).toBe(
+      123450,
+    );
+  });
+
+  it("ignora el campo de bolsa del otro tipo", () => {
+    expect(parse({ bolsa_variable: "80" }).data?.bolsa_variable_pb).toBeNull();
+    expect(
+      parse({ ...variable, bolsa_fija: "50" }).data?.bolsa_fija_centavos,
+    ).toBeNull();
+  });
+
+  it.each([
+    { cuota: "10", bolsa_fija: "112" },
+    variable,
+    { ...variable, bolsa_variable: "100" },
+    { cupo_equipos: "4" },
+    { rango_min_id: "9", rango_max_id: "9" },
+    { inicio_en: form.inscripcion_cierra_en },
+  ])("acepta el límite exacto: %j", (change) => {
+    expect(parse(change).error).toBeUndefined();
+  });
+
+  it.each([
+    [{ nombre: "ab" }, "entre 3 y 80"],
+    [{ nombre: "a".repeat(81) }, "entre 3 y 80"],
+    [{ descripcion: "a".repeat(5001) }, "5000 caracteres"],
+    [{ formato: "otro" }, "Elige un formato"],
+    [{ tipo_horario: "" }, "Elige un tipo de horario"],
+    [{ inscripcion_abre_en: "" }, "apertura"],
+    [{ inscripcion_cierra_en: "2026-02-31T10:00" }, "cierre"],
+    [{ inicio_en: "x" }, "inicio"],
+    [{ inscripcion_abre_en: form.inscripcion_cierra_en }, "después de abrir"],
+    [{ inicio_en: "2026-12-07T10:00" }, "antes del cierre"],
+    [{ minimo_equipos: "3" }, "al menos 4"],
+    [{ minimo_equipos: "" }, "al menos 4"],
+    [{ minimo_equipos: "17" }, "mayor que el cupo"],
+    [{ cupo_equipos: "4.5" }, "cupo"],
+    [{ cupo_equipos: "1025" }, "cupo"],
+    [{ rango_min_id: "10", rango_max_id: "9" }, "rango mínimo"],
+    [{ rango_min_id: "x" }, "rango"],
+    [{ cuota: "" }, "cuota"],
+    [{ cuota: "-1" }, "cuota"],
+    [{ cuota: "1.999" }, "cuota"],
+    [{ cuota: "1,5" }, "cuota"],
+    [{ tipo_bolsa: "otra" }, "tipo de bolsa"],
+    [{ bolsa_fija: "" }, "monto de la bolsa"],
+    [{ bolsa_fija: undefined }, "monto de la bolsa"],
+    [{ cuota: "10", bolsa_fija: "111.99" }, "70 %"],
+    [{ ...variable, bolsa_variable: "" }, "porcentaje"],
+    [{ ...variable, bolsa_variable: "69.99" }, "70 %"],
+    [{ ...variable, bolsa_variable: "100.01" }, "100 %"],
+    [{ ...variable, cuota: "0" }, "necesita una cuota"],
+  ])("rechaza %j", (change, message) => {
+    expect(parse(change).error?.issues[0].message).toContain(message);
+  });
+});
+
+describe("cancelSchema", () => {
+  it("limpia el motivo", () => {
+    expect(
+      cancelSchema.parse({ torneo_id: "7", motivo: " Sin sede " }),
+    ).toEqual({ torneo_id: 7, motivo: "Sin sede" });
+  });
+
+  it.each([{ motivo: "  " }, { motivo: "a".repeat(501) }, { torneo_id: "0" }])(
+    "rechaza %j",
+    (change) => {
+      const data = { torneo_id: "7", motivo: "Sin sede", ...change };
+      expect(cancelSchema.safeParse(data).success).toBe(false);
+    },
+  );
+});

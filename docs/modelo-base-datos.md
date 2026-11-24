@@ -1,6 +1,6 @@
 # Modelo de base de datos
 
-> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). Las fases 2 y 3 se revisan antes de escribir su SQL.
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos y premios_torneo aprobados** (24 nov 2026); el resto y la fase 3 se revisan antes de escribir su SQL.
 > **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
 
 ## 1. Alcance
@@ -8,7 +8,7 @@
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
-| 2 | Torneos, inscripciones, pagos, reembolsos y premios | Lista para revisar; no se cobra hasta resolver [S1] y [S2] |
+| 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
 | 3 | Scrims | Lista para revisar |
 | 4 | Partidos, reportes y disputas | **Aplazada** hasta evaluar brackets-manager.js [S12] |
 
@@ -80,6 +80,13 @@ Entre una búsqueda y otra el perfil espera 30 segundos; protege la cuota de la 
 Una invitación solo se apunta; su equipo y su estado se leen de `invitaciones_equipos`. Responderla, cancelarla o disolver el equipo marca el aviso como leído. Los de Riot copian el Riot ID, porque la verificación se sobrescribe y la cuenta puede cambiar de dueño.
 
 Cada quien ve solo las suyas, ni el admin ve las de otros, y las marca por función. No son historial: se borran a los 90 días y al anonimizar. Se actualizan al navegar y al volver a la pestaña; Realtime se puede sumar sin cambiar la tabla.
+
+### D16. Un borrador, aunque esté cancelado, solo lo ve un admin
+`publicado_en` distingue un borrador cancelado de un torneo publicado y cancelado: la RLS mira esa columna y no el estado. Publicar no tiene vuelta y nada se borra.
+
+Mientras no haya pagos, `publicar_torneo` y `editar_torneo` rechazan un torneo publicado con cuota; el borrador sí la guarda. Con la inscripción ya cerrada se puede corregir lo demás, pero no mover el cierre al pasado.
+
+`crear_torneo` y `editar_torneo` reciben `p_datos jsonb` con los nombres de las columnas y solo leen las editables: región, moneda, estado y autor no salen de ahí. Son 15 datos; como parámetros se repetirían en cuatro funciones y sus permisos.
 
 ## 3. Modelo conceptual
 
@@ -222,21 +229,22 @@ Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice úni
 
 | Columna | Tipo | Regla |
 |---|---|---|
-| nombre, slug | text | Slug único |
-| descripcion | text? | |
+| nombre, slug | text | Nombre de 3 a 80, se puede repetir; slug único y fijo |
+| descripcion | text? | Hasta 5000 |
 | formato | text | `eliminacion_directa`, `doble_eliminacion`, `suizo`, `round_robin`, `grupos`, `play_ins` |
 | region | text | CHECK: `LAN` |
 | rango_min_id, rango_max_id | smallint? | FK; mínimo ≤ máximo. Categoría de elo: [S17] |
 | tipo_horario | text | `fijo`, `flexible` [S18] |
 | inscripcion_abre_en, inscripcion_cierra_en, inicio_en | timestamptz | abre < cierra ≤ inicio |
-| cupo_equipos | integer | ≥ 2 |
-| minimo_equipos | integer? | 2 ≤ mínimo ≤ cupo. Obligatorio con bolsa fija; opcional con variable [S5] |
+| cupo_equipos | integer | ≥ mínimo |
+| minimo_equipos | integer | 4 ≤ mínimo ≤ cupo, siempre obligatorio: Riot pide 20 participantes [S32] |
 | cuota_centavos | bigint | ≥ 0; 0 = gratis [S8] |
 | moneda | text | CHECK: `USD` |
 | tipo_bolsa | text | `fija`, `variable` |
-| bolsa_fija_centavos | bigint? | Solo con fija; ≥ 0 |
-| bolsa_variable_pb | integer? | Solo con variable; 1–10000 [S4]. Exige cuota > 0 |
+| bolsa_fija_centavos | bigint? | Solo con fija; ≥ 70 % de cuota × cupo, por Riot |
+| bolsa_variable_pb | integer? | Solo con variable; 7000–10000, por Riot [S4]. Exige cuota > 0 |
 | estado | text | Ver transiciones |
+| publicado_en | timestamptz? | Nulo en borrador; obligatorio desde que se publica (D16) |
 
 Desde la primera inscripción no cambian cuota, moneda, bolsa, premios, formato ni rangos, y el cupo no baja de los lugares ocupados [S19].
 
@@ -352,13 +360,14 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | equipos, jugadores_equipos | Lee | + crea equipo por función | Gestiona el suyo por función | Quita logos (auditado) |
 | invitaciones_equipos | — | Las suyas | Las de su equipo | Lee todo |
 | notificaciones | — | Las suyas; las marca por función | Igual | Igual |
-| torneos, premios_torneo | Lee no borradores | Igual | | Todo, por función |
+| torneos, premios_torneo | Lee publicados, aunque se cancelen | Igual | | Lee todo; crea, edita, publica y cancela por función |
 | inscripciones, inscripciones_jugadores | Lee confirmadas | + las que lo incluyen | + las de su equipo; inscribe por función | Todo, por función |
 | pagos, reembolsos | — | Los que él pagó | Igual: por pagador, no por equipo | Lee todo; corrige por función |
 | pagos_premios | — | Los que él cobra | | Todo, por función |
 | scrims | Lee disponibles | Igual | + los de su equipo; por función | Lee todo, cancela |
 | Todo `privado` | — | — | — | Solo por función |
 
+- `public.es_admin()` solo sirve a la app para decidir qué mostrar.
 - `privado.es_admin()` y `privado.equipos_que_capitaneo()`, sin parámetros y sobre `auth.uid()`. La segunda devuelve los ids de una vez; evita la recursión de RLS en `jugadores_equipos` y evaluar una función por fila.
 - `puuid` queda fuera mediante GRANT por columna, así que la app no puede pedir `select *` en `cuentas_riot`.
 - Las funciones del webhook, de reembolsos y de verificación de Riot solo las ejecuta `service_role`.

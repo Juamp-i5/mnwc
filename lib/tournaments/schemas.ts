@@ -1,0 +1,158 @@
+import { z } from "zod";
+import { type TablesInsert } from "@/lib/supabase/database.types";
+import { idSchema } from "@/lib/teams/schemas";
+import { parseLocalDateTime } from "@/lib/tournaments/dates";
+import {
+  FORMATS,
+  FULL_SHARE,
+  MAX_TEAMS,
+  MIN_POOL_SHARE,
+  MIN_TEAMS,
+  POOL_TYPES,
+  SCHEDULES,
+} from "@/lib/tournaments/options";
+
+function oneOf<T extends string>(options: Record<T, string>, error: string) {
+  return z.enum(Object.keys(options) as T[], { error });
+}
+
+/** Número con hasta dos decimales, en centésimas y sin flotantes. */
+function hundredths(error: string) {
+  return z
+    .string({ error })
+    .trim()
+    .regex(/^\d{1,7}(\.\d{1,2})?$/, error)
+    .transform((value) => {
+      const [units, decimals = ""] = value.split(".");
+      return Number(units) * 100 + Number(decimals.padEnd(2, "0"));
+    });
+}
+
+function localDateTime(error: string) {
+  return z.string({ error }).transform((value, context) => {
+    const iso = parseLocalDateTime(value);
+    if (iso) return iso;
+    context.addIssue({ code: "custom", message: error });
+    return z.NEVER;
+  });
+}
+
+// Un campo vacío envía "" y uno ausente, undefined.
+const rank = z.preprocess(
+  (value) => value || null,
+  z.coerce
+    .number({ error: "Elige un rango de la lista." })
+    .int()
+    .positive()
+    .nullable(),
+);
+
+const NAME_MESSAGE = "El nombre debe tener entre 3 y 80 caracteres.";
+const CAPACITY_MESSAGE = `El cupo debe ser un entero de hasta ${MAX_TEAMS} equipos.`;
+const MINIMUM_MESSAGE = `El mínimo debe ser de al menos ${MIN_TEAMS} equipos.`;
+
+const base = z
+  .object({
+    nombre: z
+      .string({ error: "Escribe un nombre." })
+      .trim()
+      .min(3, NAME_MESSAGE)
+      .max(80, NAME_MESSAGE),
+    descripcion: z
+      .string()
+      .trim()
+      .max(5000, "La descripción debe tener hasta 5000 caracteres.")
+      .transform((value) => value || null),
+    formato: oneOf(FORMATS, "Elige un formato."),
+    rango_min_id: rank,
+    rango_max_id: rank,
+    tipo_horario: oneOf(SCHEDULES, "Elige un tipo de horario."),
+    inscripcion_abre_en: localDateTime("Escribe la fecha de apertura."),
+    inscripcion_cierra_en: localDateTime("Escribe la fecha de cierre."),
+    inicio_en: localDateTime("Escribe la fecha de inicio."),
+    minimo_equipos: z.coerce
+      .number({ error: MINIMUM_MESSAGE })
+      .int(MINIMUM_MESSAGE)
+      .min(MIN_TEAMS, MINIMUM_MESSAGE),
+    cupo_equipos: z.coerce
+      .number({ error: CAPACITY_MESSAGE })
+      .int(CAPACITY_MESSAGE)
+      .max(MAX_TEAMS, CAPACITY_MESSAGE),
+    cuota: hundredths("Escribe la cuota en dólares, con hasta dos decimales."),
+    tipo_bolsa: oneOf(POOL_TYPES, "Elige un tipo de bolsa."),
+    bolsa_fija: z.string().optional(),
+    bolsa_variable: z.string().optional(),
+  })
+  .refine((t) => t.inscripcion_abre_en < t.inscripcion_cierra_en, {
+    error: "La inscripción debe cerrar después de abrir.",
+    path: ["inscripcion_cierra_en"],
+  })
+  .refine((t) => t.inscripcion_cierra_en <= t.inicio_en, {
+    error: "El torneo no puede empezar antes del cierre de inscripciones.",
+    path: ["inicio_en"],
+  })
+  .refine((t) => t.minimo_equipos <= t.cupo_equipos, {
+    error: "El mínimo no puede ser mayor que el cupo.",
+    path: ["minimo_equipos"],
+  })
+  .refine(
+    // Los ids de rangos van de menor a mayor.
+    ({ rango_min_id: min, rango_max_id: max }) => !min || !max || min <= max,
+    {
+      error: "El rango mínimo no puede ser mayor que el máximo.",
+      path: ["rango_max_id"],
+    },
+  );
+
+const fixedPool = hundredths("Escribe el monto de la bolsa en dólares.");
+const variablePool = hundredths("Escribe el porcentaje de la bolsa.")
+  .refine((share) => share >= MIN_POOL_SHARE, {
+    error: "Al menos el 70 % de las inscripciones va a la bolsa.",
+    abort: true,
+  })
+  .refine((share) => share <= FULL_SHARE, {
+    error: "La bolsa no puede pasar del 100 % de las inscripciones.",
+  });
+
+/** Del formulario a las columnas de torneos. */
+export const tournamentSchema = base.transform(
+  ({ cuota, bolsa_fija, bolsa_variable, ...torneo }, context) => {
+    function invalid(message: string) {
+      context.addIssue({ code: "custom", message });
+      return z.NEVER;
+    }
+    const isFixed = torneo.tipo_bolsa === "fija";
+    const pool = isFixed
+      ? fixedPool.safeParse(bolsa_fija)
+      : variablePool.safeParse(bolsa_variable);
+
+    if (!pool.success) return invalid(pool.error.issues[0].message);
+    if (!isFixed && cuota === 0) {
+      return invalid("Una bolsa variable necesita una cuota.");
+    }
+    if (
+      isFixed &&
+      pool.data * FULL_SHARE < cuota * torneo.cupo_equipos * MIN_POOL_SHARE
+    ) {
+      return invalid(
+        "La bolsa fija debe ser al menos el 70 % de la cuota por el cupo.",
+      );
+    }
+    return {
+      ...torneo,
+      cuota_centavos: cuota,
+      bolsa_fija_centavos: isFixed ? pool.data : null,
+      bolsa_variable_pb: isFixed ? null : pool.data,
+    } satisfies Omit<TablesInsert<"torneos">, "slug" | "creado_por">;
+  },
+);
+
+export const tournamentIdSchema = z.object({ torneo_id: idSchema });
+
+export const cancelSchema = tournamentIdSchema.extend({
+  motivo: z
+    .string({ error: "Escribe el motivo." })
+    .trim()
+    .min(1, "Escribe el motivo.")
+    .max(500, "El motivo debe tener hasta 500 caracteres."),
+});

@@ -185,6 +185,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"premios_torneo": {
+                  Row: {
+                    "creado_en": string,"creado_por": string,"id": number,"lugar": number,"porcentaje_pb": number,"torneo_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"creado_por": string,"id"?: never,"lugar": number,"porcentaje_pb": number,"torneo_id": number
+                  }
+                  Update: {
+                    "creado_en"?: string,"creado_por"?: string,"id"?: never,"lugar"?: number,"porcentaje_pb"?: number,"torneo_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "premios_torneo_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "premios_torneo_torneo_id_fkey"
+      columns: ["torneo_id"]
+isOneToOne: false
+      referencedRelation: "torneos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"rangos": {
                   Row: {
                     "division": string | null,"id": number,"liga": string
@@ -198,6 +224,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"torneos": {
+                  Row: {
+                    "actualizado_en": string,"bolsa_fija_centavos": number | null,"bolsa_variable_pb": number | null,"creado_en": string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion": string | null,"estado": string,"formato": string,"id": number,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda": string,"nombre": string,"publicado_en": string | null,"rango_max_id": number | null,"rango_min_id": number | null,"region": string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"creado_en"?: string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion"?: string | null,"estado"?: string,"formato": string,"id"?: never,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda"?: string,"nombre": string,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"creado_en"?: string,"creado_por"?: string,"cuota_centavos"?: number,"cupo_equipos"?: number,"descripcion"?: string | null,"estado"?: string,"formato"?: string,"id"?: never,"inicio_en"?: string,"inscripcion_abre_en"?: string,"inscripcion_cierra_en"?: string,"minimo_equipos"?: number,"moneda"?: string,"nombre"?: string,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug"?: string,"tipo_bolsa"?: string,"tipo_horario"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "torneos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "torneos_rango_max_id_fkey"
+      columns: ["rango_max_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "torneos_rango_min_id_fkey"
+      columns: ["rango_min_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -217,14 +275,26 @@ isOneToOne: false
 "cancelar_invitacion":
 { Args: { "p_invitacion_id": number }; Returns: undefined
                            },
+"cancelar_torneo":
+{ Args: { "p_motivo": string,"p_torneo_id": number }; Returns: undefined
+                           },
 "crear_equipo":
 { Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
+                           },
+"crear_torneo":
+{ Args: { "p_datos": Json,"p_slug": string }; Returns: number
                            },
 "desvincular_cuenta_riot":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
+                           },
+"editar_torneo":
+{ Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
+                           },
+"es_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "fallar_verificacion_riot":
 { Args: { "p_perfil_id": string,"p_puuid": string }; Returns: undefined
@@ -245,6 +315,9 @@ isOneToOne: false
                            },
 "marcar_notificaciones_leidas":
 { Args: { "p_hasta_id": number }; Returns: undefined
+                           },
+"publicar_torneo":
+{ Args: { "p_torneo_id": number }; Returns: undefined
                            },
 "quitar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_motivo": string }; Returns: undefined

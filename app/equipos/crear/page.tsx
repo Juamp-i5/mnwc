@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createTeam } from "@/app/equipos/actions";
+import { ActionForm } from "@/components/action-form";
 import { CenteredCard } from "@/components/centered-card";
 import { MembershipFields } from "@/components/membership-fields";
 import { SiteHeader } from "@/components/site-header";
-import { TeamForm } from "@/components/team-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth/session";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Crear equipo" };
 async function CreateForm() {
   await requireProfile();
   return (
-    <TeamForm action={createTeam} submitLabel="Crear equipo">
+    <ActionForm action={createTeam} submitLabel="Crear equipo">
       <div className="grid gap-2">
         <Label htmlFor="nombre">Nombre del equipo</Label>
         <Input
@@ -32,7 +32,7 @@ async function CreateForm() {
         </legend>
         <MembershipFields />
       </fieldset>
-    </TeamForm>
+    </ActionForm>
   );
 }
 

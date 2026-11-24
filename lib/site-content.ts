@@ -14,12 +14,14 @@ export const home = {
   features: [
     {
       title: "Torneos",
-      text: "Compite con tu equipo en torneos organizados. Próximamente.",
+      text: "Consulta los torneos y prepara a tu equipo. Inscripciones próximamente.",
+      href: "/torneos",
       image: { src: "/images/tournaments.svg", width: 800, height: 450, alt: "" },
     },
     {
       title: "Scrims",
       text: "Encuentra rivales para practicar. Próximamente.",
+      href: undefined,
       image: { src: "/images/scrims.svg", width: 800, height: 450, alt: "" },
     },
   ],

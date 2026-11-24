@@ -9,6 +9,8 @@ describe("isPublicPath", () => {
     "/auth/error",
     "/equipos/lobos",
     "/equipos/los-lobos-2",
+    "/torneos",
+    "/torneos/copa-lan",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -25,6 +27,11 @@ describe("isPublicPath", () => {
     "/equipos/lobos/editar",
     "/equipos/Lobos",
     "/equiposx",
+    "/torneos/",
+    "/torneos/crear",
+    "/torneos/%63rear",
+    "/torneos/copa-lan/editar",
+    "/torneosx",
     "/authx",
     "/admin",
     "//",
