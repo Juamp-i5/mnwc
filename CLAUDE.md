@@ -1,0 +1,43 @@
+# Mythical Northwest Carnaval (MNWC)
+
+Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
+
+- Negocio: lee `docs/decisiones-tecnicas.md` y `docs/preguntas-abiertas.md` antes de una funcionalidad. Si algo no está decidido, usa el supuesto y dilo.
+- Base de datos: usa el skill `mnwc-base-datos` para cualquier tabla, migración, función o política RLS.
+
+## Idioma
+
+- Respuestas, textos de la interfaz, tablas y columnas: español.
+- Código y nombres de archivos: inglés.
+- Commits: Conventional Commits en español, con título y descripción, sin atribución a Claude.
+
+## Versiones
+
+- No confíes en la memoria: revisa `package.json`. La documentación de la versión instalada de Next está en `node_modules/next/dist/docs/`; léela antes de usar una API.
+- Next 16 con `cacheComponents: true` y `proxy.ts` (no `middleware.ts`).
+- Tailwind 3 con `tailwind.config.ts`; no uses la configuración por CSS de v4.
+- `next` y `eslint-config-next` van fijos en la misma versión; súbelos juntos.
+
+## Arquitectura
+
+- App Router con Server Components por defecto; `"use client"` solo si hay interactividad.
+- Clientes de Supabase: `lib/supabase/server.ts` y `lib/supabase/client.ts`, creados en cada uso, nunca globales.
+- Mutaciones con Server Actions o Route Handlers. Cada una verifica sesión y permisos y valida la entrada en el servidor (con Zod cuando se instale).
+- La llave secreta de Supabase solo en el servidor; nunca con `NEXT_PUBLIC_`.
+- Tipos de la base generados con `npx supabase gen types`, nunca a mano.
+- Pagos: el webhook verifica la firma y es idempotente. El redirect del navegador nunca confirma un pago. Los reembolsos y correcciones de un admin van por funciones auditadas.
+- `lib/supabase/proxy.ts` manda a login toda ruta salvo `/`, `/login*` y `/auth*`. Al crear páginas públicas o webhooks, agrégalos ahí.
+
+## UI
+
+- Componentes pequeños en `components/`; primitivas en `components/ui/`.
+- Accesibilidad: etiquetas en formularios, contraste, teclado.
+- Páginas públicas renderizadas en servidor, con metadata.
+- Identidad visual propia; no copies la de otras plataformas.
+
+## Forma de trabajar
+
+- Antes de programar una funcionalidad, resume en 3–5 líneas rutas, tablas y componentes.
+- Cambios pequeños. Corre `npm run lint` y `npm run build`; revisa en local los cambios de UI.
+- Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación.
+- No hagas commit, push ni PR sin que lo pidan.
