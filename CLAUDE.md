@@ -26,7 +26,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 - La llave secreta de Supabase solo en el servidor; nunca con `NEXT_PUBLIC_`.
 - Tipos de la base generados con `npx supabase gen types`, nunca a mano.
 - Pagos: el webhook verifica la firma y es idempotente. El redirect del navegador nunca confirma un pago. Los reembolsos y correcciones de un admin van por funciones auditadas.
-- `lib/supabase/proxy.ts` manda a login toda ruta salvo `/`, `/login*` y `/auth*`. Al crear páginas públicas o webhooks, agrégalos ahí.
+- `lib/supabase/proxy.ts` manda a login toda ruta que no esté en `lib/auth/public-paths.ts`. Al crear páginas públicas o webhooks, agrégalos ahí con su prueba.
 
 ## UI
 

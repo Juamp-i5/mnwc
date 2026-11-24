@@ -1,0 +1,44 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useRef } from "react";
+import { type TeamFormState } from "@/app/equipos/actions";
+import { FormMessage } from "@/components/form-message";
+import { Button } from "@/components/ui/button";
+
+/** Formulario que conserva lo escrito si hay un error. */
+export function TeamForm({
+  action,
+  submitLabel,
+  children,
+}: {
+  action: (state: TeamFormState, formData: FormData) => Promise<TeamFormState>;
+  submitLabel: string;
+  children: React.ReactNode;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.success) formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={(event) => {
+        // Con action, React reinicia el formulario también cuando hay error.
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="grid gap-4"
+    >
+      {children}
+      <FormMessage {...state} />
+      <Button type="submit" disabled={pending}>
+        {pending ? "Enviando…" : submitLabel}
+      </Button>
+    </form>
+  );
+}

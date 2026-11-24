@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { invitationSchema, teamSchema } from "@/lib/teams/schemas";
+
+const team = { nombre: "Lobos", tipo: "titular", rol_juego: "mid" };
+const invitation = {
+  equipo_id: "7",
+  nombre_usuario: "jugador",
+  tipo: "suplente",
+  rol_juego: "top",
+};
+
+function firstMessage(result: { error?: { issues: { message: string }[] } }) {
+  return result.error?.issues[0].message;
+}
+
+describe("teamSchema", () => {
+  it("limpia el nombre", () => {
+    expect(teamSchema.parse({ ...team, nombre: "  Lobos " })).toEqual(team);
+  });
+
+  it("permite staff sin rol de juego", () => {
+    const parsed = teamSchema.parse({ ...team, tipo: "staff", rol_juego: "" });
+    expect(parsed.rol_juego).toBeUndefined();
+  });
+
+  it.each([
+    [{ nombre: "ab" }, "entre 3 y 40"],
+    [{ nombre: "a".repeat(41) }, "entre 3 y 40"],
+    [{ nombre: null }, "Escribe un nombre"],
+    [{ tipo: "dueño" }, "Elige un tipo"],
+    [{ rol_juego: "" }, "Elige un rol"],
+    [{ rol_juego: null }, "Elige un rol"],
+    [{ rol_juego: "portero" }, "Elige un rol"],
+  ])("rechaza %j", (change, message) => {
+    const result = teamSchema.safeParse({ ...team, ...change });
+    expect(firstMessage(result)).toContain(message);
+  });
+});
+
+describe("invitationSchema", () => {
+  it("convierte el id del equipo", () => {
+    expect(invitationSchema.parse(invitation).equipo_id).toBe(7);
+  });
+
+  it.each([
+    { equipo_id: "0" },
+    { equipo_id: "1.5" },
+    { equipo_id: "abc" },
+    { equipo_id: null },
+    { nombre_usuario: "a%" },
+    { rol_juego: "" },
+  ])("rechaza %j", (change) => {
+    expect(
+      invitationSchema.safeParse({ ...invitation, ...change }).success,
+    ).toBe(false);
+  });
+});

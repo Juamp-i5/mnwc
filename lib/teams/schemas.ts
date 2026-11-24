@@ -1,0 +1,65 @@
+import { z } from "zod";
+import { usernameSchema } from "@/lib/profile/username";
+
+export const MEMBER_TYPES = {
+  titular: "Titular",
+  suplente: "Suplente",
+  staff: "Staff",
+} as const;
+
+export const GAME_ROLES = {
+  top: "Top",
+  jungla: "Jungla",
+  mid: "Mid",
+  adc: "ADC",
+  support: "Support",
+  coach: "Coach",
+  fill: "Fill",
+} as const;
+
+export type MemberType = keyof typeof MEMBER_TYPES;
+export type GameRole = keyof typeof GAME_ROLES;
+
+const NAME_MESSAGE = "El nombre debe tener entre 3 y 40 caracteres.";
+const ROLE_MESSAGE = "Elige un rol de juego.";
+
+const membership = {
+  tipo: z.enum(Object.keys(MEMBER_TYPES) as MemberType[], {
+    error: "Elige un tipo de jugador.",
+  }),
+  // Un select vacío envía "" y uno ausente, null.
+  rol_juego: z.preprocess(
+    (value) => value || undefined,
+    z
+      .enum(Object.keys(GAME_ROLES) as GameRole[], { error: ROLE_MESSAGE })
+      .optional(),
+  ),
+};
+
+type Membership = { tipo: MemberType; rol_juego?: GameRole };
+
+// Igual que las restricciones *_rol_obligatorio_ck.
+const hasRequiredRole = ({ tipo, rol_juego }: Membership) =>
+  tipo === "staff" || rol_juego !== undefined;
+const roleError = { error: ROLE_MESSAGE, path: ["rol_juego"] };
+
+export const teamSchema = z
+  .object({
+    nombre: z
+      .string({ error: "Escribe un nombre de equipo." })
+      .trim()
+      .min(3, NAME_MESSAGE)
+      .max(40, NAME_MESSAGE),
+    ...membership,
+  })
+  .refine(hasRequiredRole, roleError);
+
+export const idSchema = z.coerce.number().int().positive();
+
+export const invitationSchema = z
+  .object({
+    equipo_id: idSchema,
+    nombre_usuario: usernameSchema,
+    ...membership,
+  })
+  .refine(hasRequiredRole, roleError);
