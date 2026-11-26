@@ -1,6 +1,6 @@
 # Modelo de base de datos
 
-> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto se revisa antes de escribir su SQL. Fase 3 (scrims) **escrita** el 26 nov 2026, pendiente de aprobar en el PR.
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto se revisa antes de escribir su SQL. Fase 3 (scrims) **escrita** el 26 nov 2026, pendiente de aprobar en el PR. Fase 4 **aprobada** el 26 nov 2026 (D19–D23).
 > **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
 
 ## 1. Alcance
@@ -10,7 +10,7 @@
 | 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
 | 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos e inscripciones gratis, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
 | 3 | Scrims | Hecho; pendiente de aprobar (D18) |
-| 4 | Partidos, reportes y disputas | Por diseñar: llaves propias (ver "Brackets" en `decisiones-tecnicas.md`) |
+| 4 | Etapas, partidos, reportes y revisiones; iniciar y finalizar torneos | Aprobada (D19–D23) |
 
 Sin tabla en la v1: fichajes, inhouse, ladder, buscar dúo y mensajes (fuera de alcance); sanciones y ranking (sin requisito escrito).
 
@@ -106,6 +106,51 @@ Contacto [S27]: con la scrim confirmada, cada capitán ve el usuario de Discord 
 
 Los avisos los crea un trigger al cambiar el estado, porque cancelan tres caminos (capitán, disolver y la tarea). Van al capitán del otro equipo, nunca a quien canceló, y la tarea no avisa. Responder o cerrar una tomada marca como leído su aviso pendiente.
 
+### D19. Las llaves se calculan en TypeScript y la base valida su forma
+Una función pura de TypeScript por formato arma la etapa: partidos, rondas, a dónde pasan ganador y perdedor, y byes. Se prueba con Vitest caso por caso. `generar_etapa` (solo admin) la recibe como jsonb y, antes de guardar, valida que:
+- cada participante de la etapa aparezca una sola vez en su primera ronda;
+- cada lado de un partido lo alimente un solo partido, de una ronda anterior de la misma etapa;
+- los byes vengan resueltos y el mejor de sea 1, 3 o 5.
+
+Escribir en PL/pgSQL la doble eliminación o el emparejamiento suizo sería difícil de probar y de mantener; validar la forma es corto. La siembra sale del rango promedio de los titulares inscritos (`inscripciones_jugadores` ya guarda el rango) y, si empatan, del orden de inscripción [S34]. El admin la ve y la puede reordenar antes de generar.
+
+### D20. Cada partido sabe a dónde pasan el ganador y el perdedor
+`siguiente_ganador_id`/`lado_ganador` y `siguiente_perdedor_id`/`lado_perdedor` apuntan al partido y lado (`a` o `b`) que alimentan. Confirmar un resultado llena esos lados en la misma transacción; el partido que queda con sus dos lados pasa a `listo` y avisa a los capitanes. No hay tabla de rondas: la ronda es una columna.
+
+Los byes dependen solo de la siembra, así que se resuelven al generar: el partido nace `bye`, con ganador, y ese ganador ya ocupa su siguiente lado. Round robin y suizo no tienen enlaces; sus posiciones se calculan (D22). Orden de bloqueo: **perfil propio → torneo → partido → partidos siguientes, por id**.
+
+### D21. Dos reportes iguales confirman; lo demás lo revisa un admin
+Reporta el capitán actual de cada equipo del partido [S41], una vez: ganador, juegos, si fue por ausencia (W.O.) y, opcional, una captura en el bucket privado `capturas`. Si los dos reportes coinciden, se confirma en la misma transacción.
+
+Plazos (decididos el 26 nov 2026), contados desde que el partido está listo o desde el inicio del torneo, lo que pase después:
+- 15 minutos para empezar. Quien no se presenta pierde por ausencia; lo reporta el rival.
+- 1 hora por partida del mejor de: una BO3 tiene hasta 3 horas.
+- 10 minutos más para reportar.
+
+El límite se calcula (`reportar_antes_de`) y no se guarda, para que los plazos vivan en una sola función. Si los reportes no coinciden, o vence el límite sin los dos, el partido pasa a `en_revision` y se avisa a los admins. Nada se confirma solo: un admin decide con motivo auditado. `pg_cron` revisa cada minuto los vencidos. Los reportes son historial: no se editan ni se borran.
+
+Un admin puede corregir un partido confirmado, con motivo, solo si ninguno de los partidos que alimenta está confirmado [S42]. La corrección cambia los lados que ese partido llenó.
+
+Avisos nuevos: `partido_listo` (a los dos capitanes, con el límite), `resultado_reportado` (al otro capitán, para que reporte), `partido_en_revision` (a los admins) y `partido_resuelto` (a los dos capitanes, cuando decide un admin).
+
+### D22. Posiciones calculadas, lugares finales guardados
+Las posiciones de round robin y suizo las calcula `clasificacion_etapa`, una función SQL, porque cambian con cada resultado. Cada victoria vale 1 punto. Desempates [S36]:
+- Suizo: Buchholz (suma de puntos de los rivales), diferencia de juegos y enfrentamiento directo.
+- Round robin: enfrentamiento directo y diferencia de juegos.
+
+Los lugares finales sí se guardan en `inscripciones.lugar` al finalizar, porque son historial y la base del premio. Un empate que decide un lugar premiado o un pase a la siguiente etapa lo rompe un admin con motivo auditado [S37]; nunca el azar (pregunta 23 y reglas de Riot).
+
+### D23. Un torneo avanza por etapas que abre y cierra un admin
+`iniciar_torneo` exige el torneo `publicado`, la inscripción cerrada y el mínimo de equipos; lo pasa a `en_curso` y genera la primera etapa. Sin el mínimo no inicia, y cancelarlo sigue siendo decisión de un admin [S26].
+
+| Formato del torneo | Etapas |
+|---|---|
+| Eliminación directa, doble, round robin, suizo | Una |
+| Grupos | Round robin por grupos y, después, eliminación directa con los primeros de cada grupo. El tamaño de grupo y cuántos pasan los fija el admin al crear el torneo; el cruce es 1.º A contra 2.º B [S38] |
+| Play-ins | Eliminación directa entre las semillas bajas y, después, la llave principal [S38] |
+
+Cerrar una etapa (`cerrar_etapa`, admin) exige todos sus partidos confirmados o `bye` y siembra la siguiente desde sus posiciones. `finalizar_torneo` (admin) cierra la última, guarda los lugares y pasa el torneo a `finalizado`. Desde ahí `tiene_inscripcion_activa` ya libera equipos y cuentas. El mejor de se fija por etapa, con uno propio para la final [S39]. No hay hora fija por partido: corre el plazo de D21 [S40].
+
 ## 3. Modelo conceptual
 
 ```mermaid
@@ -135,6 +180,16 @@ erDiagram
   inscripciones ||--o{ pagos_premios : gana
 
   scrims ||--o{ notificaciones : avisa
+
+  torneos ||--o{ etapas : divide
+  etapas ||--o{ participantes_etapa : siembra
+  inscripciones ||--o{ participantes_etapa : compite
+  etapas ||--o{ partidos : contiene
+  participantes_etapa |o--o{ partidos : juega
+  partidos |o--o{ partidos : alimenta
+  partidos ||--o{ reportes_partido : recibe
+  participantes_etapa ||--o{ reportes_partido : reporta
+  partidos ||--o{ notificaciones : avisa
   equipos ||--o{ scrims : publica
   equipos |o--o{ scrims : acepta
   rangos |o--o{ scrims : limita
@@ -263,10 +318,11 @@ Hasta 5 titulares y 5 suplentes: función que bloquea el equipo. El índice úni
 | tipo_bolsa | text | `fija`, `variable` |
 | bolsa_fija_centavos | bigint? | Solo con fija; ≥ 70 % de cuota × cupo, por Riot |
 | bolsa_variable_pb | integer? | Solo con variable; 7000–10000, por Riot [S4]. Exige cuota > 0 |
+| equipos_por_grupo, clasifican_por_grupo | smallint? | Obligatorios solo con formato `grupos` (decidido 26 nov 2026): 3 ≤ equipos ≤ 16; 1 ≤ clasifican < equipos. El número de grupos sale de los inscritos al iniciar |
 | estado | text | Ver transiciones |
 | publicado_en | timestamptz? | Nulo en borrador; obligatorio desde que se publica (D16) |
 
-Desde la primera inscripción no cambian cuota, moneda, bolsa, premios, formato ni rangos, y el cupo no baja de los lugares ocupados [S19].
+Desde la primera inscripción no cambian cuota, moneda, bolsa, premios, formato, grupos ni rangos, y el cupo no baja de los lugares ocupados [S19].
 
 **premios_torneo** — `torneo_id`, `lugar` (≥ 1, único por torneo), `porcentaje_pb` (1–10000). Al publicar deben sumar 10000.
 
@@ -354,9 +410,67 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 
 `notificaciones` suma `scrim_id` (FK) y los tipos `scrim_tomada`, `scrim_confirmada`, `scrim_rechazada` y `scrim_cancelada` (D18).
 
-### Fase 4 (conceptual)
+### Fase 4
 
-Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez; si coinciden, se confirma y, si no, se abre una disputa con captura que resuelve un admin. Las llaves son propias: cada partido apunta al partido y lado donde pasan el ganador y el perdedor, y avanzar ocurre en la misma transacción que confirma el resultado. Las columnas se definen al diseñar la fase.
+`torneo_id` se repite en las tres primeras tablas para que las FK compuestas impidan mezclar torneos, como en D4.
+
+**etapas**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| torneo_id | bigint | FK. Único `(id, torneo_id)` para las FK compuestas |
+| numero | smallint | ≥ 1; único por torneo |
+| tipo | text | `eliminacion_directa`, `doble_eliminacion`, `round_robin`, `suizo` |
+| grupos, clasifican | smallint? | Solo round robin: grupos ≥ 1; cuántos pasan por grupo, si hay otra etapa. Con formato `grupos` se copian del torneo al iniciar |
+| rondas | smallint? | Solo suizo; ≥ 1 |
+| mejor_de, mejor_de_final | smallint | 1, 3 o 5 [S39] |
+| gran_final_reinicio | boolean | Solo doble: si gana el de perdedores, se juega otra [S38] |
+| estado | text | `pendiente`, `en_curso`, `finalizada` |
+
+**participantes_etapa** — la siembra. Sin `creado_por`: lo tiene la etapa.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| etapa_id, torneo_id | bigint | FK compuesta a `etapas`. Único `(id, etapa_id)` para `partidos` |
+| inscripcion_id | bigint | FK compuesta `(inscripcion_id, torneo_id)` a `inscripciones`; única por etapa |
+| semilla | smallint | ≥ 1; única por etapa [S34] |
+| grupo | smallint? | Solo round robin por grupos |
+
+**partidos**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| etapa_id, torneo_id | bigint | FK compuesta a `etapas` |
+| llave | text | `principal`; en doble también `perdedores` y `gran_final` |
+| grupo | smallint? | Solo round robin por grupos |
+| ronda, posicion | smallint | ≥ 1. Único `(etapa_id, llave, coalesce(grupo, 0), ronda, posicion)` |
+| mejor_de | smallint | 1, 3 o 5 |
+| participante_a_id, participante_b_id | bigint? | FK compuesta con `etapa_id` a `participantes_etapa`; distintos. Nulos hasta que lleguen |
+| siguiente_ganador_id, lado_ganador | bigint?, text? | FK a `partidos`; lado `a` o `b`; los dos o ninguno |
+| siguiente_perdedor_id, lado_perdedor | bigint?, text? | Igual; solo en doble |
+| estado | text | Ver transiciones |
+| listo_en | timestamptz? | Cuándo tuvo sus dos lados; de aquí parte el plazo (D21) |
+| motivo_revision | text? | `reportes_distintos` o `sin_reporte`; solo en `en_revision` |
+| ganador_id | bigint? | Uno de los dos participantes. Obligatorio en `confirmado` y `bye` |
+| juegos_a, juegos_b | smallint? | El ganador llega a la mayoría del mejor de; sin juegos si fue por ausencia |
+| por_ausencia | boolean | W.O. |
+| confirmado_en | timestamptz? | Obligatorio en `confirmado` |
+| confirmado_por | uuid? | FK. Nulo si lo confirmaron los dos reportes; el admin si decidió él |
+
+Que cada lado lo alimente un solo partido cruza dos pares de columnas, así que lo valida `generar_etapa` (D19).
+
+**reportes_partido** — historial: sin UPDATE ni DELETE.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| partido_id | bigint | FK |
+| participante_id | bigint | Lado que reporta; único `(partido_id, participante_id)` |
+| reportado_por | uuid | FK. Capitán actual del equipo [S41] |
+| ganador_id | bigint | Uno de los dos participantes |
+| juegos_a, juegos_b, por_ausencia | | Mismas reglas que en `partidos` |
+| captura_ruta | text? | Bucket privado `capturas`, carpeta del partido |
+
+**inscripciones** suma `lugar smallint?` (≥ 1), que se llena al finalizar (D22). **notificaciones** suma `partido_id` y los tipos `partido_listo`, `resultado_reportado`, `partido_en_revision` y `partido_resuelto`.
 
 ## 5. Estados
 
@@ -367,9 +481,12 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | Pago | creado → confirmado, fallido o expirado; fallido o expirado → confirmado (la pasarela puede avisar tarde) |
 | Reembolso | pendiente → enviado → confirmado o fallido; fallido → enviado |
 | Premio | pendiente → pagado → verificado; pendiente o pagado → anulado (admin, auditado) |
+| Etapa | pendiente → en_curso → finalizada |
+| Partido | pendiente → listo → confirmado (dos reportes iguales); listo → en_revision (reportes distintos o plazo vencido) → confirmado (admin); pendiente → bye solo al generar; confirmado → confirmado (corrección de admin, auditada, si nada de lo que alimenta está confirmado) |
 | Scrim | disponible → tomada → confirmada → jugada (la tarea, 3 h después del inicio); tomada → disponible (el anfitrión rechaza); disponible, tomada o confirmada → cancelada (un capitán, un admin, disolver el equipo o, si no se confirmó a tiempo, la tarea) |
 
 - "Inscripciones abiertas" no se guarda: es `publicado` y fecha dentro del rango.
+- Un torneo pasa a `en_curso` con `iniciar_torneo` y a `finalizado` con `finalizar_torneo` (D23).
 - Un torneo con mínimo no pasa a `en_curso` si no lo alcanza. Cancelarlo lo confirma un admin [S26].
 - Pago tardío: se confirma si el torneo sigue `publicado`, hay lugar, el equipo no tiene otra inscripción activa y sus jugadores siguen libres. Si no, reembolso completo [S6].
 
@@ -388,6 +505,8 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | pagos, reembolsos | — | Los que él pagó | Igual: por pagador, no por equipo | Lee todo; corrige por función |
 | pagos_premios | — | Los que él cobra | | Todo, por función |
 | scrims | Lee disponibles | Igual | + los de su equipo; publica, acepta, responde y cancela por función; ve el Discord del otro capitán si está confirmada | Lee todo, cancela con motivo (auditado) |
+| etapas, participantes_etapa, partidos | Lee si el torneo es visible | Igual | Igual | Genera, cierra, resuelve y corrige por función, auditado |
+| reportes_partido | — | — | Los de partidos de su equipo; reporta por función | Lee todo |
 | Todo `privado` | — | — | — | Solo por función |
 
 - `public.es_admin()` solo sirve a la app para decidir qué mostrar.
@@ -396,6 +515,7 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 - Las funciones del webhook, de reembolsos y de verificación de Riot solo las ejecuta `service_role`.
 - Bucket `logos`: lectura pública; sube y reemplaza el capitán, solo en la carpeta de su equipo; un admin puede quitarlo [S31]. Solo PNG, JPEG o WebP de hasta 1 MB; SVG no, porque puede llevar código. Cada subida usa un nombre nuevo, para no mostrar el anterior desde caché. `logo_ruta` la cambia una función que valida que la ruta sea de ese equipo.
 - Bucket privado `comprobantes`: sube el admin; lee el admin y el beneficiario.
+- Bucket privado `capturas`: sube el capitán, solo en la carpeta de un partido de su equipo que espera reporte; leen los capitanes del partido y el admin. Solo PNG, JPEG o WebP de hasta 2 MB.
 
 ## 7. Índices por pantalla
 
@@ -410,6 +530,9 @@ Además de los de FK y los únicos:
 | Mis equipos | `jugadores_equipos (perfil_id)`, el de la FK |
 | Notificaciones | `notificaciones (perfil_id, id desc)` |
 | Contador de la campana | `notificaciones (perfil_id)` parcial sobre `leida_en` nulo |
+| Llave de una etapa | El único de `partidos (etapa_id, llave, grupo, ronda, posicion)` |
+| Mis partidos | `participantes_etapa (inscripcion_id)`, el de la FK |
+| Partidos por revisar y plazos por vencer (admin y tarea) | `partidos (estado, listo_en)` parcial sobre `listo` y `en_revision` |
 | Webhooks y reembolsos por procesar | Parciales sobre `procesado_en` nulo y `pendiente` |
 
 Los demás filtros esperan a tener datos y medirlos.
@@ -434,6 +557,8 @@ Los demás filtros esperan a tener datos y medirlos.
 | Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
 | Verificación con ícono | `privado.verificaciones_riot`, `iniciar_verificacion_riot`, `vincular_cuenta_riot` (D14) |
 | Avisos dentro de la plataforma | `notificaciones`, sus triggers e `inscribir_equipo` (D15) |
+| Resultado reportado por ambos capitanes; un admin resuelve, con captura | `reportes_partido`, estado `en_revision`, bucket `capturas` (D21) |
+| Formatos del torneo | `etapas` y `partidos` (D19, D20, D23) |
 | Scrims entre equipos | `scrims`, sus funciones, el trigger de avisos y la tarea `cerrar_scrims` (D18) |
 
 ## 9. Reglas del servidor

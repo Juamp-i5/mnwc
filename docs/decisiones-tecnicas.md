@@ -86,6 +86,12 @@ Por eso las llaves son propias, con un solo modelo para los seis formatos:
 - Cada partido sabe a qué partido y lado pasan el ganador y el perdedor. Avanzar es un UPDATE en la misma transacción que confirma el resultado, con bloqueos, RLS y auditoría como el resto (D5, D10).
 - Suizo genera una ronda a la vez; play-ins son una etapa previa que siembra la siguiente.
 
+## Partidos (decidido 26 nov 2026)
+
+- Desde que el partido está listo hay 15 minutos para empezar y 1 hora por partida del mejor de; después, 10 minutos para reportar quién ganó.
+- En formato de grupos, el admin fija al crear el torneo cuántos equipos van por grupo y cuántos pasan; se puede editar hasta la primera inscripción.
+- Reportan los dos capitanes. Si coinciden, se confirma; si no coinciden o vence el plazo, se avisa a un admin, que decide. Nada se confirma solo.
+
 ## Reglas de Riot (revisadas 24 nov 2026)
 
 De las [políticas generales](https://developer.riotgames.com/policies/general) (29 may 2025):
