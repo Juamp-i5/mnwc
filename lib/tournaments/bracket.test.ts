@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  doubleElimination,
   groupStage,
   playoffSeeding,
   roundRobin,
@@ -205,4 +206,61 @@ describe("playoffSeeding", () => {
       ]),
     ).toEqual([10, 40, 20, 30]);
   });
+});
+
+describe("doubleElimination", () => {
+  it("con 4 equipos arma la llave de la base", () => {
+    expect(
+      doubleElimination(4).map(({ clave, llave, ronda, a, b, ganador, lado_ganador, perdedor, lado_perdedor }) => [
+        clave, llave, ronda, a, b, ganador, lado_ganador, perdedor, lado_perdedor,
+      ]),
+    ).toEqual([
+      [1, "principal", 1, 1, 4, 3, "a", 4, "a"],
+      [2, "principal", 1, 2, 3, 3, "b", 4, "b"],
+      [3, "principal", 2, null, null, 6, "a", 5, "b"],
+      [4, "perdedores", 1, null, null, 5, "a", null, null],
+      [5, "perdedores", 2, null, null, 6, "b", null, null],
+      [6, "gran_final", 1, null, null, 7, "a", 7, "b"],
+      [7, "gran_final", 2, null, null, null, null, null, null],
+    ]);
+  });
+
+  it("sin reinicio, la gran final es un solo partido", () => {
+    const matches = doubleElimination(4, { reset: false });
+    expect(matches.filter(({ llave }) => llave === "gran_final")).toHaveLength(1);
+    expect(matches.at(-1)).toMatchObject({ ganador: null, perdedor: null });
+  });
+
+  it.each([3, 5, 8, 11, 16, 32])(
+    "con %i equipos: enlaces hacia adelante y cada lado recibe a uno",
+    (teams) => {
+      const matches = doubleElimination(teams);
+      const byKey = new Map(matches.map((match) => [match.clave, match]));
+      const fed = new Map<string, number>();
+      for (const match of matches) {
+        for (const [target, side] of [
+          [match.ganador, match.lado_ganador],
+          [match.perdedor, match.lado_perdedor],
+        ] as const) {
+          if (target === null) continue;
+          expect(target).toBeGreaterThan(match.clave);
+          expect(byKey.has(target)).toBe(true);
+          const key = `${target}${side}`;
+          fed.set(key, (fed.get(key) ?? 0) + 1);
+        }
+        for (const side of ["a", "b"] as const) {
+          if (match[side] !== null) fed.set(`${match.clave}${side}`, (fed.get(`${match.clave}${side}`) ?? 0) + 1);
+        }
+      }
+      expect([...fed.values()].every((count) => count === 1)).toBe(true);
+      // Cada lado de cada partido, salvo los byes de la 1.ª ronda, recibe a alguien.
+      const rounds = Math.log2(2 ** Math.ceil(Math.log2(teams)));
+      const losers = matches.filter(({ llave }) => llave === "perdedores");
+      expect(losers.length).toBe(2 ** rounds - 2);
+      const seeds = matches.flatMap(({ a, b }) => [a, b]).filter((seed) => seed !== null);
+      expect(seeds.toSorted((x, y) => x - y)).toEqual(
+        Array.from({ length: teams }, (_, i) => i + 1),
+      );
+    },
+  );
 });

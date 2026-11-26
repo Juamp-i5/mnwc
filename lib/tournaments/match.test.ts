@@ -5,6 +5,7 @@ import {
   formatScore,
   groupName,
   roundName,
+  stageRoundName,
   scoreOptions,
   tieOrder,
   toGames,
@@ -31,6 +32,7 @@ describe("describeMatchState", () => {
     ["en_revision", "sin_reporte", "En revisión: no se reportó a tiempo"],
     ["confirmado", null, "Terminado"],
     ["bye", null, "Pasa sin jugar"],
+    ["vacio", null, "No se juega"],
   ] as const)("%s (%s) es %s", (state, reason, text) => {
     expect(describeMatchState(state, reason)).toBe(text);
   });
@@ -121,5 +123,20 @@ describe("groupName", () => {
     [8, "Grupo H"],
   ])("%i es %s", (group, name) => {
     expect(groupName(group)).toBe(name);
+  });
+});
+
+describe("stageRoundName", () => {
+  it.each([
+    ["round_robin", "principal", 2, 3, "Ronda 2"],
+    ["eliminacion_directa", "principal", 2, 3, "Semifinales"],
+    ["doble_eliminacion", "principal", 1, 3, "Ganadores, ronda 1"],
+    ["doble_eliminacion", "principal", 3, 3, "Final de ganadores"],
+    ["doble_eliminacion", "perdedores", 2, 4, "Perdedores, ronda 2"],
+    ["doble_eliminacion", "perdedores", 4, 4, "Final de perdedores"],
+    ["doble_eliminacion", "gran_final", 1, 2, "Gran final"],
+    ["doble_eliminacion", "gran_final", 2, 2, "Reinicio de la gran final"],
+  ] as const)("%s, %s, ronda %i de %i: %s", (stageType, bracket, round, total, name) => {
+    expect(stageRoundName({ stageType, bracket, round }, total)).toBe(name);
   });
 });

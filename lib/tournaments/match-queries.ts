@@ -2,14 +2,18 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { seedTeams } from "@/lib/tournaments/bracket";
-import { type MatchState, type ReviewReason } from "@/lib/tournaments/match";
+import {
+  type BracketSide,
+  type MatchState,
+  type ReviewReason,
+} from "@/lib/tournaments/match";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los partidos", { cause: error });
 }
 
 const SIDE = "id, inscripciones(equipos(id, nombre, slug))";
-const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), ronda, posicion, mejor_de, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
+const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), llave, ronda, posicion, mejor_de, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
 
 type Side = {
   id: number;
@@ -22,6 +26,7 @@ type Row = {
   etapa_id: number;
   grupo: number | null;
   etapas: { tipo: string };
+  llave: string;
   ronda: number;
   posicion: number;
   mejor_de: number;
@@ -47,6 +52,7 @@ function toMatch(row: Row) {
     stageId: row.etapa_id,
     stageType: row.etapas.tipo as StageType,
     group: row.grupo,
+    bracket: row.llave as BracketSide,
     round: row.ronda,
     position: row.posicion,
     bestOf: row.mejor_de,

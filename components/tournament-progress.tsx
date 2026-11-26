@@ -42,7 +42,9 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
         de inscripción.{" "}
         {tournament.format === "round_robin"
           ? "Todos juegan contra todos, una ronda tras otra."
-          : tournament.format === "grupos"
+          : tournament.format === "doble_eliminacion"
+            ? "Quien pierde baja a la llave de perdedores; con dos derrotas queda fuera. Si en la gran final gana el que viene de perdedores, se juega otra."
+            : tournament.format === "grupos"
             ? `Se reparten en grupos de hasta ${tournament.groupSize} en serpiente por semilla; pasan ${tournament.groupQualifiers} por grupo.`
             : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
       </p>
@@ -60,7 +62,8 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
           options={BEST_OF_OPTIONS}
           defaultValue={3}
         />
-        {tournament.format === "eliminacion_directa" && (
+        {(tournament.format === "eliminacion_directa" ||
+          tournament.format === "doble_eliminacion") && (
           <SelectField
             name="mejor_de_final"
             label="Final"
@@ -157,7 +160,9 @@ function AdminMatches({
       .map((side) => [side.participantId, side.team.nombre]),
   );
   const inReview = matches.filter(({ state }) => state === "en_revision");
-  const isDone = matches.every(({ state }) => state === "confirmado" || state === "bye");
+  const isDone = matches.every(
+    ({ state }) => state === "confirmado" || state === "bye" || state === "vacio",
+  );
   // Una fase de grupos abierta se cierra antes de finalizar.
   const openGroups = stages.find(
     ({ qualifiers, state }) => qualifiers !== null && state === "en_curso",

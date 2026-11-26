@@ -82,6 +82,122 @@ export function singleElimination(teamCount: number): BracketMatch[] {
   return matches;
 }
 
+export type DoubleEliminationMatch = Omit<BracketMatch, "lado_ganador"> & {
+  llave: "principal" | "perdedores" | "gran_final";
+  lado_ganador: "a" | "b" | null;
+  /** Clave del partido al que baja el perdedor; null si queda eliminado. */
+  perdedor: number | null;
+  lado_perdedor: "a" | "b" | null;
+};
+
+const side = (position: number) => (position % 2 === 1 ? "a" : "b");
+
+/**
+ * Doble eliminación: la llave de ganadores es la de eliminación directa; sus
+ * perdedores bajan a la de perdedores, que alterna rondas entre sí y rondas
+ * contra los que bajan, y los campeones de cada una juegan la gran final. Con
+ * reset, si gana el que viene de perdedores se juega otra. Los que bajan de
+ * una ronda llegan en orden inverso para no repetir cruces enseguida.
+ */
+export function doubleElimination(
+  teamCount: number,
+  { reset = true }: { reset?: boolean } = {},
+): DoubleEliminationMatch[] {
+  const winners = singleElimination(teamCount);
+  const rounds = Math.max(...winners.map(({ ronda }) => ronda));
+  const size = 2 ** rounds;
+  const loserRounds = 2 * (rounds - 1);
+
+  // Claves: ganadores, perdedores ronda por ronda y gran final.
+  const loserCount = (round: number) => size / 2 ** (Math.ceil(round / 2) + 1);
+  const loserStart: number[] = [];
+  let next = winners.length + 1;
+  for (let round = 1; round <= loserRounds; round++) {
+    loserStart[round] = next;
+    next += loserCount(round);
+  }
+  const grandFinal = next;
+  const resetMatch = reset ? grandFinal + 1 : null;
+  const winnersCount = (round: number) => size / 2 ** round;
+
+  const matches: DoubleEliminationMatch[] = winners.map((match) => {
+    const { ronda, posicion } = match;
+    const isFinal = ronda === rounds;
+    let perdedor: number | null;
+    let lado: "a" | "b" | null;
+    if (rounds === 1) {
+      [perdedor, lado] = [grandFinal, "b"];
+    } else if (ronda === 1) {
+      [perdedor, lado] = [loserStart[1] + Math.ceil(posicion / 2) - 1, side(posicion)];
+    } else {
+      const target = 2 * (ronda - 1);
+      [perdedor, lado] = [loserStart[target] + winnersCount(ronda) - posicion, "b"];
+    }
+    return {
+      ...match,
+      llave: "principal",
+      ganador: isFinal ? grandFinal : match.ganador,
+      lado_ganador: isFinal ? "a" : match.lado_ganador,
+      perdedor,
+      lado_perdedor: lado,
+    };
+  });
+
+  for (let round = 1; round <= loserRounds; round++) {
+    for (let position = 1; position <= loserCount(round); position++) {
+      let ganador: number;
+      let lado: "a" | "b";
+      if (round === loserRounds) {
+        [ganador, lado] = [grandFinal, "b"];
+      } else if (round % 2 === 1) {
+        [ganador, lado] = [loserStart[round + 1] + position - 1, "a"];
+      } else {
+        [ganador, lado] = [loserStart[round + 1] + Math.ceil(position / 2) - 1, side(position)];
+      }
+      matches.push({
+        clave: loserStart[round] + position - 1,
+        llave: "perdedores",
+        ronda: round,
+        posicion: position,
+        a: null,
+        b: null,
+        ganador,
+        lado_ganador: lado,
+        perdedor: null,
+        lado_perdedor: null,
+      });
+    }
+  }
+
+  matches.push({
+    clave: grandFinal,
+    llave: "gran_final",
+    ronda: 1,
+    posicion: 1,
+    a: null,
+    b: null,
+    ganador: resetMatch,
+    lado_ganador: resetMatch ? "a" : null,
+    perdedor: resetMatch,
+    lado_perdedor: resetMatch ? "b" : null,
+  });
+  if (resetMatch) {
+    matches.push({
+      clave: resetMatch,
+      llave: "gran_final",
+      ronda: 2,
+      posicion: 1,
+      a: null,
+      b: null,
+      ganador: null,
+      lado_ganador: null,
+      perdedor: null,
+      lado_perdedor: null,
+    });
+  }
+  return matches;
+}
+
 export type RoundRobinMatch = {
   clave: number;
   grupo: number;
@@ -198,6 +314,16 @@ export function startPayload(
         grupo,
       })),
       partidos: stage.matches,
+    };
+  }
+  if (format === "doble_eliminacion") {
+    // Con reinicio de la gran final [S38].
+    return {
+      mejor_de: bestOf,
+      mejor_de_final: finalBestOf,
+      gran_final_reinicio: true,
+      participantes,
+      partidos: doubleElimination(seededRegistrationIds.length),
     };
   }
   if (format === "round_robin") {

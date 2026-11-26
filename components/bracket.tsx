@@ -2,7 +2,8 @@ import Link from "next/link";
 import {
   describeMatchState,
   formatScore,
-  roundName,
+  stageRoundName,
+  type BracketSide,
 } from "@/lib/tournaments/match";
 import { type Match } from "@/lib/tournaments/match-queries";
 import { cn } from "@/lib/utils";
@@ -67,24 +68,46 @@ export function MatchItem({
   );
 }
 
-/** Eliminación directa, ronda por ronda. */
+const SIDES: BracketSide[] = ["principal", "perdedores", "gran_final"];
+
+/**
+ * Eliminación directa o doble, ronda por ronda. En doble, primero ganadores,
+ * luego perdedores y la gran final. Los partidos que no se juegan no se
+ * muestran.
+ */
 export function Bracket({ matches, slug }: { matches: Match[]; slug: string }) {
-  const totalRounds = Math.max(...matches.map(({ round }) => round));
-  const rounds = Map.groupBy(matches, ({ round }) => round);
+  const sides = Map.groupBy(
+    matches.filter(({ state }) => state !== "vacio"),
+    ({ bracket }) => bracket,
+  );
+  const totals = new Map(
+    SIDES.map((side) => [
+      side,
+      Math.max(0, ...matches.filter(({ bracket }) => bracket === side).map(({ round }) => round)),
+    ]),
+  );
+  const rounds = SIDES.flatMap((side) =>
+    [...Map.groupBy(sides.get(side) ?? [], ({ round }) => round)].map(
+      ([round, list]) => ({ side, round, list }),
+    ),
+  );
 
   return (
     <section aria-labelledby="llave" className="grid gap-4">
       <h2 id="llave" className="text-xl font-semibold">
         Llave
       </h2>
-      {[...rounds].map(([round, list]) => (
+      {rounds.map(({ side, round, list }) => (
         <section
-          key={round}
-          aria-labelledby={`ronda-${round}`}
+          key={`${side}-${round}`}
+          aria-labelledby={`ronda-${side}-${round}`}
           className="grid gap-2"
         >
-          <h3 id={`ronda-${round}`} className="font-semibold">
-            {roundName(round, totalRounds)}
+          <h3 id={`ronda-${side}-${round}`} className="font-semibold">
+            {stageRoundName(
+              { stageType: list[0].stageType, bracket: side, round },
+              totals.get(side)!,
+            )}
           </h3>
           <ul className="grid gap-2 sm:grid-cols-2">
             {list.map((match) => (

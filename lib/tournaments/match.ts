@@ -6,6 +6,7 @@ const STATES = {
   en_revision: "En revisión",
   confirmado: "Terminado",
   bye: "Pasa sin jugar",
+  vacio: "No se juega",
 } as const;
 
 export type MatchState = keyof typeof STATES;
@@ -31,6 +32,28 @@ const NAMED_ROUNDS = ["Final", "Semifinales", "Cuartos de final", "Octavos de fi
 /** Nombre de una ronda de eliminación directa según cuántas faltan. */
 export function roundName(round: number, totalRounds: number): string {
   return NAMED_ROUNDS[totalRounds - round] ?? `Ronda ${round}`;
+}
+
+export type BracketSide = "principal" | "perdedores" | "gran_final";
+
+/** Nombre de la ronda según la etapa y, en doble eliminación, la llave. */
+export function stageRoundName(
+  {
+    stageType,
+    bracket,
+    round,
+  }: { stageType: string; bracket: BracketSide; round: number },
+  totalRounds: number,
+): string {
+  if (stageType === "eliminacion_directa") return roundName(round, totalRounds);
+  if (stageType !== "doble_eliminacion") return `Ronda ${round}`;
+  if (bracket === "gran_final") {
+    return round === 1 ? "Gran final" : "Reinicio de la gran final";
+  }
+  const name = bracket === "principal" ? "ganadores" : "perdedores";
+  return round === totalRounds
+    ? `Final de ${name}`
+    : `${name[0].toUpperCase()}${name.slice(1)}, ronda ${round}`;
 }
 
 /** Marcadores posibles del ganador al perdedor, como "2-1". */

@@ -117,7 +117,7 @@ Escribir en PL/pgSQL la doble eliminación o el emparejamiento suizo sería dif�
 ### D20. Cada partido sabe a dónde pasan el ganador y el perdedor
 `siguiente_ganador_id`/`lado_ganador` y `siguiente_perdedor_id`/`lado_perdedor` apuntan al partido y lado (`a` o `b`) que alimentan. Confirmar un resultado llena esos lados en la misma transacción; el partido que queda con sus dos lados pasa a `listo` y avisa a los capitanes. No hay tabla de rondas: la ronda es una columna.
 
-Los byes dependen solo de la siembra, así que se resuelven al generar: el partido nace `bye`, con ganador, y ese ganador ya ocupa su siguiente lado. Round robin y suizo no tienen enlaces; sus posiciones se calculan (D22). Orden de bloqueo: **perfil propio → torneo → partido → partidos siguientes, por id**.
+Byes y vacíos los resuelve `resolver_vacios` en cadena, al generar y después de cada resultado: un partido al que ya no llegará nadie por un lado es `bye` si tiene un equipo, que pasa a su siguiente lado, y `vacio` si no tiene ninguno. En doble eliminación aparecen en perdedores y en el reinicio de la gran final, que queda `vacio` si gana el que viene de ganadores. Round robin y suizo no tienen enlaces; sus posiciones se calculan (D22). Orden de bloqueo: **perfil propio → torneo → partido → partidos siguientes, por id**.
 
 ### D21. Dos reportes iguales confirman; lo demás lo revisa un admin
 Reporta el capitán actual de cada equipo del partido [S41], una vez: ganador, juegos, si fue por ausencia (W.O.) y, opcional, una captura en el bucket privado `capturas`. Si los dos reportes coinciden, se confirma en la misma transacción.
@@ -139,6 +139,8 @@ Las posiciones de round robin y suizo las calcula la vista `clasificaciones` (`s
 - Round robin: enfrentamiento directo y diferencia de juegos.
 
 En una etapa sin enlaces (round robin, suizo) las rondas se juegan una tras otra: al generar solo la ronda 1 queda lista, y confirmar el último partido de una ronda abre la siguiente.
+
+En eliminación directa y doble, el campeón gana el último partido jugado y los demás quedan por su última derrota: perder más tarde en la llave (ganadores, perdedores, gran final y, dentro de cada una, la ronda) da mejor lugar, y empatan los que cayeron en la misma ronda.
 
 Los lugares finales sí se guardan en `inscripciones.lugar` al finalizar, porque son historial y la base del premio. Un empate que decide un lugar premiado o un pase a la siguiente etapa lo rompe un admin con motivo auditado (`desempatar_etapa`, que llena `participantes_etapa.desempate`) [S37]; nunca el azar (pregunta 23 y reglas de Riot).
 
@@ -485,7 +487,7 @@ Que cada lado lo alimente un solo partido cruza dos pares de columnas, así que 
 | Reembolso | pendiente → enviado → confirmado o fallido; fallido → enviado |
 | Premio | pendiente → pagado → verificado; pendiente o pagado → anulado (admin, auditado) |
 | Etapa | pendiente → en_curso → finalizada |
-| Partido | pendiente → listo → confirmado (dos reportes iguales); listo → en_revision (reportes distintos o plazo vencido) → confirmado (admin); pendiente → bye solo al generar; confirmado → confirmado (corrección de admin, auditada, si nada de lo que alimenta está confirmado) |
+| Partido | pendiente → listo → confirmado (dos reportes iguales); listo → en_revision (reportes distintos o plazo vencido) → confirmado (admin); pendiente → bye (un solo equipo y nadie más por llegar) o vacio (ningún equipo por llegar: perdedores sin rivales o reinicio que no hace falta); confirmado → confirmado (corrección de admin, auditada, si nada de lo que alimenta está confirmado) |
 | Scrim | disponible → tomada → confirmada → jugada (la tarea, 3 h después del inicio); tomada → disponible (el anfitrión rechaza); disponible, tomada o confirmada → cancelada (un capitán, un admin, disolver el equipo o, si no se confirmó a tiempo, la tarea) |
 
 - "Inscripciones abiertas" no se guarda: es `publicado` y fecha dentro del rango.
