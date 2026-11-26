@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "test-results/**",
     "playwright-report/**",
+    // Skill de terceros.
+    ".claude/skills/impeccable/**",
   ]),
 ]);
 
