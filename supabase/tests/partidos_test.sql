@@ -65,7 +65,8 @@ language sql stable security definer as $$
   select coalesce(string_agg(substring(pr.nombre_usuario from '\d+$'), ' '
     order by substring(pr.nombre_usuario from '\d+$')::int), '')
   from public.notificaciones n join public.perfiles pr on pr.id = n.perfil_id
-  where n.tipo = p_tipo $$;
+  -- Solo los de esta prueba: la base local puede traer datos de otras.
+  where n.tipo = p_tipo and pr.nombre_usuario like 'prueba\_par%' $$;
 
 create function pg_temp.reportar(n int, p_ganador text, a int, b int, p_ausencia boolean default false)
 returns void language sql as $$
