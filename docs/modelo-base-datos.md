@@ -300,7 +300,7 @@ Mínimo 5 titulares con cuenta de Riot verificada y rango permitido [S22]. Sin c
 |---|---|---|
 | inscripcion_id | bigint | FK. Único parcial: un pago `creado` |
 | pagador_id | uuid | FK |
-| pasarela | text | Sin CHECK de valores hasta elegir [S3] |
+| pasarela | text | CHECK: `stripe` (decidido 26 nov 2026) |
 | pasarela_pago_id | text? | Único `(pasarela, pasarela_pago_id)` |
 | cuota_centavos | bigint | > 0 |
 | comision_centavos | bigint | ≥ 0 |
