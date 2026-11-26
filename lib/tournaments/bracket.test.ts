@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  groupStage,
+  playoffSeeding,
   roundRobin,
   seedTeams,
   singleElimination,
@@ -150,5 +152,57 @@ describe("startPayload de round robin", () => {
         { inscripcion_id: 20, semilla: 3, grupo: 1 },
       ],
     });
+  });
+});
+
+describe("groupStage", () => {
+  it("reparte en serpiente y arma el calendario de cada grupo, como la base", () => {
+    const { groups, participants, matches } = groupStage(6, 3);
+    expect(groups).toBe(2);
+    expect(participants).toEqual([
+      { semilla: 1, grupo: 1 },
+      { semilla: 2, grupo: 2 },
+      { semilla: 3, grupo: 2 },
+      { semilla: 4, grupo: 1 },
+      { semilla: 5, grupo: 1 },
+      { semilla: 6, grupo: 2 },
+    ]);
+    expect(matches.map(({ grupo, ronda, a, b }) => [grupo, ronda, a, b])).toEqual([
+      [1, 1, 4, 5],
+      [1, 2, 1, 5],
+      [1, 3, 1, 4],
+      [2, 1, 3, 6],
+      [2, 2, 2, 6],
+      [2, 3, 2, 3],
+    ]);
+    expect(matches.map(({ clave }) => clave)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it.each([
+    [8, 4, 2],
+    [9, 4, 3],
+    [16, 4, 4],
+    [7, 3, 3],
+  ])("%i equipos en grupos de %i forman %i grupos parejos", (teams, size, count) => {
+    const { groups, participants } = groupStage(teams, size);
+    expect(groups).toBe(count);
+    const sizes = [...Map.groupBy(participants, ({ grupo }) => grupo).values()].map(
+      (list) => list.length,
+    );
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(size);
+  });
+});
+
+describe("playoffSeeding", () => {
+  it("primero todos los 1.º por grupo, luego los 2.º: 1.º A contra 2.º B", () => {
+    expect(
+      playoffSeeding([
+        { registrationId: 10, group: 1, position: 1 },
+        { registrationId: 20, group: 1, position: 2 },
+        { registrationId: 30, group: 2, position: 2 },
+        { registrationId: 40, group: 2, position: 1 },
+      ]),
+    ).toEqual([10, 40, 20, 30]);
   });
 });

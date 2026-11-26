@@ -1,4 +1,5 @@
 import { MatchItem } from "@/components/bracket";
+import { groupName } from "@/lib/tournaments/match";
 import { type Match, type Standing } from "@/lib/tournaments/match-queries";
 
 /** Nombre de cada participante, sacado de sus partidos. */
@@ -74,18 +75,25 @@ export function GroupStage({
 }) {
   const names = teamNames(matches);
   const rounds = Map.groupBy(matches, ({ round }) => round);
+  const groups = Map.groupBy(standings, ({ group }) => group ?? 1);
+  const hasGroups = groups.size > 1;
 
   return (
     <>
       <section aria-labelledby="posiciones-liga" className="grid gap-3">
         <h2 id="posiciones-liga" className="text-xl font-semibold">
-          Tabla
+          {hasGroups ? "Grupos" : "Tabla"}
         </h2>
-        <StandingsTable
-          standings={standings}
-          names={names}
-          caption="Posiciones: victorias, enfrentamiento directo y diferencia de juegos"
-        />
+        {[...groups].map(([group, rows]) => (
+          <div key={group} className="grid gap-2">
+            {hasGroups && <h3 className="font-semibold">{groupName(group)}</h3>}
+            <StandingsTable
+              standings={rows}
+              names={names}
+              caption={`Posiciones${hasGroups ? ` del ${groupName(group)}` : ""}`}
+            />
+          </div>
+        ))}
         <p className="text-sm text-muted-foreground">
           Desempate: enfrentamiento directo y diferencia de juegos. Si sigue,
           lo decide un admin.
@@ -102,7 +110,12 @@ export function GroupStage({
             </h3>
             <ul className="grid gap-2 sm:grid-cols-2">
               {list.map((match) => (
-                <MatchItem key={match.id} match={match} slug={slug} />
+                <MatchItem
+                  key={match.id}
+                  match={match}
+                  slug={slug}
+                  label={hasGroups && match.group ? groupName(match.group) : undefined}
+                />
               ))}
             </ul>
           </section>

@@ -32,3 +32,50 @@ export async function report(page: Page, winner: Team, score: string) {
 export function expectMatchState(page: Page, state: string) {
   return expect(page.getByRole("main").getByText(state, { exact: true })).toBeVisible();
 }
+
+/**
+ * Juega directo en la base los partidos listos de una etapa, ronda tras ronda,
+ * como lo harían sus dos capitanes: gana la mejor semilla, sin perder juegos.
+ */
+export async function playStageDirectly({ path }: { path: string }, stage: number) {
+  const slug = path.split("/").pop()!;
+  expect(slug).toMatch(/^[a-z0-9-]+$/);
+  expect(Number.isInteger(stage)).toBe(true);
+  await runInDatabase(
+    `do $$
+     declare
+       v_partido public.partidos;
+       v_ganador bigint;
+       v_capitan uuid;
+       v_mayoria smallint;
+     begin
+       loop
+         select p.* into v_partido
+         from public.partidos p
+         join public.etapas e on e.id = p.etapa_id
+         join public.torneos t on t.id = e.torneo_id
+         where t.slug = '${slug}' and e.numero = ${stage} and p.estado = 'listo'
+         order by p.id limit 1;
+         exit when not found;
+
+         select pe.id into v_ganador from public.participantes_etapa pe
+         where pe.id in (v_partido.participante_a_id, v_partido.participante_b_id)
+         order by pe.semilla limit 1;
+         v_mayoria := v_partido.mejor_de / 2 + 1;
+         for v_capitan in
+           select privado.capitan_de(i.equipo_id)
+           from public.participantes_etapa pe
+           join public.inscripciones i on i.id = pe.inscripcion_id
+           where pe.id in (v_partido.participante_a_id, v_partido.participante_b_id)
+         loop
+           perform set_config('request.jwt.claims',
+             json_build_object('sub', v_capitan, 'role', 'authenticated')::text, true);
+           perform public.reportar_resultado(v_partido.id, v_ganador,
+             case when v_ganador = v_partido.participante_a_id then v_mayoria else 0 end::smallint,
+             case when v_ganador = v_partido.participante_a_id then 0 else v_mayoria end::smallint,
+             false);
+         end loop;
+       end loop;
+     end $$`,
+  );
+}

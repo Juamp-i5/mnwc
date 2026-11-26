@@ -65,6 +65,27 @@ export type Match = ReturnType<typeof toMatch>;
 
 export type StageType = "eliminacion_directa" | "doble_eliminacion" | "round_robin" | "suizo";
 
+/** Las etapas del torneo, en orden. */
+export async function getStages(tournamentId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("etapas")
+    .select("id, numero, tipo, estado, grupos, clasifican")
+    .eq("torneo_id", tournamentId)
+    .order("numero");
+  if (error) fail(error);
+  return data.map((row) => ({
+    id: row.id,
+    number: row.numero,
+    type: row.tipo as StageType,
+    state: row.estado,
+    groups: row.grupos,
+    qualifiers: row.clasifican,
+  }));
+}
+
+export type Stage = Awaited<ReturnType<typeof getStages>>[number];
+
 /** Posiciones de etapas con tabla (D22), por grupo y posición. */
 export async function getStandingsTable(stageIds: number[]) {
   if (stageIds.length === 0) return [];
@@ -162,6 +183,31 @@ export async function getSeeding(tournamentId: number) {
       starterRankIds: row.inscripciones_jugadores.map(({ rango_id }) => rango_id),
     })),
   ).map((id) => ({ registrationId: id, team: names.get(id)! }));
+}
+
+/**
+ * Los que pasan de una fase de grupos, con su grupo y posición. Si hay un
+ * empate en el corte salen de más, y la base no deja cerrar la fase.
+ */
+export async function getStageQualifiers(stageId: number) {
+  const supabase = await createClient();
+  const [{ data: stage, error: stageError }, { data: entrants, error }, standings] =
+    await Promise.all([
+      supabase.from("etapas").select("clasifican").eq("id", stageId).maybeSingle(),
+      supabase.from("participantes_etapa").select("id, inscripcion_id").eq("etapa_id", stageId),
+      getStandingsTable([stageId]),
+    ]);
+  if (stageError) fail(stageError);
+  if (error) fail(error);
+  const registrations = new Map(entrants.map((row) => [row.id, row.inscripcion_id]));
+  const cut = stage?.clasifican ?? 0;
+  return standings
+    .filter(({ position }) => position <= cut)
+    .map(({ participantId, group, position }) => ({
+      registrationId: registrations.get(participantId)!,
+      group: group ?? 1,
+      position,
+    }));
 }
 
 /** Lugares finales, del campeón en adelante. */

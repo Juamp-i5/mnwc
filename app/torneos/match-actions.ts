@@ -5,11 +5,16 @@ import { isAdmin, requireProfile } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
 import { createClient } from "@/lib/supabase/server";
-import { startPayload } from "@/lib/tournaments/bracket";
+import { playoffSeeding, startPayload } from "@/lib/tournaments/bracket";
 import { tieOrder, toGames } from "@/lib/tournaments/match";
-import { getMatch, getSeeding } from "@/lib/tournaments/match-queries";
+import {
+  getMatch,
+  getSeeding,
+  getStageQualifiers,
+} from "@/lib/tournaments/match-queries";
 import { isStartable, type Format } from "@/lib/tournaments/options";
 import {
+  closeStageSchema,
   reportSchema,
   resolveSchema,
   startSchema,
@@ -40,7 +45,11 @@ export async function startTournament(
   const supabase = await createClient();
   const [seeding, { data: tournament }] = await Promise.all([
     getSeeding(torneo_id),
-    supabase.from("torneos").select("formato").eq("id", torneo_id).maybeSingle(),
+    supabase
+      .from("torneos")
+      .select("formato, equipos_por_grupo")
+      .eq("id", torneo_id)
+      .maybeSingle(),
   ]);
   const format = tournament?.formato as Format | undefined;
   if (!format || !isStartable(format)) {
@@ -52,7 +61,12 @@ export async function startTournament(
     p_torneo_id: torneo_id,
     p_datos: startPayload(
       seeding.map(({ registrationId }) => registrationId),
-      { bestOf: mejor_de, finalBestOf: mejor_de_final ?? mejor_de, format },
+      {
+        bestOf: mejor_de,
+        finalBestOf: mejor_de_final ?? mejor_de,
+        format,
+        groupSize: tournament?.equipos_por_grupo ?? undefined,
+      },
     ),
   });
   if (error) return { error: databaseErrorMessage(error) };
@@ -161,6 +175,34 @@ export async function breakTie(
     p_etapa_id: parsed.data.etapa_id,
     p_participantes: order,
     p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Cierra la fase de grupos y guarda la llave con los clasificados (D23). */
+export async function closeGroupStage(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = closeStageSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { etapa_id, mejor_de, mejor_de_final } = parsed.data;
+  const qualifiers = await getStageQualifiers(etapa_id);
+  if (qualifiers.length < 2) return { error: "Hacen falta al menos 2 clasificados." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cerrar_etapa", {
+    p_etapa_id: etapa_id,
+    p_datos: startPayload(playoffSeeding(qualifiers), {
+      bestOf: mejor_de,
+      finalBestOf: mejor_de_final,
+      format: "eliminacion_directa",
+    }),
   });
   if (error) return { error: databaseErrorMessage(error) };
 

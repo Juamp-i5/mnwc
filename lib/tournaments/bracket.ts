@@ -126,6 +126,45 @@ export function roundRobin(teamCount: number, group = 1): RoundRobinMatch[] {
 }
 
 
+/**
+ * Fase de grupos: tantos grupos como hagan falta para no pasar de groupSize,
+ * repartidos en serpiente por semilla (1 a A, 2 a B, … y de regreso), y un
+ * round robin en cada uno. Los grupos juegan sus rondas a la par.
+ */
+export function groupStage(teamCount: number, groupSize: number) {
+  const groups = Math.ceil(teamCount / groupSize);
+  const participants = Array.from({ length: teamCount }, (_, index) => {
+    const lap = Math.floor(index / groups);
+    const offset = index % groups;
+    return { semilla: index + 1, grupo: lap % 2 === 0 ? offset + 1 : groups - offset };
+  });
+
+  const matches: RoundRobinMatch[] = [];
+  for (let group = 1; group <= groups; group++) {
+    const members = participants
+      .filter(({ grupo }) => grupo === group)
+      .map(({ semilla }) => semilla);
+    for (const match of roundRobin(members.length, group)) {
+      matches.push({
+        ...match,
+        clave: matches.length + 1,
+        a: members[match.a - 1],
+        b: members[match.b - 1],
+      });
+    }
+  }
+  return { groups, participants, matches };
+}
+
+type Qualified = { registrationId: number; group: number; position: number };
+
+/** Siembra del playoff: los 1.º de cada grupo, luego los 2.º, y así. */
+export function playoffSeeding(qualified: Qualified[]): number[] {
+  return qualified
+    .toSorted((x, y) => x.position - y.position || x.group - y.group)
+    .map(({ registrationId }) => registrationId);
+}
+
 /** Lo que recibe iniciar_torneo, a partir de la siembra. */
 export function startPayload(
   seededRegistrationIds: number[],
@@ -133,12 +172,34 @@ export function startPayload(
     bestOf,
     finalBestOf,
     format,
-  }: { bestOf: number; finalBestOf: number; format: StartableFormat },
+    groupSize,
+  }: {
+    bestOf: number;
+    finalBestOf: number;
+    format: StartableFormat;
+    /** Solo con formato de grupos. */
+    groupSize?: number;
+  },
 ) {
   const participantes = seededRegistrationIds.map((id, index) => ({
     inscripcion_id: id,
     semilla: index + 1,
   }));
+  if (format === "grupos") {
+    if (!groupSize) throw new Error("Falta el tamaño de grupo");
+    const stage = groupStage(seededRegistrationIds.length, groupSize);
+    return {
+      mejor_de: bestOf,
+      mejor_de_final: bestOf,
+      grupos: stage.groups,
+      participantes: stage.participants.map(({ semilla, grupo }) => ({
+        inscripcion_id: seededRegistrationIds[semilla - 1],
+        semilla,
+        grupo,
+      })),
+      partidos: stage.matches,
+    };
+  }
   if (format === "round_robin") {
     return {
       mejor_de: bestOf,

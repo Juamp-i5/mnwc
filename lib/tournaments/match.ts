@@ -103,3 +103,8 @@ export function tieOrder(places: Record<number, number>): number[] | null {
   if (!sorted.every(([, place], index) => place === index + 1)) return null;
   return sorted.map(([id]) => id);
 }
+
+/** Grupo 1 es A, 2 es B… */
+export function groupName(group: number): string {
+  return `Grupo ${String.fromCharCode(64 + group)}`;
+}

@@ -27,11 +27,21 @@ function Side({
   );
 }
 
-export function MatchItem({ match, slug }: { match: Match; slug: string }) {
+export function MatchItem({
+  match,
+  slug,
+  label,
+}: {
+  match: Match;
+  slug: string;
+  /** Por ejemplo, el grupo. */
+  label?: string;
+}) {
   const score = formatScore(match);
   const isBye = match.state === "bye";
   return (
     <li className="grid gap-1 rounded-xl border p-3 text-sm">
+      {label && <p className="text-xs text-muted-foreground">{label}</p>}
       <Side side={match.a} isWinner={!isBye && match.winnerId === match.a?.participantId} />
       {!isBye && (
         <Side

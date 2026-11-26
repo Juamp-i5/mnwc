@@ -223,6 +223,12 @@ export const startSchema = tournamentIdSchema.extend({
   mejor_de_final: bestOf.optional(),
 });
 
+export const closeStageSchema = z.object({
+  etapa_id: idSchema,
+  mejor_de: bestOf,
+  mejor_de_final: bestOf,
+});
+
 export const reportSchema = z.object({
   partido_id: idSchema,
   ganador_id: idSchema,

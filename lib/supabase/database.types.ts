@@ -609,6 +609,9 @@ isOneToOne: false
 "cancelar_torneo":
 { Args: { "p_motivo": string,"p_torneo_id": number }; Returns: undefined
                            },
+"cerrar_etapa":
+{ Args: { "p_datos": Json,"p_etapa_id": number }; Returns: undefined
+                           },
 "contacto_scrim":
 { Args: { "p_scrim_id": number }; Returns: {
               "discord_id": string,"discord_usuario": string,"nombre_usuario": string

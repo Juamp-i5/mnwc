@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   breakTie,
+  closeGroupStage,
   finishTournament,
   startTournament,
 } from "@/app/torneos/match-actions";
@@ -15,8 +16,10 @@ import {
   getBracket,
   getSeeding,
   getStandings,
+  getStages,
   getStandingsTable,
   type Match,
+  type Stage,
   type Standing,
 } from "@/lib/tournaments/match-queries";
 import { BEST_OF } from "@/lib/tournaments/options";
@@ -39,7 +42,9 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
         de inscripción.{" "}
         {tournament.format === "round_robin"
           ? "Todos juegan contra todos, una ronda tras otra."
-          : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
+          : tournament.format === "grupos"
+            ? `Se reparten en grupos de hasta ${tournament.groupSize} en serpiente por semilla; pasan ${tournament.groupQualifiers} por grupo.`
+            : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
       </p>
       <ol className="list-inside list-decimal rounded-xl border p-4 text-sm">
         {seeding.map(({ registrationId, team }) => (
@@ -55,7 +60,7 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
           options={BEST_OF_OPTIONS}
           defaultValue={3}
         />
-        {tournament.format !== "round_robin" && (
+        {tournament.format === "eliminacion_directa" && (
           <SelectField
             name="mejor_de_final"
             label="Final"
@@ -101,14 +106,49 @@ function TieForm({
   );
 }
 
+/** Pasan los primeros de cada grupo a una llave de eliminación directa. */
+function CloseGroupForm({ stage }: { stage: Stage }) {
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <h3 className="font-semibold">Cerrar la fase de grupos</h3>
+      <p className="text-sm text-muted-foreground">
+        Pasan {stage.qualifiers} por grupo a eliminación directa: todos los
+        primeros, después los segundos, así que el 1.º del A juega contra el
+        2.º del B.
+      </p>
+      <ActionForm action={closeGroupStage} submitLabel="Cerrar fase de grupos">
+        <input type="hidden" name="etapa_id" value={stage.id} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            name="mejor_de"
+            id="cerrar-mejor-de"
+            label="Partidos de la llave"
+            options={BEST_OF_OPTIONS}
+            defaultValue={3}
+          />
+          <SelectField
+            name="mejor_de_final"
+            id="cerrar-mejor-de-final"
+            label="Final"
+            options={BEST_OF_OPTIONS}
+            defaultValue={5}
+          />
+        </div>
+      </ActionForm>
+    </div>
+  );
+}
+
 function AdminMatches({
   tournament,
   matches,
   standings,
+  stages,
 }: {
   tournament: Tournament;
   matches: Match[];
   standings: Standing[];
+  stages: Stage[];
 }) {
   const names = new Map(
     matches
@@ -118,6 +158,10 @@ function AdminMatches({
   );
   const inReview = matches.filter(({ state }) => state === "en_revision");
   const isDone = matches.every(({ state }) => state === "confirmado" || state === "bye");
+  // Una fase de grupos abierta se cierra antes de finalizar.
+  const openGroups = stages.find(
+    ({ qualifiers, state }) => qualifiers !== null && state === "en_curso",
+  );
 
   return (
     <>
@@ -145,7 +189,9 @@ function AdminMatches({
         findTies(standings).map((tie) => (
           <TieForm key={`${tie.stageId}-${tie.group}-${tie.position}`} tie={tie} names={names} />
         ))}
-      {isDone ? (
+      {isDone && openGroups ? (
+        <CloseGroupForm stage={openGroups} />
+      ) : isDone ? (
         <div>
           <ConfirmDialog
             action={finishTournament}
@@ -201,7 +247,9 @@ export async function TournamentProgress({
 }) {
   const hasBracket =
     tournament.state === "en_curso" || tournament.state === "finalizado";
-  const matches = hasBracket ? await getBracket(tournament.id) : [];
+  const [matches, stageList] = hasBracket
+    ? await Promise.all([getBracket(tournament.id), getStages(tournament.id)])
+    : [[], []];
   const stages = Map.groupBy(matches, ({ stageId }) => stageId);
   const tableStageIds = [...stages]
     .filter(([, list]) => list[0].stageType === "round_robin")
@@ -238,6 +286,7 @@ export async function TournamentProgress({
                 tournament={tournament}
                 matches={matches}
                 standings={standings}
+                stages={stageList}
               />
             )}
           </section>

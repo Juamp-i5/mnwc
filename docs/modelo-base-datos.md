@@ -151,7 +151,7 @@ Los lugares finales sí se guardan en `inscripciones.lugar` al finalizar, porque
 | Grupos | Round robin por grupos y, después, eliminación directa con los primeros de cada grupo. El tamaño de grupo y cuántos pasan los fija el admin al crear el torneo; el cruce es 1.º A contra 2.º B [S38] |
 | Play-ins | Eliminación directa entre las semillas bajas y, después, la llave principal [S38] |
 
-Cerrar una etapa (`cerrar_etapa`, admin) exige todos sus partidos confirmados o `bye` y siembra la siguiente desde sus posiciones. `finalizar_torneo` (admin) cierra la última, guarda los lugares y pasa el torneo a `finalizado`. Desde ahí `tiene_inscripcion_activa` ya libera equipos y cuentas. El mejor de se fija por etapa, con uno propio para la final [S39]. No hay hora fija por partido: corre el plazo de D21 [S40].
+Cerrar una etapa (`cerrar_etapa`, admin) exige todos sus partidos confirmados o `bye` y ningún empate en el corte, y guarda la siguiente solo con los clasificados (`guardar_etapa` recibe qué inscripciones esperar). En grupos, el número de grupos sale de los inscritos y del tamaño (`ceil(n / tamaño)`), se reparten en serpiente por semilla y el playoff se siembra con todos los 1.º y luego los 2.º, así que el 1.º A juega contra el 2.º B. Los que no pasan quedan después de los de la llave; los p-ésimos de cada grupo comparten lugar. `finalizar_torneo` (admin) cierra la última, guarda los lugares y pasa el torneo a `finalizado`. Desde ahí `tiene_inscripcion_activa` ya libera equipos y cuentas. El mejor de se fija por etapa, con uno propio para la final [S39]. No hay hora fija por partido: corre el plazo de D21 [S40].
 
 ## 3. Modelo conceptual
 

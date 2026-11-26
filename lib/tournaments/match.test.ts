@@ -3,6 +3,7 @@ import {
   describeMatchState,
   findTies,
   formatScore,
+  groupName,
   roundName,
   scoreOptions,
   tieOrder,
@@ -110,5 +111,15 @@ describe("tieOrder", () => {
     [{ 10: 1 }],
   ])("rechaza %j", (places) => {
     expect(tieOrder(places)).toBeNull();
+  });
+});
+
+describe("groupName", () => {
+  it.each([
+    [1, "Grupo A"],
+    [2, "Grupo B"],
+    [8, "Grupo H"],
+  ])("%i es %s", (group, name) => {
+    expect(groupName(group)).toBe(name);
   });
 });
