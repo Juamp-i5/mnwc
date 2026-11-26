@@ -76,7 +76,7 @@ export async function getStages(tournamentId: number) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("etapas")
-    .select("id, numero, tipo, estado, grupos, clasifican")
+    .select("id, numero, tipo, estado, grupos, clasifican, rondas")
     .eq("torneo_id", tournamentId)
     .order("numero");
   if (error) fail(error);
@@ -87,6 +87,7 @@ export async function getStages(tournamentId: number) {
     state: row.estado,
     groups: row.grupos,
     qualifiers: row.clasifican,
+    rounds: row.rondas,
   }));
 }
 
@@ -98,7 +99,7 @@ export async function getStandingsTable(stageIds: number[]) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clasificaciones")
-    .select("etapa_id, participante_id, grupo, jugados, ganados, perdidos, juegos_favor, juegos_contra, posicion")
+    .select("etapa_id, participante_id, grupo, jugados, ganados, perdidos, juegos_favor, juegos_contra, posicion, buchholz")
     .in("etapa_id", stageIds)
     .order("grupo")
     .order("posicion")
@@ -115,6 +116,7 @@ export async function getStandingsTable(stageIds: number[]) {
     gamesFor: row.juegos_favor!,
     gamesAgainst: row.juegos_contra!,
     position: row.posicion!,
+    buchholz: row.buchholz!,
   }));
 }
 
@@ -214,6 +216,34 @@ export async function getStageQualifiers(stageId: number) {
       group: group ?? 1,
       position,
     }));
+}
+
+/** Lo que necesita swissPairing: tabla, cruces jugados y descansos, en semillas. */
+export async function getSwissState(stageId: number) {
+  const supabase = await createClient();
+  const [entrants, matches, standings] = await Promise.all([
+    supabase.from("participantes_etapa").select("id, semilla").eq("etapa_id", stageId),
+    supabase
+      .from("partidos")
+      .select("participante_a_id, participante_b_id, estado")
+      .eq("etapa_id", stageId),
+    getStandingsTable([stageId]),
+  ]);
+  if (entrants.error) fail(entrants.error);
+  if (matches.error) fail(matches.error);
+  const seed = new Map(entrants.data.map((row) => [row.id, row.semilla]));
+  const played: [number, number][] = [];
+  const byes: number[] = [];
+  for (const match of matches.data) {
+    const a = seed.get(match.participante_a_id!)!;
+    if (match.participante_b_id === null) byes.push(a);
+    else played.push([a, seed.get(match.participante_b_id)!]);
+  }
+  const ranking = standings
+    .map(({ participantId, position }) => ({ position, seed: seed.get(participantId)! }))
+    .sort((x, y) => x.position - y.position || x.seed - y.seed)
+    .map(({ seed: value }) => value);
+  return { ranking, played, byes };
 }
 
 /** Lugares finales, del campeón en adelante. */

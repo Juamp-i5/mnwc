@@ -71,7 +71,7 @@ describe("startBlocker", () => {
     [{ state: "borrador" as const }, "El torneo no está publicado."],
     [{ closesAt: "2026-12-10T12:00:01Z" }, "Las inscripciones siguen abiertas."],
     [{ registered: 3 }, "Faltan equipos: hay 3 de un mínimo de 4."],
-    [{ format: "suizo" as const }, "Este formato todavía no se puede iniciar."],
+    [{ format: "play_ins" as const }, "Este formato todavía no se puede iniciar."],
   ])("con %j no", (change, reason) => {
     expect(startBlocker({ ...ready, ...change }, now)).toBe(reason);
   });

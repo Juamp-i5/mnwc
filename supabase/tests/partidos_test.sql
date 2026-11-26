@@ -138,7 +138,7 @@ select pg_temp.abrir('copa');
 select pg_temp.abrir('abierto', jsonb_build_object(
   'inscripcion_cierra_en', now() + interval '1 hour', 'inicio_en', now() + interval '2 hours'));
 select pg_temp.abrir('corto');
-select pg_temp.abrir('suizo', '{"formato": "suizo"}');
+select pg_temp.abrir('suizo', '{"formato": "play_ins"}');
 
 insert into public.inscripciones (torneo_id, equipo_id, capitan_id)
 select pg_temp.torneo(t), pg_temp.equipo(l), pg_temp.u(i::int * 10 + 1)
@@ -220,7 +220,7 @@ select throws_ok($$select pg_temp.iniciar(pg_temp.llave(), 'abierto')$$, 'P0001'
 select throws_ok($$select pg_temp.iniciar(pg_temp.llave(), 'corto')$$, 'P0001',
   'No se alcanzó el mínimo de equipos', 'Sin el mínimo no se inicia');
 select throws_ok($$select pg_temp.iniciar(pg_temp.llave(), 'suizo')$$, 'P0001',
-  'Este formato todavía no se puede iniciar', 'Suizo, todavía no');
+  'Este formato todavía no se puede iniciar', 'Play-ins, todavía no');
 select throws_ok($$select pg_temp.iniciar(pg_temp.llave() || jsonb_build_object(
     'participantes', (pg_temp.llave() -> 'participantes') - 4))$$, 'P0001',
   'La siembra debe incluir a cada equipo inscrito una vez', 'Falta un equipo en la siembra');

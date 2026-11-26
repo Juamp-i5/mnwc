@@ -281,6 +281,68 @@ export function playoffSeeding(qualified: Qualified[]): number[] {
     .map(({ registrationId }) => registrationId);
 }
 
+type Pair = [number, number | null];
+
+/** Suizo, ronda 1: la mitad de arriba contra la de abajo; descansa la última. */
+export function swissFirstRound(teamCount: number): Pair[] {
+  const playing = teamCount - (teamCount % 2);
+  const half = playing / 2;
+  const pairs: Pair[] = Array.from({ length: half }, (_, i) => [i + 1, i + 1 + half]);
+  if (teamCount % 2 === 1) pairs.push([teamCount, null]);
+  return pairs;
+}
+
+/**
+ * Suizo, rondas siguientes: descansa el peor de la tabla que no haya
+ * descansado y los demás se emparejan de arriba abajo sin repetir cruces,
+ * bajando lo menos posible. Semillas en el orden de la tabla.
+ */
+export function swissPairing({
+  ranking,
+  played,
+  byes,
+}: {
+  ranking: number[];
+  played: [number, number][];
+  byes: number[];
+}): Pair[] {
+  const met = new Set(played.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
+  let rest = ranking;
+  let bye: number | null = null;
+  if (ranking.length % 2 === 1) {
+    bye = ranking.toReversed().find((seed) => !byes.includes(seed)) ?? null;
+    if (bye === null) throw new Error("Todos ya descansaron");
+    rest = ranking.filter((seed) => seed !== bye);
+  }
+
+  const pair = (left: number[]): [number, number][] | null => {
+    if (left.length === 0) return [];
+    const [first, ...others] = left;
+    for (const rival of others) {
+      if (met.has(`${first}-${rival}`)) continue;
+      const tail = pair(others.filter((seed) => seed !== rival));
+      if (tail) return [[first, rival], ...tail];
+    }
+    return null;
+  };
+  const pairs = pair(rest);
+  if (!pairs) throw new Error("No hay emparejamiento sin repetir cruces");
+  return bye === null ? pairs : [...pairs, [bye, null]];
+}
+
+/** Lo que recibe generar_ronda. */
+export function swissRoundPayload(pairs: Pair[]) {
+  return {
+    partidos: pairs.map(([a, b], index) => ({
+      clave: index + 1,
+      ronda: 1,
+      posicion: index + 1,
+      a,
+      b,
+    })),
+  };
+}
+
 /** Lo que recibe iniciar_torneo, a partir de la siembra. */
 export function startPayload(
   seededRegistrationIds: number[],
@@ -324,6 +386,17 @@ export function startPayload(
       gran_final_reinicio: true,
       participantes,
       partidos: doubleElimination(seededRegistrationIds.length),
+    };
+  }
+  if (format === "suizo") {
+    const teams = seededRegistrationIds.length;
+    return {
+      mejor_de: bestOf,
+      mejor_de_final: bestOf,
+      // Las que hacen falta para que solo uno pueda ganarlas todas.
+      rondas: Math.ceil(Math.log2(teams)),
+      participantes,
+      ...swissRoundPayload(swissFirstRound(teams)),
     };
   }
   if (format === "round_robin") {

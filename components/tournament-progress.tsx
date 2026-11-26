@@ -3,6 +3,7 @@ import {
   breakTie,
   closeGroupStage,
   finishTournament,
+  generateRound,
   startTournament,
 } from "@/app/torneos/match-actions";
 import { ActionForm } from "@/components/action-form";
@@ -28,6 +29,9 @@ import { startBlocker } from "@/lib/tournaments/status";
 
 const BEST_OF_OPTIONS = Object.entries(BEST_OF) as Option[];
 
+/** Las etapas que se juegan por tabla en vez de llave. */
+const hasTable = (type: string) => type === "round_robin" || type === "suizo";
+
 /** Siembra y mejor de; la base vuelve a comprobar todo al iniciar. */
 async function StartForm({ tournament }: { tournament: Tournament }) {
   const blocker = startBlocker(tournament, new Date());
@@ -44,7 +48,9 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
           ? "Todos juegan contra todos, una ronda tras otra."
           : tournament.format === "doble_eliminacion"
             ? "Quien pierde baja a la llave de perdedores; con dos derrotas queda fuera. Si en la gran final gana el que viene de perdedores, se juega otra."
-            : tournament.format === "grupos"
+            : tournament.format === "suizo"
+              ? "Se juegan una ronda tras otra, emparejados por la tabla y sin repetir cruces. Tú generas cada ronda cuando termina la anterior."
+              : tournament.format === "grupos"
             ? `Se reparten en grupos de hasta ${tournament.groupSize} en serpiente por semilla; pasan ${tournament.groupQualifiers} por grupo.`
             : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
       </p>
@@ -167,6 +173,13 @@ function AdminMatches({
   const openGroups = stages.find(
     ({ qualifiers, state }) => qualifiers !== null && state === "en_curso",
   );
+  // Un suizo con rondas por jugar genera la siguiente antes de finalizar.
+  const swiss = stages.find(({ type, state }) => type === "suizo" && state === "en_curso");
+  const playedRounds = Math.max(
+    0,
+    ...matches.filter(({ stageId }) => stageId === swiss?.id).map(({ round }) => round),
+  );
+  const nextRound = swiss && playedRounds < (swiss.rounds ?? 0) ? playedRounds + 1 : null;
 
   return (
     <>
@@ -196,6 +209,18 @@ function AdminMatches({
         ))}
       {isDone && openGroups ? (
         <CloseGroupForm stage={openGroups} />
+      ) : isDone && swiss && nextRound ? (
+        <div>
+          <ConfirmDialog
+            action={generateRound}
+            fields={{ etapa_id: swiss.id }}
+            label={`Generar ronda ${nextRound}`}
+            title={`¿Generar la ronda ${nextRound} de ${swiss.rounds}?`}
+            description="Se emparejan por la tabla sin repetir cruces; descansa el peor clasificado que no haya descansado. Se avisa a los capitanes."
+            confirmLabel="Generar ronda"
+            variant="default"
+          />
+        </div>
       ) : isDone ? (
         <div>
           <ConfirmDialog
@@ -257,7 +282,7 @@ export async function TournamentProgress({
     : [[], []];
   const stages = Map.groupBy(matches, ({ stageId }) => stageId);
   const tableStageIds = [...stages]
-    .filter(([, list]) => list[0].stageType === "round_robin")
+    .filter(([, list]) => hasTable(list[0].stageType))
     .map(([id]) => id);
   const standings = await getStandingsTable(tableStageIds);
 
@@ -267,7 +292,7 @@ export async function TournamentProgress({
         <Standings tournamentId={tournament.id} />
       )}
       {[...stages].map(([stageId, list]) =>
-        list[0].stageType === "round_robin" ? (
+        hasTable(list[0].stageType) ? (
           <GroupStage
             key={stageId}
             matches={list}

@@ -5,16 +5,23 @@ import { isAdmin, requireProfile } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
 import { createClient } from "@/lib/supabase/server";
-import { playoffSeeding, startPayload } from "@/lib/tournaments/bracket";
+import {
+  playoffSeeding,
+  startPayload,
+  swissPairing,
+  swissRoundPayload,
+} from "@/lib/tournaments/bracket";
 import { tieOrder, toGames } from "@/lib/tournaments/match";
 import {
   getMatch,
   getSeeding,
   getStageQualifiers,
+  getSwissState,
 } from "@/lib/tournaments/match-queries";
 import { isStartable, type Format } from "@/lib/tournaments/options";
 import {
   closeStageSchema,
+  stageIdSchema,
   reportSchema,
   resolveSchema,
   startSchema,
@@ -203,6 +210,32 @@ export async function closeGroupStage(
       finalBestOf: mejor_de_final,
       format: "eliminacion_directa",
     }),
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Empareja la siguiente ronda de un suizo con la tabla actual. */
+export async function generateRound(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = stageIdSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return INVALID;
+
+  let pairs;
+  try {
+    pairs = swissPairing(await getSwissState(parsed.data.etapa_id));
+  } catch {
+    return { error: "No hay forma de emparejar sin repetir un cruce." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("generar_ronda", {
+    p_etapa_id: parsed.data.etapa_id,
+    p_datos: swissRoundPayload(pairs),
   });
   if (error) return { error: databaseErrorMessage(error) };
 
