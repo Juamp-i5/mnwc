@@ -11,6 +11,9 @@ describe("isPublicPath", () => {
     "/equipos/los-lobos-2",
     "/torneos",
     "/torneos/copa-lan",
+    "/scrims",
+    "/scrims/1",
+    "/scrims/12345",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -32,6 +35,14 @@ describe("isPublicPath", () => {
     "/torneos/%63rear",
     "/torneos/copa-lan/editar",
     "/torneosx",
+    "/scrims/",
+    "/scrims/crear",
+    "/scrims/0",
+    "/scrims/01",
+    "/scrims/1e3",
+    "/scrims/abc",
+    "/scrims/1/editar",
+    "/scrimsx",
     "/authx",
     "/admin",
     "//",

@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { ScrimCard } from "@/components/scrim-card";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { getSession } from "@/lib/auth/session";
+import { getAvailableScrims, getTeamScrims } from "@/lib/scrims/queries";
+import { scrimView } from "@/lib/scrims/status";
+import { getMyTeams } from "@/lib/teams/queries";
+
+export const metadata: Metadata = {
+  title: "Scrims",
+  description:
+    "Scrims de League of Legends entre equipos en la región LAN: publica una o acepta la de otro equipo.",
+};
+
+async function getCaptainedIds() {
+  const session = await getSession();
+  if (!session?.profile) return null;
+  const teams = await getMyTeams(session.userId);
+  return teams.filter(({ isCaptain }) => isCaptain).map(({ team }) => team.id);
+}
+
+async function TeamScrims() {
+  const captained = await getCaptainedIds();
+  if (captained === null) {
+    return (
+      <p className="text-muted-foreground">
+        <Link href="/auth/login" className="underline underline-offset-4">
+          Entra
+        </Link>{" "}
+        para publicar una scrim o aceptar la de otro equipo.
+      </p>
+    );
+  }
+  if (captained.length === 0) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-muted-foreground">
+          Para publicar o aceptar scrims necesitas ser capitán de un equipo.
+        </p>
+        <Button asChild variant="outline">
+          <Link href="/equipos/crear">Crear equipo</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const scrims = await getTeamScrims(captained);
+  const now = new Date();
+  return (
+    <section aria-labelledby="tus-scrims" className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="tus-scrims" className="text-xl font-semibold">
+          Scrims de tus equipos
+        </h2>
+        <Button asChild>
+          <Link href="/scrims/crear">Publicar scrim</Link>
+        </Button>
+      </div>
+      {scrims.length === 0 && (
+        <p className="text-muted-foreground">
+          Tus equipos no tienen scrims pendientes.
+        </p>
+      )}
+      <ul className="grid gap-3">
+        {scrims.map((scrim) => (
+          <ScrimCard
+            key={scrim.id}
+            scrim={scrim}
+            label={scrimView(scrim, captained, now).label}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function AvailableScrims() {
+  const scrims = await getAvailableScrims();
+  return (
+    <section aria-labelledby="disponibles" className="grid gap-3">
+      <h2 id="disponibles" className="text-xl font-semibold">
+        Disponibles
+      </h2>
+      {scrims.length === 0 && (
+        <p className="text-muted-foreground">
+          No hay scrims disponibles por ahora.
+        </p>
+      )}
+      <ul className="grid gap-3">
+        {scrims.map((scrim) => (
+          <ScrimCard key={scrim.id} scrim={scrim} label="Disponible" />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function ScrimsPage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+        <div className="grid gap-2">
+          <h1 className="text-3xl font-bold">Scrims</h1>
+          <p className="text-muted-foreground">
+            Partidas de práctica entre equipos. Un capitán publica la fecha y
+            otro la acepta; cuando el anfitrión confirma, cada uno ve el
+            Discord del otro para organizarse.
+          </p>
+        </div>
+        <Suspense fallback={<p>Cargando…</p>}>
+          <TeamScrims />
+        </Suspense>
+        <Suspense fallback={<p>Cargando…</p>}>
+          <AvailableScrims />
+        </Suspense>
+      </main>
+    </>
+  );
+}

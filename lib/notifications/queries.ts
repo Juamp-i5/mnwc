@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import {
+  isScrimNotification,
   type InvitationStatus,
   type NotificationContent,
   type NotificationType,
@@ -39,11 +40,30 @@ type Row = {
       torneos: { nombre: string; slug: string };
     };
   } | null;
+  // Nulo también si la RLS ya no se la muestra.
+  scrims: {
+    id: number;
+    inicio_en: string;
+    anfitrion: { nombre: string };
+  } | null;
 };
 
 // Los CHECK de la base garantizan estos valores.
 function toContent(row: Row): NotificationContent {
   const type = row.tipo as NotificationType;
+  if (isScrimNotification(type)) {
+    const scrim = row.scrims && {
+      id: row.scrims.id,
+      host: row.scrims.anfitrion.nombre,
+      startsAt: row.scrims.inicio_en,
+    };
+    // Sin la scrim no hay slug: el aviso lleva a la lista.
+    return {
+      type,
+      scrim,
+      ...(scrim && { slug: String(scrim.id) }),
+    };
+  }
   if (type === "inscripcion_torneo") {
     const { retirado_en, inscripciones } = row.inscripciones_jugadores!;
     const status = inscripciones.estado as "confirmada" | "cancelada";
@@ -72,7 +92,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug)))",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre))",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })
