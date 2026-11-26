@@ -36,7 +36,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Hosting: Vercel (web) + Supabase (datos)
 - Bot de Discord (después): discord.js
 - Pagos: Stripe (decidido 26 nov 2026). Cobra en USD con tarjeta en todos los países de LAN; Mercado Pago cobra en la moneda de cada país y no cubre Centroamérica, y PayPal dio problemas al equipo. No se integra hasta resolver las preguntas 1 y 2.
-- Brackets: evaluar brackets-manager.js (eliminación directa, doble, round robin); suizo propio
+- Brackets: propios, sin brackets-manager.js (decidido 26 nov 2026). Ver "Brackets" abajo.
 
 ### Despliegue (decidido 24 nov 2026)
 
@@ -75,6 +75,16 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario.
 - Nadie la marca como jugada: pasa sola a jugada 3 horas después del inicio; hasta entonces se puede cancelar. Si nadie la confirmó antes de la hora, se cancela sola.
 - Se avisa al otro capitán cuando la aceptan, la confirman, la rechazan o la cancelan.
+
+## Brackets (decidido 26 nov 2026)
+
+Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.
+
+Por eso las llaves son propias, con un solo modelo para los seis formatos:
+
+- La llave o la ronda se genera con funciones puras de TypeScript, probadas, y la guarda una función de la base que valida su estructura.
+- Cada partido sabe a qué partido y lado pasan el ganador y el perdedor. Avanzar es un UPDATE en la misma transacción que confirma el resultado, con bloqueos, RLS y auditoría como el resto (D5, D10).
+- Suizo genera una ronda a la vez; play-ins son una etapa previa que siembra la siguiente.
 
 ## Reglas de Riot (revisadas 24 nov 2026)
 

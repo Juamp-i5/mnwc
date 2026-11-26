@@ -13,7 +13,6 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 9 | ¿Una inscripción cancelada o expirada libera a sus jugadores? | Sí |
 | 10 | ¿Se puede cambiar el roster después de pagar? | No, salvo un admin |
 | 11 | ¿Qué pasa al eliminar una cuenta con historial? | Se anonimiza el perfil; el historial se conserva |
-| 12 | ¿Se usa brackets-manager.js? Trae su propio modelo de datos | No diseñar brackets hasta evaluarlo |
 | 13 | ¿La v1 es solo de League of Legends? | Sí |
 | 14 | ¿Qué cola define el rango? | SoloQ |
 | 15 | ¿Cuántas cuentas de Riot por perfil? | Una vinculada a la vez |

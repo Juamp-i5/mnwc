@@ -10,7 +10,7 @@
 | 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
 | 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos e inscripciones gratis, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
 | 3 | Scrims | Hecho; pendiente de aprobar (D18) |
-| 4 | Partidos, reportes y disputas | **Aplazada** hasta evaluar brackets-manager.js [S12] |
+| 4 | Partidos, reportes y disputas | Por diseñar: llaves propias (ver "Brackets" en `decisiones-tecnicas.md`) |
 
 Sin tabla en la v1: fichajes, inhouse, ladder, buscar dúo y mensajes (fuera de alcance); sanciones y ranking (sin requisito escrito).
 
@@ -356,7 +356,7 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 
 ### Fase 4 (conceptual)
 
-Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez; si coinciden, se confirma y, si no, se abre una disputa con captura que resuelve un admin. Rondas, llaves y avance dependen de brackets-manager.js, así que no se definen columnas.
+Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez; si coinciden, se confirma y, si no, se abre una disputa con captura que resuelve un admin. Las llaves son propias: cada partido apunta al partido y lado donde pasan el ganador y el perdedor, y avanzar ocurre en la misma transacción que confirma el resultado. Las columnas se definen al diseñar la fase.
 
 ## 5. Estados
 
