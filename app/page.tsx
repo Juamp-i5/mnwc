@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteImage } from "@/components/site-image";
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,6 @@ export default function HomePage() {
           ))}
         </section>
       </main>
-      <SiteFooter />
     </>
   );
 }
