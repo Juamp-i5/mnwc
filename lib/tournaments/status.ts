@@ -1,4 +1,4 @@
-import { type Format } from "@/lib/tournaments/options";
+import { isStartable, type Format } from "@/lib/tournaments/options";
 
 const FIXED_STATUS = {
   borrador: "Borrador",
@@ -66,7 +66,7 @@ export function startBlocker(
     return `Faltan equipos: hay ${registered} de un mínimo de ${minimum}.`;
   }
   // Los demás formatos llegan con sus generadores.
-  if (format !== "eliminacion_directa") {
+  if (!isStartable(format)) {
     return "Este formato todavía no se puede iniciar.";
   }
   return null;

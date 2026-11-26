@@ -1,5 +1,7 @@
 // Llaves propias (D19): funciones puras. La base valida la forma al guardar.
 
+import { type StartableFormat } from "@/lib/tournaments/options";
+
 type SeedInput = {
   registrationId: number;
   /** Rango de cada titular inscrito; null si no está clasificado. */
@@ -80,18 +82,76 @@ export function singleElimination(teamCount: number): BracketMatch[] {
   return matches;
 }
 
+export type RoundRobinMatch = {
+  clave: number;
+  grupo: number;
+  ronda: number;
+  posicion: number;
+  a: number;
+  b: number;
+  ganador: null;
+};
+
+/**
+ * Todos contra todos en un grupo, por el método del círculo: la semilla 1
+ * queda fija y las demás giran. Con un número impar, cada ronda descansa uno.
+ */
+export function roundRobin(teamCount: number, group = 1): RoundRobinMatch[] {
+  if (!Number.isInteger(teamCount) || teamCount < 2) {
+    throw new Error("Un round robin necesita al menos 2 equipos");
+  }
+  let seats: (number | null)[] = Array.from({ length: teamCount }, (_, i) => i + 1);
+  if (teamCount % 2 === 1) seats.push(null);
+
+  const matches: RoundRobinMatch[] = [];
+  for (let round = 1; round < seats.length; round++) {
+    let position = 0;
+    for (let i = 0; i < seats.length / 2; i++) {
+      const [a, b] = [seats[i], seats[seats.length - 1 - i]];
+      if (a === null || b === null) continue;
+      position++;
+      matches.push({
+        clave: matches.length + 1,
+        grupo: group,
+        ronda: round,
+        posicion: position,
+        a,
+        b,
+        ganador: null,
+      });
+    }
+    seats = [seats[0], seats[seats.length - 1], ...seats.slice(1, -1)];
+  }
+  return matches;
+}
+
+
 /** Lo que recibe iniciar_torneo, a partir de la siembra. */
 export function startPayload(
   seededRegistrationIds: number[],
-  { bestOf, finalBestOf }: { bestOf: number; finalBestOf: number },
+  {
+    bestOf,
+    finalBestOf,
+    format,
+  }: { bestOf: number; finalBestOf: number; format: StartableFormat },
 ) {
+  const participantes = seededRegistrationIds.map((id, index) => ({
+    inscripcion_id: id,
+    semilla: index + 1,
+  }));
+  if (format === "round_robin") {
+    return {
+      mejor_de: bestOf,
+      mejor_de_final: bestOf,
+      grupos: 1,
+      participantes: participantes.map((p) => ({ ...p, grupo: 1 })),
+      partidos: roundRobin(seededRegistrationIds.length),
+    };
+  }
   return {
     mejor_de: bestOf,
     mejor_de_final: finalBestOf,
-    participantes: seededRegistrationIds.map((id, index) => ({
-      inscripcion_id: id,
-      semilla: index + 1,
-    })),
+    participantes,
     partidos: singleElimination(seededRegistrationIds.length),
   };
 }

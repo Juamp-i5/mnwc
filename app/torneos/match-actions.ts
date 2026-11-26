@@ -6,12 +6,14 @@ import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
 import { createClient } from "@/lib/supabase/server";
 import { startPayload } from "@/lib/tournaments/bracket";
-import { toGames } from "@/lib/tournaments/match";
+import { tieOrder, toGames } from "@/lib/tournaments/match";
 import { getMatch, getSeeding } from "@/lib/tournaments/match-queries";
+import { isStartable, type Format } from "@/lib/tournaments/options";
 import {
   reportSchema,
   resolveSchema,
   startSchema,
+  tieSchema,
   tournamentIdSchema,
 } from "@/lib/tournaments/schemas";
 
@@ -35,15 +37,22 @@ export async function startTournament(
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const { torneo_id, mejor_de, mejor_de_final } = parsed.data;
-  const seeding = await getSeeding(torneo_id);
+  const supabase = await createClient();
+  const [seeding, { data: tournament }] = await Promise.all([
+    getSeeding(torneo_id),
+    supabase.from("torneos").select("formato").eq("id", torneo_id).maybeSingle(),
+  ]);
+  const format = tournament?.formato as Format | undefined;
+  if (!format || !isStartable(format)) {
+    return { error: "Este formato todavía no se puede iniciar." };
+  }
   if (seeding.length < 2) return { error: "Hacen falta al menos 2 equipos." };
 
-  const supabase = await createClient();
   const { error } = await supabase.rpc("iniciar_torneo", {
     p_torneo_id: torneo_id,
     p_datos: startPayload(
       seeding.map(({ registrationId }) => registrationId),
-      { bestOf: mejor_de, finalBestOf: mejor_de_final },
+      { bestOf: mejor_de, finalBestOf: mejor_de_final ?? mejor_de, format },
     ),
   });
   if (error) return { error: databaseErrorMessage(error) };
@@ -135,4 +144,26 @@ export async function resolveMatch(
 
   revalidatePath("/", "layout");
   return { success: "Partido resuelto." };
+}
+
+export async function breakTie(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = tieSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const order = tieOrder(parsed.data.places);
+  if (!order) return { error: "Da a cada equipo un puesto distinto, empezando en 1." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("desempatar_etapa", {
+    p_etapa_id: parsed.data.etapa_id,
+    p_participantes: order,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
 }

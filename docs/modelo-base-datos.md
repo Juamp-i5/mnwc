@@ -134,11 +134,13 @@ Un admin puede corregir un partido confirmado, con motivo, solo si ninguno de lo
 Avisos nuevos: `partido_listo` (a los dos capitanes, con el límite), `resultado_reportado` (al otro capitán, para que reporte), `partido_en_revision` (a los admins) y `partido_resuelto` (a los dos capitanes, cuando decide un admin).
 
 ### D22. Posiciones calculadas, lugares finales guardados
-Las posiciones de round robin y suizo las calcula `clasificacion_etapa`, una función SQL, porque cambian con cada resultado. Cada victoria vale 1 punto. Desempates [S36]:
+Las posiciones de round robin y suizo las calcula la vista `clasificaciones` (`security_invoker`), porque cambian con cada resultado. Es vista y no función porque son públicas y anónimo no ejecuta funciones; la misma vista la usan la página y `finalizar_torneo`. Cada victoria vale 1 punto. Desempates [S36]:
 - Suizo: Buchholz (suma de puntos de los rivales), diferencia de juegos y enfrentamiento directo.
 - Round robin: enfrentamiento directo y diferencia de juegos.
 
-Los lugares finales sí se guardan en `inscripciones.lugar` al finalizar, porque son historial y la base del premio. Un empate que decide un lugar premiado o un pase a la siguiente etapa lo rompe un admin con motivo auditado [S37]; nunca el azar (pregunta 23 y reglas de Riot).
+En una etapa sin enlaces (round robin, suizo) las rondas se juegan una tras otra: al generar solo la ronda 1 queda lista, y confirmar el último partido de una ronda abre la siguiente.
+
+Los lugares finales sí se guardan en `inscripciones.lugar` al finalizar, porque son historial y la base del premio. Un empate que decide un lugar premiado o un pase a la siguiente etapa lo rompe un admin con motivo auditado (`desempatar_etapa`, que llena `participantes_etapa.desempate`) [S37]; nunca el azar (pregunta 23 y reglas de Riot).
 
 ### D23. Un torneo avanza por etapas que abre y cierra un admin
 `iniciar_torneo` exige el torneo `publicado`, la inscripción cerrada y el mínimo de equipos; lo pasa a `en_curso` y genera la primera etapa. Sin el mínimo no inicia, y cancelarlo sigue siendo decisión de un admin [S26].
@@ -435,6 +437,7 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 | inscripcion_id | bigint | FK compuesta `(inscripcion_id, torneo_id)` a `inscripciones`; única por etapa |
 | semilla | smallint | ≥ 1; única por etapa [S34] |
 | grupo | smallint? | Solo round robin por grupos |
+| desempate | smallint? | ≥ 1. Orden que fija un admin entre empatados (D22) |
 
 **partidos**
 

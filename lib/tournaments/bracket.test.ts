@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  roundRobin,
   seedTeams,
   singleElimination,
   startPayload,
@@ -84,7 +85,11 @@ describe("singleElimination", () => {
 
 describe("startPayload", () => {
   it("arma lo que recibe iniciar_torneo", () => {
-    expect(startPayload([30, 10], { bestOf: 3, finalBestOf: 5 })).toEqual({
+    expect(startPayload([30, 10], {
+        bestOf: 3,
+        finalBestOf: 5,
+        format: "eliminacion_directa",
+      })).toEqual({
       mejor_de: 3,
       mejor_de_final: 5,
       participantes: [
@@ -93,6 +98,56 @@ describe("startPayload", () => {
       ],
       partidos: [
         { clave: 1, ronda: 1, posicion: 1, a: 1, b: 2, ganador: null, lado_ganador: null },
+      ],
+    });
+  });
+});
+
+describe("roundRobin", () => {
+  it("con 4 equipos juega 3 rondas, como el calendario de la base", () => {
+    expect(roundRobin(4).map(({ ronda, posicion, a, b }) => [ronda, posicion, a, b])).toEqual([
+      [1, 1, 1, 4],
+      [1, 2, 2, 3],
+      [2, 1, 1, 3],
+      [2, 2, 4, 2],
+      [3, 1, 1, 2],
+      [3, 2, 3, 4],
+    ]);
+  });
+
+  it.each([2, 3, 5, 6, 9, 10])(
+    "con %i equipos cada par juega una vez y nadie juega dos veces por ronda",
+    (teams) => {
+      const matches = roundRobin(teams);
+      const pairs = matches.map(({ a, b }) => `${Math.min(a, b)}-${Math.max(a, b)}`);
+      expect(new Set(pairs).size).toBe(pairs.length);
+      expect(pairs).toHaveLength((teams * (teams - 1)) / 2);
+
+      const rounds = Map.groupBy(matches, ({ ronda }) => ronda);
+      expect(rounds.size).toBe(teams % 2 === 0 ? teams - 1 : teams);
+      for (const list of rounds.values()) {
+        const seen = list.flatMap(({ a, b }) => [a, b]);
+        expect(new Set(seen).size).toBe(seen.length);
+      }
+      expect(matches.every(({ grupo, ganador }) => grupo === 1 && ganador === null)).toBe(
+        true,
+      );
+    },
+  );
+});
+
+describe("startPayload de round robin", () => {
+  it("un solo grupo, sin final propia", () => {
+    expect(
+      startPayload([30, 10, 20], { bestOf: 1, finalBestOf: 5, format: "round_robin" }),
+    ).toMatchObject({
+      mejor_de: 1,
+      mejor_de_final: 1,
+      grupos: 1,
+      participantes: [
+        { inscripcion_id: 30, semilla: 1, grupo: 1 },
+        { inscripcion_id: 10, semilla: 2, grupo: 1 },
+        { inscripcion_id: 20, semilla: 3, grupo: 1 },
       ],
     });
   });

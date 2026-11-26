@@ -1,41 +1,15 @@
-import { type Page } from "@playwright/test";
 import { checkAccessibility } from "./accessibility";
-import { runInDatabase } from "./database";
+import {
+  closeRegistration,
+  expectMatchState,
+  openMatch,
+  report,
+  type Team,
+} from "./matches";
 import { expectUnread, notification, openNotifications } from "./notifications";
 import { createFullTeam, registerDirectly } from "./registrations";
 import { type Player } from "./teams";
 import { createDraft, expect, expectStatus, publish, test } from "./tournaments";
-
-type Team = { name: string; path: string };
-
-async function closeRegistration({ path }: { path: string }) {
-  const slug = path.split("/").pop()!;
-  expect(slug).toMatch(/^[a-z0-9-]+$/);
-  await runInDatabase(
-    `update public.torneos set inscripcion_cierra_en = now() - interval '1 minute'
-     where slug = '${slug}'`,
-  );
-}
-
-/** Abre el partido de esos dos equipos desde la llave. */
-async function openMatch(page: Page, tournamentPath: string, a: Team, b: Team) {
-  await page.goto(tournamentPath);
-  await page.getByRole("link", { name: `Ver partido: ${a.name} contra ${b.name}` }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: `${a.name} contra ${b.name}` }),
-  ).toBeVisible();
-}
-
-async function report(page: Page, winner: Team, score: string) {
-  const form = page.getByRole("region", { name: "Reportar resultado" });
-  await form.getByLabel("Ganador", { exact: true }).selectOption({ label: winner.name });
-  await form.getByLabel("Marcador del ganador").selectOption(score);
-  await form.getByRole("button", { name: "Enviar resultado" }).click();
-}
-
-function expectMatchState(page: Page, state: string) {
-  return expect(page.getByRole("main").getByText(state, { exact: true })).toBeVisible();
-}
 
 test("un torneo de eliminación directa se juega de principio a fin", async ({
   newAdmin,

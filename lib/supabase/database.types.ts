@@ -287,14 +287,14 @@ isOneToOne: false
                   ]
                 },"participantes_etapa": {
                   Row: {
-                    "creado_en": string,"etapa_id": number,"grupo": number | null,"id": number,"inscripcion_id": number,"semilla": number,"torneo_id": number
+                    "creado_en": string,"desempate": number | null,"etapa_id": number,"grupo": number | null,"id": number,"inscripcion_id": number,"semilla": number,"torneo_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"etapa_id": number,"grupo"?: number | null,"id"?: never,"inscripcion_id": number,"semilla": number,"torneo_id": number
+                    "creado_en"?: string,"desempate"?: number | null,"etapa_id": number,"grupo"?: number | null,"id"?: never,"inscripcion_id": number,"semilla": number,"torneo_id": number
                   }
                   Update: {
-                    "creado_en"?: string,"etapa_id"?: number,"grupo"?: number | null,"id"?: never,"inscripcion_id"?: number,"semilla"?: number,"torneo_id"?: number
+                    "creado_en"?: string,"desempate"?: number | null,"etapa_id"?: number,"grupo"?: number | null,"id"?: never,"inscripcion_id"?: number,"semilla"?: number,"torneo_id"?: number
                   }
                   Relationships: [
                     {
@@ -339,14 +339,32 @@ isOneToOne: false
       foreignKeyName: "partidos_ganador_fk"
       columns: ["ganador_id","etapa_id"]
 isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id","etapa_id"]
+    },{
+      foreignKeyName: "partidos_ganador_fk"
+      columns: ["ganador_id","etapa_id"]
+isOneToOne: false
       referencedRelation: "participantes_etapa"
       referencedColumns: ["id","etapa_id"]
     },{
       foreignKeyName: "partidos_participante_a_fk"
       columns: ["participante_a_id","etapa_id"]
 isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id","etapa_id"]
+    },{
+      foreignKeyName: "partidos_participante_a_fk"
+      columns: ["participante_a_id","etapa_id"]
+isOneToOne: false
       referencedRelation: "participantes_etapa"
       referencedColumns: ["id","etapa_id"]
+    },{
+      foreignKeyName: "partidos_participante_b_fk"
+      columns: ["participante_b_id","etapa_id"]
+isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id","etapa_id"]
     },{
       foreignKeyName: "partidos_participante_b_fk"
       columns: ["participante_b_id","etapa_id"]
@@ -437,8 +455,20 @@ isOneToOne: false
       foreignKeyName: "reportes_partido_ganador_id_fkey"
       columns: ["ganador_id"]
 isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id"]
+    },{
+      foreignKeyName: "reportes_partido_ganador_id_fkey"
+      columns: ["ganador_id"]
+isOneToOne: false
       referencedRelation: "participantes_etapa"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reportes_partido_participante_id_fkey"
+      columns: ["participante_id"]
+isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id"]
     },{
       foreignKeyName: "reportes_partido_participante_id_fkey"
       columns: ["participante_id"]
@@ -544,7 +574,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "clasificaciones": {
+                  Row: {
+                    "etapa_id": number,"ganados": number | null,"grupo": number | null,"juegos_contra": number | null,"juegos_favor": number | null,"jugados": number | null,"participante_id": number,"perdidos": number | null,"posicion": number | null,"puntos": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "aceptar_scrim":
@@ -581,6 +619,9 @@ isOneToOne: false
                            },
 "crear_torneo":
 { Args: { "p_datos": Json,"p_slug": string }; Returns: number
+                           },
+"desempatar_etapa":
+{ Args: { "p_etapa_id": number,"p_motivo": string,"p_participantes": (number)[] }; Returns: undefined
                            },
 "desvincular_cuenta_riot":
 { Args: Record<PropertyKey, never>; Returns: undefined

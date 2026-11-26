@@ -123,7 +123,9 @@ async function MatchContent({ params }: { params: Params }) {
   );
   const mySide = [match.a, match.b].find((side) => side && captained.has(side.team.id));
   const isOpen = match.state === "listo" || match.state === "en_revision";
-  const totalRounds = Math.max(...bracket.map(({ round }) => round));
+  const totalRounds = Math.max(
+    ...bracket.filter(({ stageId }) => stageId === match.stageId).map(({ round }) => round),
+  );
   const showReports = (mySide !== undefined || canManage) && match.state !== "bye";
   const reports = showReports ? await getMatchReports(match.id) : [];
   const hasReported = reports.some(
@@ -152,7 +154,11 @@ async function MatchContent({ params }: { params: Params }) {
           Detalles
         </h2>
         <dl className="divide-y rounded-xl border">
-          <Detail label="Ronda">{roundName(match.round, totalRounds)}</Detail>
+          <Detail label="Ronda">
+            {match.stageType === "round_robin"
+              ? `Ronda ${match.round}`
+              : roundName(match.round, totalRounds)}
+          </Detail>
           <Detail label="Formato">{BEST_OF(match.bestOf)}</Detail>
           {score && <Detail label="Marcador">{score}</Detail>}
           {match.winnerId && (

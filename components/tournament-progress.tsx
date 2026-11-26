@@ -1,15 +1,23 @@
 import Link from "next/link";
-import { finishTournament, startTournament } from "@/app/torneos/match-actions";
+import {
+  breakTie,
+  finishTournament,
+  startTournament,
+} from "@/app/torneos/match-actions";
 import { ActionForm } from "@/components/action-form";
 import { Bracket } from "@/components/bracket";
+import { GroupStage } from "@/components/group-stage";
+import { ReasonField } from "@/components/reason-field";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
-import { describeMatchState } from "@/lib/tournaments/match";
+import { describeMatchState, findTies } from "@/lib/tournaments/match";
 import {
   getBracket,
   getSeeding,
   getStandings,
+  getStandingsTable,
   type Match,
+  type Standing,
 } from "@/lib/tournaments/match-queries";
 import { BEST_OF } from "@/lib/tournaments/options";
 import { type Tournament } from "@/lib/tournaments/queries";
@@ -28,8 +36,10 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
       <input type="hidden" name="torneo_id" value={tournament.id} />
       <p className="text-sm text-muted-foreground">
         Se siembra por el rango promedio de los titulares; en empate, por orden
-        de inscripción. Las mejores semillas pasan sin jugar si faltan equipos
-        para completar la llave.
+        de inscripción.{" "}
+        {tournament.format === "round_robin"
+          ? "Todos juegan contra todos, una ronda tras otra."
+          : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
       </p>
       <ol className="list-inside list-decimal rounded-xl border p-4 text-sm">
         {seeding.map(({ registrationId, team }) => (
@@ -45,24 +55,67 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
           options={BEST_OF_OPTIONS}
           defaultValue={3}
         />
-        <SelectField
-          name="mejor_de_final"
-          label="Final"
-          options={BEST_OF_OPTIONS}
-          defaultValue={5}
-        />
+        {tournament.format !== "round_robin" && (
+          <SelectField
+            name="mejor_de_final"
+            label="Final"
+            options={BEST_OF_OPTIONS}
+            defaultValue={5}
+          />
+        )}
       </div>
     </ActionForm>
+  );
+}
+
+/** Un admin rompe un empate que sigue en la tabla [S37]. */
+function TieForm({
+  tie,
+  names,
+}: {
+  tie: ReturnType<typeof findTies>[number];
+  names: Map<number, string>;
+}) {
+  const places: Option[] = tie.participantIds.map((_, index): Option => [
+    index + 1,
+    `${tie.position + index}.º`,
+  ]);
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <h3 className="font-semibold">Empate en el {tie.position}.º lugar</h3>
+      <ActionForm action={breakTie} submitLabel="Guardar desempate">
+        <input type="hidden" name="etapa_id" value={tie.stageId} />
+        {tie.participantIds.map((id, index) => (
+          <SelectField
+            key={id}
+            name={`puesto_${id}`}
+            id={`puesto-${tie.stageId}-${id}`}
+            label={names.get(id) ?? "Equipo"}
+            options={places}
+            defaultValue={index + 1}
+          />
+        ))}
+        <ReasonField id={`motivo-empate-${tie.stageId}-${tie.position}`} />
+      </ActionForm>
+    </div>
   );
 }
 
 function AdminMatches({
   tournament,
   matches,
+  standings,
 }: {
   tournament: Tournament;
   matches: Match[];
+  standings: Standing[];
 }) {
+  const names = new Map(
+    matches
+      .flatMap(({ a, b }) => [a, b])
+      .filter((side) => side !== null)
+      .map((side) => [side.participantId, side.team.nombre]),
+  );
   const inReview = matches.filter(({ state }) => state === "en_revision");
   const isDone = matches.every(({ state }) => state === "confirmado" || state === "bye");
 
@@ -88,6 +141,10 @@ function AdminMatches({
           </ul>
         </div>
       )}
+      {isDone &&
+        findTies(standings).map((tie) => (
+          <TieForm key={`${tie.stageId}-${tie.group}-${tie.position}`} tie={tie} names={names} />
+        ))}
       {isDone ? (
         <div>
           <ConfirmDialog
@@ -145,13 +202,29 @@ export async function TournamentProgress({
   const hasBracket =
     tournament.state === "en_curso" || tournament.state === "finalizado";
   const matches = hasBracket ? await getBracket(tournament.id) : [];
+  const stages = Map.groupBy(matches, ({ stageId }) => stageId);
+  const tableStageIds = [...stages]
+    .filter(([, list]) => list[0].stageType === "round_robin")
+    .map(([id]) => id);
+  const standings = await getStandingsTable(tableStageIds);
 
   return (
     <>
       {tournament.state === "finalizado" && (
         <Standings tournamentId={tournament.id} />
       )}
-      {matches.length > 0 && <Bracket matches={matches} slug={tournament.slug} />}
+      {[...stages].map(([stageId, list]) =>
+        list[0].stageType === "round_robin" ? (
+          <GroupStage
+            key={stageId}
+            matches={list}
+            standings={standings.filter((row) => row.stageId === stageId)}
+            slug={tournament.slug}
+          />
+        ) : (
+          <Bracket key={stageId} matches={list} slug={tournament.slug} />
+        ),
+      )}
       {canManage &&
         (tournament.state === "publicado" || tournament.state === "en_curso") && (
           <section aria-labelledby="partidos-admin" className="grid gap-3">
@@ -161,7 +234,11 @@ export async function TournamentProgress({
             {tournament.state === "publicado" ? (
               <StartForm tournament={tournament} />
             ) : (
-              <AdminMatches tournament={tournament} matches={matches} />
+              <AdminMatches
+                tournament={tournament}
+                matches={matches}
+                standings={standings}
+              />
             )}
           </section>
         )}

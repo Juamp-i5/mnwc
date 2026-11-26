@@ -73,3 +73,33 @@ export function formatScore({
   if (por_ausencia) return "W.O.";
   return juegos_a === null || juegos_b === null ? null : `${juegos_a}-${juegos_b}`;
 }
+
+type Ranked = { stageId: number; group: number | null; position: number; participantId: number };
+
+/** Empates que siguen en la tabla: los que comparten posición en su grupo. */
+export function findTies(standings: Ranked[]) {
+  const buckets = Map.groupBy(
+    standings,
+    ({ stageId, group, position }) => `${stageId}:${group}:${position}`,
+  );
+  return [...buckets.values()]
+    .filter((rows) => rows.length > 1)
+    .map((rows) => ({
+      stageId: rows[0].stageId,
+      group: rows[0].group,
+      position: rows[0].position,
+      participantIds: rows.map(({ participantId }) => participantId),
+    }));
+}
+
+/**
+ * Del puesto que el admin eligió para cada empatado al orden que guarda la
+ * base. null si los puestos no son 1, 2, … sin repetir.
+ */
+export function tieOrder(places: Record<number, number>): number[] | null {
+  const entries = Object.entries(places).map(([id, place]) => [Number(id), place]);
+  if (entries.length < 2) return null;
+  const sorted = entries.toSorted((x, y) => x[1] - y[1]);
+  if (!sorted.every(([, place], index) => place === index + 1)) return null;
+  return sorted.map(([id]) => id);
+}

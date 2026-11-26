@@ -9,7 +9,7 @@ function fail(error: unknown): never {
 }
 
 const SIDE = "id, inscripciones(equipos(id, nombre, slug))";
-const COLUMNS = `id, torneo_id, ronda, posicion, mejor_de, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
+const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), ronda, posicion, mejor_de, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
 
 type Side = {
   id: number;
@@ -19,6 +19,9 @@ type Side = {
 type Row = {
   id: number;
   torneo_id: number;
+  etapa_id: number;
+  grupo: number | null;
+  etapas: { tipo: string };
   ronda: number;
   posicion: number;
   mejor_de: number;
@@ -41,6 +44,9 @@ function toMatch(row: Row) {
   return {
     id: row.id,
     tournamentId: row.torneo_id,
+    stageId: row.etapa_id,
+    stageType: row.etapas.tipo as StageType,
+    group: row.grupo,
     round: row.ronda,
     position: row.posicion,
     bestOf: row.mejor_de,
@@ -56,6 +62,36 @@ function toMatch(row: Row) {
 }
 
 export type Match = ReturnType<typeof toMatch>;
+
+export type StageType = "eliminacion_directa" | "doble_eliminacion" | "round_robin" | "suizo";
+
+/** Posiciones de etapas con tabla (D22), por grupo y posición. */
+export async function getStandingsTable(stageIds: number[]) {
+  if (stageIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clasificaciones")
+    .select("etapa_id, participante_id, grupo, jugados, ganados, perdidos, juegos_favor, juegos_contra, posicion")
+    .in("etapa_id", stageIds)
+    .order("grupo")
+    .order("posicion")
+    .order("participante_id");
+  if (error) fail(error);
+  // Las columnas de una vista llegan como opcionales; la vista siempre las llena.
+  return data.map((row) => ({
+    stageId: row.etapa_id!,
+    participantId: row.participante_id!,
+    group: row.grupo,
+    played: row.jugados!,
+    won: row.ganados!,
+    lost: row.perdidos!,
+    gamesFor: row.juegos_favor!,
+    gamesAgainst: row.juegos_contra!,
+    position: row.posicion!,
+  }));
+}
+
+export type Standing = Awaited<ReturnType<typeof getStandingsTable>>[number];
 
 /** La llave de eliminación directa, por ronda y posición. */
 export async function getBracket(tournamentId: number) {

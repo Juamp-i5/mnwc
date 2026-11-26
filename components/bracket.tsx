@@ -27,7 +27,7 @@ function Side({
   );
 }
 
-function MatchItem({ match, slug }: { match: Match; slug: string }) {
+export function MatchItem({ match, slug }: { match: Match; slug: string }) {
   const score = formatScore(match);
   const isBye = match.state === "bye";
   return (

@@ -3,6 +3,7 @@ import {
   cancelSchema,
   registrationSchema,
   releaseSchema,
+  tieSchema,
   tournamentSchema,
 } from "@/lib/tournaments/schemas";
 
@@ -209,4 +210,19 @@ describe("releaseSchema", () => {
       );
     },
   );
+});
+
+describe("tieSchema", () => {
+  it("lee los puestos de cada participante e ignora lo demás", () => {
+    expect(
+      tieSchema.parse({
+        etapa_id: "4",
+        motivo: " Partido extra ",
+        puesto_10: "2",
+        puesto_20: "1",
+        puesto_0: "3",
+        otro: "x",
+      }),
+    ).toEqual({ etapa_id: 4, motivo: "Partido extra", places: { 10: 2, 20: 1 } });
+  });
 });

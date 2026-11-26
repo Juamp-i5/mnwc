@@ -219,7 +219,8 @@ const bestOf = z.coerce
 
 export const startSchema = tournamentIdSchema.extend({
   mejor_de: bestOf,
-  mejor_de_final: bestOf,
+  // Solo con llave de eliminación; sin ella, la final no existe.
+  mejor_de_final: bestOf.optional(),
 });
 
 export const reportSchema = z.object({
@@ -229,6 +230,20 @@ export const reportSchema = z.object({
 });
 
 export const resolveSchema = reportSchema.extend(reason);
+
+/** Los puestos llegan como puesto_<participante>; el orden lo arma tieOrder. */
+export const tieSchema = z
+  .object({ etapa_id: idSchema, ...reason })
+  .catchall(z.unknown())
+  .transform(({ etapa_id, motivo, ...fields }) => ({
+    etapa_id,
+    motivo,
+    places: Object.fromEntries(
+      Object.entries(fields)
+        .filter(([key]) => /^puesto_[1-9]\d*$/.test(key))
+        .map(([key, value]) => [Number(key.slice(7)), Number(value)]),
+    ),
+  }));
 
 export const releaseSchema = cancelRegistrationSchema.extend({
   jugador_id: z.uuid(),
