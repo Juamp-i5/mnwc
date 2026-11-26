@@ -45,5 +45,10 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 - Valida los datos al entrar; la lógica de negocio va en funciones puras.
 - Simplifica antes de agregar; una decisión vive en un solo lugar.
 - Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación. El merge a `main` cuenta como confirmación: el CI aplica las migraciones (trabajo `migraciones`), así que no deben romper el código ya publicado.
-- Usa el agente `verificador` para correr pruebas, build y CI, y `explorador` para buscar o leer mucho. Base de datos, permisos, pagos, pruebas de seguridad y decisiones no se delegan.
+- Subagentes: delega solo lo que trae mucha salida o lectura. `verificador` corre lint, pruebas, build y CI; `explorador` busca en muchos archivos o lee documentación larga. No uses `general-purpose`.
+  - Si lo resuelves con una o dos herramientas, hazlo tú: un subagente arranca en frío.
+  - Junta en una sola llamada todo lo que haya que verificar o buscar.
+  - En el prompt da rutas y comandos exactos.
+  - Confía en su reporte: no repitas sus comandos ni releas lo que ya resumió. Revisa los cambios con `git diff`.
+  - Base de datos, permisos, pagos, pruebas de seguridad y decisiones no se delegan.
 - No hagas commit, push ni PR sin que lo pidan.
