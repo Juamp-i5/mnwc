@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeStatus, isOpen, type TournamentState } from "@/lib/tournaments/status";
+import {
+  describeStatus,
+  isOpen,
+  startBlocker,
+  type TournamentState,
+} from "@/lib/tournaments/status";
 
 const dates = {
   opensAt: "2026-12-01T00:00:00+00:00",
@@ -46,4 +51,28 @@ describe("isOpen", () => {
     "%s no está abierto",
     (state) => expect(isOpen({ state, ...dates }, during)).toBe(false),
   );
+});
+
+describe("startBlocker", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const ready = {
+    state: "publicado" as const,
+    closesAt: "2026-12-10T11:00:00Z",
+    registered: 4,
+    minimum: 4,
+    format: "eliminacion_directa" as const,
+  };
+
+  it("sin impedimentos se puede iniciar", () => {
+    expect(startBlocker(ready, now)).toBeNull();
+  });
+
+  it.each([
+    [{ state: "borrador" as const }, "El torneo no está publicado."],
+    [{ closesAt: "2026-12-10T12:00:01Z" }, "Las inscripciones siguen abiertas."],
+    [{ registered: 3 }, "Faltan equipos: hay 3 de un mínimo de 4."],
+    [{ format: "suizo" as const }, "Este formato todavía no se puede iniciar."],
+  ])("con %j no", (change, reason) => {
+    expect(startBlocker({ ...ready, ...change }, now)).toBe(reason);
+  });
 });

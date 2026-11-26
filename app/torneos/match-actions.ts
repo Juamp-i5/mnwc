@@ -1,0 +1,211 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isAdmin, requireProfile } from "@/lib/auth/session";
+import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
+import { createClient } from "@/lib/supabase/server";
+import { playoffSeeding, startPayload } from "@/lib/tournaments/bracket";
+import { tieOrder, toGames } from "@/lib/tournaments/match";
+import {
+  getMatch,
+  getSeeding,
+  getStageQualifiers,
+} from "@/lib/tournaments/match-queries";
+import { isStartable, type Format } from "@/lib/tournaments/options";
+import {
+  closeStageSchema,
+  reportSchema,
+  resolveSchema,
+  startSchema,
+  tieSchema,
+  tournamentIdSchema,
+} from "@/lib/tournaments/schemas";
+
+// La base vuelve a comprobar quién llama, el estado y el marcador.
+
+const INVALID: FormState = { error: "Los datos no son válidos." };
+const FORBIDDEN: FormState = { error: "No tienes permiso para hacer esto." };
+
+async function canManage() {
+  await requireProfile();
+  return isAdmin();
+}
+
+/** La siembra y la llave se arman aquí y la base valida su forma (D19). */
+export async function startTournament(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = startSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { torneo_id, mejor_de, mejor_de_final } = parsed.data;
+  const supabase = await createClient();
+  const [seeding, { data: tournament }] = await Promise.all([
+    getSeeding(torneo_id),
+    supabase
+      .from("torneos")
+      .select("formato, equipos_por_grupo")
+      .eq("id", torneo_id)
+      .maybeSingle(),
+  ]);
+  const format = tournament?.formato as Format | undefined;
+  if (!format || !isStartable(format)) {
+    return { error: "Este formato todavía no se puede iniciar." };
+  }
+  if (seeding.length < 2) return { error: "Hacen falta al menos 2 equipos." };
+
+  const { error } = await supabase.rpc("iniciar_torneo", {
+    p_torneo_id: torneo_id,
+    p_datos: startPayload(
+      seeding.map(({ registrationId }) => registrationId),
+      {
+        bestOf: mejor_de,
+        finalBestOf: mejor_de_final ?? mejor_de,
+        format,
+        groupSize: tournament?.equipos_por_grupo ?? undefined,
+      },
+    ),
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function finishTournament(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = tournamentIdSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return INVALID;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("finalizar_torneo", {
+    p_torneo_id: parsed.data.torneo_id,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Del marcador elegido a los juegos de cada lado del partido. */
+async function readResult(fields: {
+  partido_id: number;
+  ganador_id: number;
+  marcador: string;
+}) {
+  const match = await getMatch(fields.partido_id, true);
+  if (!match?.a || !match.b) return null;
+  const winnerIsA = fields.ganador_id === match.a.participantId;
+  if (!winnerIsA && fields.ganador_id !== match.b.participantId) return null;
+  const games = toGames(fields.marcador, { winnerIsA, bestOf: match.bestOf });
+  return games && { ...games, winner: fields.ganador_id };
+}
+
+const INVALID_SCORE: FormState = {
+  error: "Elige un ganador y un marcador de este partido.",
+};
+
+export async function reportResult(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = reportSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await readResult(parsed.data);
+  if (!result) return INVALID_SCORE;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reportar_resultado", {
+    p_partido_id: parsed.data.partido_id,
+    p_ganador_id: result.winner,
+    p_juegos_a: result.juegos_a ?? undefined,
+    p_juegos_b: result.juegos_b ?? undefined,
+    p_por_ausencia: result.por_ausencia,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Resultado enviado." };
+}
+
+export async function resolveMatch(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = resolveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await readResult(parsed.data);
+  if (!result) return INVALID_SCORE;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("resolver_partido", {
+    p_partido_id: parsed.data.partido_id,
+    p_ganador_id: result.winner,
+    p_juegos_a: result.juegos_a ?? undefined,
+    p_juegos_b: result.juegos_b ?? undefined,
+    p_por_ausencia: result.por_ausencia,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Partido resuelto." };
+}
+
+export async function breakTie(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = tieSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const order = tieOrder(parsed.data.places);
+  if (!order) return { error: "Da a cada equipo un puesto distinto, empezando en 1." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("desempatar_etapa", {
+    p_etapa_id: parsed.data.etapa_id,
+    p_participantes: order,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Cierra la fase de grupos y guarda la llave con los clasificados (D23). */
+export async function closeGroupStage(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = closeStageSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { etapa_id, mejor_de, mejor_de_final } = parsed.data;
+  const qualifiers = await getStageQualifiers(etapa_id);
+  if (qualifiers.length < 2) return { error: "Hacen falta al menos 2 clasificados." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cerrar_etapa", {
+    p_etapa_id: etapa_id,
+    p_datos: startPayload(playoffSeeding(qualifiers), {
+      bestOf: mejor_de,
+      finalBestOf: mejor_de_final,
+      format: "eliminacion_directa",
+    }),
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}

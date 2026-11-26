@@ -8,7 +8,7 @@ import { type TournamentState } from "@/lib/tournaments/status";
 const LIST_LIMIT = 50;
 
 const COLUMNS =
-  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division), inscripciones(count)";
+  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, equipos_por_grupo, clasifican_por_grupo, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division), inscripciones(count)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los torneos", { cause: error });
@@ -33,6 +33,8 @@ type Row = {
   tipo_bolsa: string;
   bolsa_fija_centavos: number | null;
   bolsa_variable_pb: number | null;
+  equipos_por_grupo: number | null;
+  clasifican_por_grupo: number | null;
   estado: string;
   publicado_en: string | null;
   rango_min: Rank | null;
@@ -67,6 +69,8 @@ function toTournament(row: Row) {
     minimum: row.minimo_equipos,
     entryFee: row.cuota_centavos,
     pool,
+    groupSize: row.equipos_por_grupo,
+    groupQualifiers: row.clasifican_por_grupo,
     state: row.estado as TournamentState,
     isPublished: row.publicado_en !== null,
   };

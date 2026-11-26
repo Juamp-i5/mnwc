@@ -6,6 +6,9 @@ export const RESERVED_SLUGS = ["crear"];
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** Id numérico en la URL: solo dígitos, sin ceros a la izquierda. */
+export const ID_PATTERN = /^[1-9]\d{0,15}$/;
+
 /** Cumple equipos_slug_ck y torneos_slug_ck; fallback va si el nombre no basta. */
 export function slugify(
   name: string,

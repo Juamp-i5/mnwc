@@ -1,8 +1,5 @@
 // Aparte de schemas.ts para que el navegador no cargue Zod.
 
-/** Id de una scrim en la URL: solo dígitos, sin ceros a la izquierda. */
-export const SCRIM_ID_PATTERN = /^[1-9]\d{0,15}$/;
-
 export const SCRIM_FORMATS = {
   BO1: "Mejor de 1",
   BO3: "Mejor de 3",

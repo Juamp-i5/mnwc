@@ -6,6 +6,7 @@ import { RegistrationList } from "@/components/registration-list";
 import { SiteHeader } from "@/components/site-header";
 import { TournamentAdmin } from "@/components/tournament-admin";
 import { TournamentDate } from "@/components/tournament-date";
+import { TournamentProgress } from "@/components/tournament-progress";
 import { Button } from "@/components/ui/button";
 import { isAdmin } from "@/lib/auth/session";
 import {
@@ -89,6 +90,12 @@ async function TournamentContent({ params }: { params: Params }) {
         </h2>
         <dl className="divide-y rounded-xl border">
           <Detail label="Formato">{FORMATS[tournament.format]}</Detail>
+          {tournament.groupSize && (
+            <Detail label="Grupos">
+              De {tournament.groupSize} equipos; pasan{" "}
+              {tournament.groupQualifiers} por grupo
+            </Detail>
+          )}
           <Detail label="Región">{tournament.region}</Detail>
           <Detail label="Rango">
             {formatRankRange(tournament.minRank, tournament.maxRank)}
@@ -121,6 +128,7 @@ async function TournamentContent({ params }: { params: Params }) {
           </Detail>
         </dl>
       </section>
+      <TournamentProgress tournament={tournament} canManage={canManage} />
       {tournament.isPublished && (
         <RegistrationList tournament={tournament} isAdmin={canManage} />
       )}

@@ -9,15 +9,25 @@ const HREFS = {
   scrim_confirmada: "/scrims",
   scrim_rechazada: "/scrims",
   scrim_cancelada: "/scrims",
+  partido_listo: "/torneos",
+  resultado_reportado: "/torneos",
+  partido_en_revision: "/torneos",
+  partido_resuelto: "/torneos",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
 
 export const NOTIFICATION_TYPES = Object.keys(HREFS) as NotificationType[];
 
-/** Dónde se atiende. El slug es el del torneo o el id de la scrim. */
-export function notificationHref(type: NotificationType, slug?: string) {
-  return slug ? `${HREFS[type]}/${slug}` : HREFS[type];
+/**
+ * Lo que sigue a la ruta base: el slug del torneo, el id de la scrim o
+ * "<slug>/partidos/<id>". Llega del navegador, así que se valida.
+ */
+export const REF_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*(\/partidos\/[1-9]\d*)?$/;
+
+/** Dónde se atiende. */
+export function notificationHref(type: NotificationType, ref?: string) {
+  return ref ? `${HREFS[type]}/${ref}` : HREFS[type];
 }
 
 export type ScrimNotificationType = Extract<NotificationType, `scrim_${string}`>;
@@ -54,6 +64,39 @@ const SCRIM_TEXTS = {
   { text: (host: string, date: string) => string; fallback: string }
 >;
 
+export type MatchNotificationType = Exclude<
+  NotificationType,
+  ScrimNotificationType | "riot_vinculada" | "riot_fallida" | "invitacion_equipo" | "inscripcion_torneo"
+>;
+
+const MATCH_TEXTS = {
+  partido_listo: {
+    text: (match: string) => `${match} está listo. Tienen 15 minutos para empezar.`,
+    fallback: "Uno de tus partidos está listo.",
+  },
+  resultado_reportado: {
+    text: (match: string) => `Tu rival reportó ${match}. Reporta tu resultado.`,
+    fallback: "Tu rival reportó un partido. Reporta tu resultado.",
+  },
+  partido_en_revision: {
+    text: (match: string) => `${match} necesita que un admin lo revise.`,
+    fallback: "Un partido necesita que un admin lo revise.",
+  },
+  partido_resuelto: {
+    text: (match: string) => `Un admin resolvió ${match}.`,
+    fallback: "Un admin resolvió uno de tus partidos.",
+  },
+} satisfies Record<
+  MatchNotificationType,
+  { text: (match: string) => string; fallback: string }
+>;
+
+export function isMatchNotification(
+  type: NotificationType,
+): type is MatchNotificationType {
+  return Object.hasOwn(MATCH_TEXTS, type);
+}
+
 const INVITATION_STATUSES = {
   pendiente: "Pendiente de responder",
   aceptada: "Aceptada",
@@ -80,14 +123,22 @@ export type NotificationContent =
       type: "inscripcion_torneo";
       team: string;
       tournament: string;
-      slug: string;
+      ref: string;
       registrationStatus: keyof typeof REGISTRATION_STATUSES;
     }
   // scrim es null si quien la recibió ya no puede ver la scrim.
   | {
       type: ScrimNotificationType;
       scrim: { id: number; host: string; startsAt: string } | null;
-      slug?: string;
+      ref?: string;
+    }
+  | {
+      type: MatchNotificationType;
+      match: {
+        tournament: string;
+        teams: [string | null, string | null];
+      } | null;
+      ref?: string;
     };
 
 export function describeNotification(content: NotificationContent): {
@@ -115,6 +166,16 @@ export function describeNotification(content: NotificationContent): {
         text: `${content.team} te inscribió en el torneo ${content.tournament}.`,
         status: REGISTRATION_STATUSES[content.registrationStatus],
       };
+    case "partido_listo":
+    case "resultado_reportado":
+    case "partido_en_revision":
+    case "partido_resuelto": {
+      const { text, fallback } = MATCH_TEXTS[content.type];
+      const { match } = content;
+      if (!match) return { text: fallback, status: null };
+      const [a, b] = match.teams.map((team) => team ?? "Por definir");
+      return { text: text(`${a} contra ${b} en ${match.tournament}`), status: null };
+    }
     default: {
       const { text, fallback } = SCRIM_TEXTS[content.type];
       const { scrim } = content;

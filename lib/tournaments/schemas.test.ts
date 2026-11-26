@@ -3,6 +3,7 @@ import {
   cancelSchema,
   registrationSchema,
   releaseSchema,
+  tieSchema,
   tournamentSchema,
 } from "@/lib/tournaments/schemas";
 
@@ -52,7 +53,33 @@ describe("tournamentSchema", () => {
       tipo_bolsa: "fija",
       bolsa_fija_centavos: 0,
       bolsa_variable_pb: null,
+      equipos_por_grupo: null,
+      clasifican_por_grupo: null,
     });
+  });
+
+  it("guarda los grupos solo con formato de grupos", () => {
+    const groups = { equipos_por_grupo: "4", clasifican_por_grupo: "2" };
+    expect(parse({ formato: "grupos", ...groups }).data).toMatchObject({
+      equipos_por_grupo: 4,
+      clasifican_por_grupo: 2,
+    });
+    expect(parse(groups).data).toMatchObject({
+      equipos_por_grupo: null,
+      clasifican_por_grupo: null,
+    });
+  });
+
+  it.each([
+    [{}, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "2", clasifican_por_grupo: "1" }, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "17", clasifican_por_grupo: "1" }, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "4", clasifican_por_grupo: "0" }, "Al menos 1 equipo pasa por grupo."],
+    [{ equipos_por_grupo: "4", clasifican_por_grupo: "4" }, "No pueden pasar todos los equipos del grupo."],
+  ])("con grupos rechaza %j", (groups, message) => {
+    expect(parse({ formato: "grupos", ...groups }).error?.issues[0].message).toBe(
+      message,
+    );
   });
 
   it("convierte dinero y porcentaje sin decimales flotantes", () => {
@@ -183,4 +210,19 @@ describe("releaseSchema", () => {
       );
     },
   );
+});
+
+describe("tieSchema", () => {
+  it("lee los puestos de cada participante e ignora lo demás", () => {
+    expect(
+      tieSchema.parse({
+        etapa_id: "4",
+        motivo: " Partido extra ",
+        puesto_10: "2",
+        puesto_20: "1",
+        puesto_0: "3",
+        otro: "x",
+      }),
+    ).toEqual({ etapa_id: 4, motivo: "Partido extra", places: { 10: 2, 20: 1 } });
+  });
 });

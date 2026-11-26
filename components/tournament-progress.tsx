@@ -1,0 +1,301 @@
+import Link from "next/link";
+import {
+  breakTie,
+  closeGroupStage,
+  finishTournament,
+  startTournament,
+} from "@/app/torneos/match-actions";
+import { ActionForm } from "@/components/action-form";
+import { Bracket } from "@/components/bracket";
+import { GroupStage } from "@/components/group-stage";
+import { ReasonField } from "@/components/reason-field";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SelectField, type Option } from "@/components/form-fields";
+import { describeMatchState, findTies } from "@/lib/tournaments/match";
+import {
+  getBracket,
+  getSeeding,
+  getStandings,
+  getStages,
+  getStandingsTable,
+  type Match,
+  type Stage,
+  type Standing,
+} from "@/lib/tournaments/match-queries";
+import { BEST_OF } from "@/lib/tournaments/options";
+import { type Tournament } from "@/lib/tournaments/queries";
+import { startBlocker } from "@/lib/tournaments/status";
+
+const BEST_OF_OPTIONS = Object.entries(BEST_OF) as Option[];
+
+/** Siembra y mejor de; la base vuelve a comprobar todo al iniciar. */
+async function StartForm({ tournament }: { tournament: Tournament }) {
+  const blocker = startBlocker(tournament, new Date());
+  if (blocker) return <p className="text-muted-foreground">{blocker}</p>;
+  const seeding = await getSeeding(tournament.id);
+
+  return (
+    <ActionForm action={startTournament} submitLabel="Iniciar torneo">
+      <input type="hidden" name="torneo_id" value={tournament.id} />
+      <p className="text-sm text-muted-foreground">
+        Se siembra por el rango promedio de los titulares; en empate, por orden
+        de inscripción.{" "}
+        {tournament.format === "round_robin"
+          ? "Todos juegan contra todos, una ronda tras otra."
+          : tournament.format === "doble_eliminacion"
+            ? "Quien pierde baja a la llave de perdedores; con dos derrotas queda fuera. Si en la gran final gana el que viene de perdedores, se juega otra."
+            : tournament.format === "grupos"
+            ? `Se reparten en grupos de hasta ${tournament.groupSize} en serpiente por semilla; pasan ${tournament.groupQualifiers} por grupo.`
+            : "Las mejores semillas pasan sin jugar si faltan equipos para completar la llave."}
+      </p>
+      <ol className="list-inside list-decimal rounded-xl border p-4 text-sm">
+        {seeding.map(({ registrationId, team }) => (
+          <li key={registrationId} className="break-words">
+            {team}
+          </li>
+        ))}
+      </ol>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          name="mejor_de"
+          label="Partidos"
+          options={BEST_OF_OPTIONS}
+          defaultValue={3}
+        />
+        {(tournament.format === "eliminacion_directa" ||
+          tournament.format === "doble_eliminacion") && (
+          <SelectField
+            name="mejor_de_final"
+            label="Final"
+            options={BEST_OF_OPTIONS}
+            defaultValue={5}
+          />
+        )}
+      </div>
+    </ActionForm>
+  );
+}
+
+/** Un admin rompe un empate que sigue en la tabla [S37]. */
+function TieForm({
+  tie,
+  names,
+}: {
+  tie: ReturnType<typeof findTies>[number];
+  names: Map<number, string>;
+}) {
+  const places: Option[] = tie.participantIds.map((_, index): Option => [
+    index + 1,
+    `${tie.position + index}.º`,
+  ]);
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <h3 className="font-semibold">Empate en el {tie.position}.º lugar</h3>
+      <ActionForm action={breakTie} submitLabel="Guardar desempate">
+        <input type="hidden" name="etapa_id" value={tie.stageId} />
+        {tie.participantIds.map((id, index) => (
+          <SelectField
+            key={id}
+            name={`puesto_${id}`}
+            id={`puesto-${tie.stageId}-${id}`}
+            label={names.get(id) ?? "Equipo"}
+            options={places}
+            defaultValue={index + 1}
+          />
+        ))}
+        <ReasonField id={`motivo-empate-${tie.stageId}-${tie.position}`} />
+      </ActionForm>
+    </div>
+  );
+}
+
+/** Pasan los primeros de cada grupo a una llave de eliminación directa. */
+function CloseGroupForm({ stage }: { stage: Stage }) {
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <h3 className="font-semibold">Cerrar la fase de grupos</h3>
+      <p className="text-sm text-muted-foreground">
+        Pasan {stage.qualifiers} por grupo a eliminación directa: todos los
+        primeros, después los segundos, así que el 1.º del A juega contra el
+        2.º del B.
+      </p>
+      <ActionForm action={closeGroupStage} submitLabel="Cerrar fase de grupos">
+        <input type="hidden" name="etapa_id" value={stage.id} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            name="mejor_de"
+            id="cerrar-mejor-de"
+            label="Partidos de la llave"
+            options={BEST_OF_OPTIONS}
+            defaultValue={3}
+          />
+          <SelectField
+            name="mejor_de_final"
+            id="cerrar-mejor-de-final"
+            label="Final"
+            options={BEST_OF_OPTIONS}
+            defaultValue={5}
+          />
+        </div>
+      </ActionForm>
+    </div>
+  );
+}
+
+function AdminMatches({
+  tournament,
+  matches,
+  standings,
+  stages,
+}: {
+  tournament: Tournament;
+  matches: Match[];
+  standings: Standing[];
+  stages: Stage[];
+}) {
+  const names = new Map(
+    matches
+      .flatMap(({ a, b }) => [a, b])
+      .filter((side) => side !== null)
+      .map((side) => [side.participantId, side.team.nombre]),
+  );
+  const inReview = matches.filter(({ state }) => state === "en_revision");
+  const isDone = matches.every(
+    ({ state }) => state === "confirmado" || state === "bye" || state === "vacio",
+  );
+  // Una fase de grupos abierta se cierra antes de finalizar.
+  const openGroups = stages.find(
+    ({ qualifiers, state }) => qualifiers !== null && state === "en_curso",
+  );
+
+  return (
+    <>
+      {inReview.length > 0 && (
+        <div className="grid gap-2">
+          <h3 className="font-semibold">Partidos en revisión</h3>
+          <ul className="grid gap-1">
+            {inReview.map((match) => (
+              <li key={match.id}>
+                <Link
+                  href={`/torneos/${tournament.slug}/partidos/${match.id}`}
+                  className="break-words underline underline-offset-4"
+                >
+                  {match.a?.team.nombre} contra {match.b?.team.nombre}
+                </Link>{" "}
+                <span className="text-sm text-muted-foreground">
+                  {describeMatchState(match.state, match.reviewReason)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {isDone &&
+        findTies(standings).map((tie) => (
+          <TieForm key={`${tie.stageId}-${tie.group}-${tie.position}`} tie={tie} names={names} />
+        ))}
+      {isDone && openGroups ? (
+        <CloseGroupForm stage={openGroups} />
+      ) : isDone ? (
+        <div>
+          <ConfirmDialog
+            action={finishTournament}
+            fields={{ torneo_id: tournament.id }}
+            label="Finalizar torneo"
+            title="¿Finalizar el torneo?"
+            description="Se guardan los lugares finales y los equipos quedan libres. No se puede deshacer."
+            confirmLabel="Finalizar torneo"
+            variant="default"
+          />
+        </div>
+      ) : (
+        <p className="text-muted-foreground">
+          Se puede finalizar cuando todos los partidos estén terminados.
+        </p>
+      )}
+    </>
+  );
+}
+
+async function Standings({ tournamentId }: { tournamentId: number }) {
+  const standings = await getStandings(tournamentId);
+  if (standings.length === 0) return null;
+  return (
+    <section aria-labelledby="posiciones" className="grid gap-3">
+      <h2 id="posiciones" className="text-xl font-semibold">
+        Posiciones
+      </h2>
+      <ol className="divide-y rounded-xl border">
+        {standings.map(({ place, team }) => (
+          <li key={team.slug} className="flex gap-3 p-4">
+            <span className="w-10 shrink-0 text-muted-foreground">{place}.º</span>
+            <Link
+              href={`/equipos/${team.slug}`}
+              className="min-w-0 break-words underline-offset-4 hover:underline"
+            >
+              {team.nombre}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Llave, posiciones y, para el admin, iniciar y finalizar. */
+export async function TournamentProgress({
+  tournament,
+  canManage,
+}: {
+  tournament: Tournament;
+  canManage: boolean;
+}) {
+  const hasBracket =
+    tournament.state === "en_curso" || tournament.state === "finalizado";
+  const [matches, stageList] = hasBracket
+    ? await Promise.all([getBracket(tournament.id), getStages(tournament.id)])
+    : [[], []];
+  const stages = Map.groupBy(matches, ({ stageId }) => stageId);
+  const tableStageIds = [...stages]
+    .filter(([, list]) => list[0].stageType === "round_robin")
+    .map(([id]) => id);
+  const standings = await getStandingsTable(tableStageIds);
+
+  return (
+    <>
+      {tournament.state === "finalizado" && (
+        <Standings tournamentId={tournament.id} />
+      )}
+      {[...stages].map(([stageId, list]) =>
+        list[0].stageType === "round_robin" ? (
+          <GroupStage
+            key={stageId}
+            matches={list}
+            standings={standings.filter((row) => row.stageId === stageId)}
+            slug={tournament.slug}
+          />
+        ) : (
+          <Bracket key={stageId} matches={list} slug={tournament.slug} />
+        ),
+      )}
+      {canManage &&
+        (tournament.state === "publicado" || tournament.state === "en_curso") && (
+          <section aria-labelledby="partidos-admin" className="grid gap-3">
+            <h2 id="partidos-admin" className="text-xl font-semibold">
+              {tournament.state === "publicado" ? "Iniciar torneo" : "Partidos"}
+            </h2>
+            {tournament.state === "publicado" ? (
+              <StartForm tournament={tournament} />
+            ) : (
+              <AdminMatches
+                tournament={tournament}
+                matches={matches}
+                standings={standings}
+                stages={stageList}
+              />
+            )}
+          </section>
+        )}
+    </>
+  );
+}
