@@ -1,18 +1,58 @@
+import { formatDateTime } from "@/lib/tournaments/dates";
+
 const HREFS = {
   riot_vinculada: "/perfil/riot",
   riot_fallida: "/perfil/riot",
   invitacion_equipo: "/equipos",
   inscripcion_torneo: "/torneos",
+  scrim_tomada: "/scrims",
+  scrim_confirmada: "/scrims",
+  scrim_rechazada: "/scrims",
+  scrim_cancelada: "/scrims",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
 
 export const NOTIFICATION_TYPES = Object.keys(HREFS) as NotificationType[];
 
-/** Dónde se atiende. El slug es el del torneo. */
+/** Dónde se atiende. El slug es el del torneo o el id de la scrim. */
 export function notificationHref(type: NotificationType, slug?: string) {
   return slug ? `${HREFS[type]}/${slug}` : HREFS[type];
 }
+
+export type ScrimNotificationType = Extract<NotificationType, `scrim_${string}`>;
+
+export function isScrimNotification(
+  type: NotificationType,
+): type is ScrimNotificationType {
+  return type.startsWith("scrim_");
+}
+
+const SCRIM_TEXTS = {
+  scrim_tomada: {
+    text: (_host: string, date: string) =>
+      `Aceptaron tu scrim del ${date}. Confírmala o recházala.`,
+    fallback: "Aceptaron una de tus scrims.",
+  },
+  scrim_confirmada: {
+    text: (host: string, date: string) =>
+      `${host} confirmó la scrim del ${date}. Ya puedes ver su Discord.`,
+    fallback: "Confirmaron una scrim que aceptaste.",
+  },
+  scrim_rechazada: {
+    text: (host: string, date: string) =>
+      `${host} rechazó tu solicitud para la scrim del ${date}.`,
+    fallback: "Rechazaron una scrim que aceptaste.",
+  },
+  scrim_cancelada: {
+    text: (host: string, date: string) =>
+      `Se canceló la scrim de ${host} del ${date}.`,
+    fallback: "Se canceló una de tus scrims.",
+  },
+} satisfies Record<
+  ScrimNotificationType,
+  { text: (host: string, date: string) => string; fallback: string }
+>;
 
 const INVITATION_STATUSES = {
   pendiente: "Pendiente de responder",
@@ -42,6 +82,12 @@ export type NotificationContent =
       tournament: string;
       slug: string;
       registrationStatus: keyof typeof REGISTRATION_STATUSES;
+    }
+  // scrim es null si quien la recibió ya no puede ver la scrim.
+  | {
+      type: ScrimNotificationType;
+      scrim: { id: number; host: string; startsAt: string } | null;
+      slug?: string;
     };
 
 export function describeNotification(content: NotificationContent): {
@@ -69,6 +115,14 @@ export function describeNotification(content: NotificationContent): {
         text: `${content.team} te inscribió en el torneo ${content.tournament}.`,
         status: REGISTRATION_STATUSES[content.registrationStatus],
       };
+    default: {
+      const { text, fallback } = SCRIM_TEXTS[content.type];
+      const { scrim } = content;
+      return {
+        text: scrim ? text(scrim.host, formatDateTime(scrim.startsAt)) : fallback,
+        status: null,
+      };
+    }
   }
 }
 

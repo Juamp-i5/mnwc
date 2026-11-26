@@ -54,7 +54,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 ## Notificaciones (decidido 24 nov 2026)
 
-- Se avisa: cuenta de Riot vinculada, cuenta que no se pudo vincular, invitación a un equipo e inscripción a un torneo.
+- Se avisa: cuenta de Riot vinculada, cuenta que no se pudo vincular, invitación a un equipo, inscripción a un torneo y cambios de una scrim (26 nov 2026).
 - Las crea la base en la misma transacción que el hecho. El vencimiento de una verificación lo cierra `pg_cron` cada minuto.
 - Campana con contador que lleva a `/notificaciones`; sustituye al contador de Equipos. Las invitaciones se responden en `/equipos`.
 - Se actualizan al navegar y al volver a la pestaña; sin Realtime por ahora.
@@ -68,6 +68,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Las fechas se capturan y se muestran en hora del centro de México.
 - Publicado, se edita todo mientras no haya inscripciones. No vuelve a borrador ni se borra; se cancela con un motivo que solo queda en la auditoría.
 - Inscripciones: el capitán inscribe sin que el jugador acepte; se le avisa y un admin puede liberarlo. Un equipo inscrito no se disuelve hasta que el torneo termine o se cancele; salir sí se puede. El rango guardado se acepta aunque sea viejo y se muestra su fecha. Un suplente que no cumple no impide inscribir: queda fuera y el capitán lo ve antes de confirmar.
+
+## Scrims (decidido 26 nov 2026)
+
+- Las publica el capitán de un equipo; otro capitán la acepta y el anfitrión la confirma o la rechaza. Las disponibles son públicas.
+- Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario.
+- Nadie la marca como jugada: pasa sola a jugada 3 horas después del inicio; hasta entonces se puede cancelar. Si nadie la confirmó antes de la hora, se cancela sola.
+- Se avisa al otro capitán cuando la aceptan, la confirman, la rechazan o la cancelan.
 
 ## Reglas de Riot (revisadas 24 nov 2026)
 

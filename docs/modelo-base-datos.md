@@ -1,6 +1,6 @@
 # Modelo de base de datos
 
-> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto y la fase 3 se revisan antes de escribir su SQL.
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto se revisa antes de escribir su SQL. Fase 3 (scrims) **escrita** el 26 nov 2026, pendiente de aprobar en el PR.
 > **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
 
 ## 1. Alcance
@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | Perfiles, roles de plataforma, cuentas de Riot, equipos y roster | Aprobada |
 | 2 | Torneos, inscripciones, pagos, reembolsos y premios | Torneos e inscripciones gratis, hecho. Lo demás, lista para revisar; no se cobra hasta resolver [S1] y [S2] |
-| 3 | Scrims | Lista para revisar |
+| 3 | Scrims | Hecho; pendiente de aprobar (D18) |
 | 4 | Partidos, reportes y disputas | **Aplazada** hasta evaluar brackets-manager.js [S12] |
 
 Sin tabla en la v1: fichajes, inhouse, ladder, buscar dúo y mensajes (fuera de alcance); sanciones y ranking (sin requisito escrito).
@@ -97,6 +97,15 @@ Un equipo o una cuenta de Riot están atados mientras su torneo esté `publicado
 
 Los índices de D4 son la última defensa: con el torneo bloqueado, el error que se ve es el de la función.
 
+### D18. Una scrim se acuerda entre capitanes y la cierra el reloj
+Publica, acepta, responde y cancela solo el capitán, por función; un admin cancela con motivo auditado. `aceptar_scrim` es un solo UPDATE que exige `disponible`: si dos equipos llegan a la vez, el segundo espera la fila, ya no la encuentra disponible y recibe un error. Orden de bloqueo: **perfil propio → equipo → scrim**. Disolver un equipo cancela sus scrims pendientes antes de cerrar el roster.
+
+Nadie marca una scrim como jugada: `pg_cron` cancela cada minuto las disponibles o tomadas que ya empezaron y pasa a `jugada` las confirmadas 3 horas después del inicio. Hasta entonces se puede cancelar una confirmada, por si el rival no llegó. Las 3 horas son un supuesto: una BO5 rara vez dura más.
+
+Contacto [S27]: con la scrim confirmada, cada capitán ve el usuario de Discord del otro. No se guarda: `contacto_scrim` lo lee de `auth.identities` (lo pone Supabase al entrar con Discord) y solo responde a los dos capitanes. Quien entró con Google no tiene Discord y se muestra solo su nombre de usuario.
+
+Los avisos los crea un trigger al cambiar el estado, porque cancelan tres caminos (capitán, disolver y la tarea). Van al capitán del otro equipo, nunca a quien canceló, y la tarea no avisa. Responder o cerrar una tomada marca como leído su aviso pendiente.
+
 ## 3. Modelo conceptual
 
 ```mermaid
@@ -125,6 +134,7 @@ erDiagram
   premios_torneo ||--o{ pagos_premios : liquida
   inscripciones ||--o{ pagos_premios : gana
 
+  scrims ||--o{ notificaciones : avisa
   equipos ||--o{ scrims : publica
   equipos |o--o{ scrims : acepta
   rangos |o--o{ scrims : limita
@@ -333,14 +343,16 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 | Columna | Tipo | Regla |
 |---|---|---|
 | equipo_anfitrion_id | bigint | FK |
-| equipo_rival_id | bigint? | FK; distinto del anfitrión. Nulo si está disponible, obligatorio si está tomada, confirmada o jugada |
+| equipo_rival_id | bigint? | FK; distinto del anfitrión. Nulo si está disponible, obligatorio si está tomada, confirmada o jugada; al cancelarse conserva el que tenía |
 | inicio_en | timestamptz | Futuro al publicar (función) |
 | formato | text | `BO1`, `BO3`, `BO5` |
 | servidor | text | CHECK: `LAN` |
 | rango_min_id, rango_max_id | smallint? | FK; mínimo ≤ máximo. Solo informativo [S25] |
 | estado | text | Ver transiciones |
+| cancelada_en | timestamptz? | Obligatoria si y solo si está cancelada |
+| cancelada_por | uuid? | FK. Nulo si la canceló la tarea |
 
-`aceptar_scrim` es un solo UPDATE que exige `disponible`: si dos equipos llegan a la vez, el segundo no modifica nada y recibe un error claro.
+`notificaciones` suma `scrim_id` (FK) y los tipos `scrim_tomada`, `scrim_confirmada`, `scrim_rechazada` y `scrim_cancelada` (D18).
 
 ### Fase 4 (conceptual)
 
@@ -355,7 +367,7 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | Pago | creado → confirmado, fallido o expirado; fallido o expirado → confirmado (la pasarela puede avisar tarde) |
 | Reembolso | pendiente → enviado → confirmado o fallido; fallido → enviado |
 | Premio | pendiente → pagado → verificado; pendiente o pagado → anulado (admin, auditado) |
-| Scrim | disponible → tomada → confirmada → jugada; tomada → disponible (el anfitrión rechaza); cualquiera salvo jugada → cancelada |
+| Scrim | disponible → tomada → confirmada → jugada (la tarea, 3 h después del inicio); tomada → disponible (el anfitrión rechaza); disponible, tomada o confirmada → cancelada (un capitán, un admin, disolver el equipo o, si no se confirmó a tiempo, la tarea) |
 
 - "Inscripciones abiertas" no se guarda: es `publicado` y fecha dentro del rango.
 - Un torneo con mínimo no pasa a `en_curso` si no lo alcanza. Cancelarlo lo confirma un admin [S26].
@@ -375,7 +387,7 @@ Un partido une dos inscripciones del mismo torneo. Cada capitán reporta una vez
 | inscripciones, inscripciones_jugadores | Lee confirmadas | + las que lo incluyen | + las de su equipo; inscribe por función | Todo, por función |
 | pagos, reembolsos | — | Los que él pagó | Igual: por pagador, no por equipo | Lee todo; corrige por función |
 | pagos_premios | — | Los que él cobra | | Todo, por función |
-| scrims | Lee disponibles | Igual | + los de su equipo; por función | Lee todo, cancela |
+| scrims | Lee disponibles | Igual | + los de su equipo; publica, acepta, responde y cancela por función; ve el Discord del otro capitán si está confirmada | Lee todo, cancela con motivo (auditado) |
 | Todo `privado` | — | — | — | Solo por función |
 
 - `public.es_admin()` solo sirve a la app para decidir qué mostrar.
@@ -393,6 +405,7 @@ Además de los de FK y los únicos:
 |---|---|
 | Lista de torneos | `torneos (estado, inicio_en)` |
 | Scrims disponibles | `scrims (servidor, inicio_en)` parcial sobre `disponible` |
+| Tarea que cierra scrims | `scrims (inicio_en)` parcial sobre `disponible`, `tomada` y `confirmada` |
 | Equipos de un torneo | `inscripciones (torneo_id, estado)` |
 | Mis equipos | `jugadores_equipos (perfil_id)`, el de la FK |
 | Notificaciones | `notificaciones (perfil_id, id desc)` |
@@ -421,6 +434,7 @@ Los demás filtros esperan a tener datos y medirlos.
 | Riot vinculado, no es login | `cuentas_riot`, separada de `auth` |
 | Verificación con ícono | `privado.verificaciones_riot`, `iniciar_verificacion_riot`, `vincular_cuenta_riot` (D14) |
 | Avisos dentro de la plataforma | `notificaciones`, sus triggers e `inscribir_equipo` (D15) |
+| Scrims entre equipos | `scrims`, sus funciones, el trigger de avisos y la tarea `cerrar_scrims` (D18) |
 
 ## 9. Reglas del servidor
 

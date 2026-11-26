@@ -1,0 +1,103 @@
+import {
+  acceptScrim,
+  cancelScrim,
+  respondScrim,
+} from "@/app/scrims/actions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ReasonField } from "@/components/reason-field";
+import { type Scrim } from "@/lib/scrims/queries";
+import { type scrimView } from "@/lib/scrims/status";
+
+type View = ReturnType<typeof scrimView>;
+
+/** Botones según quién mira. La base vuelve a comprobar cada acción. */
+export function ScrimActions({
+  scrim,
+  view,
+  teamNames,
+  isAdmin,
+}: {
+  scrim: Scrim;
+  view: View;
+  teamNames: Map<number, string>;
+  isAdmin: boolean;
+}) {
+  const fields = { scrim_id: scrim.id };
+  const isActive = ["disponible", "tomada", "confirmada"].includes(scrim.state);
+  const canModerate = isAdmin && view.role === null && isActive;
+
+  if (
+    view.acceptTeamIds.length === 0 &&
+    !view.canRespond &&
+    !view.canCancel &&
+    !canModerate
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {view.acceptTeamIds.map((teamId) => {
+        const team = teamNames.get(teamId);
+        return (
+          <ConfirmDialog
+            key={teamId}
+            action={acceptScrim}
+            fields={{ ...fields, equipo_id: teamId }}
+            label={
+              view.acceptTeamIds.length === 1 ? "Aceptar" : `Aceptar con ${team}`
+            }
+            ariaLabel={`Aceptar la scrim con ${team}`}
+            title={`¿Aceptar con ${team}?`}
+            description={`Se avisará al capitán de ${scrim.host.nombre}. La scrim queda apartada para ${team} hasta que la confirme o la rechace.`}
+            confirmLabel="Aceptar scrim"
+            variant="default"
+          />
+        );
+      })}
+      {view.canRespond && (
+        <>
+          <ConfirmDialog
+            action={respondScrim}
+            fields={{ ...fields, aceptar: "true" }}
+            label="Confirmar"
+            title={`¿Confirmar contra ${scrim.rival?.nombre}?`}
+            description="Se avisará a su capitán y cada uno verá el Discord del otro."
+            confirmLabel="Confirmar scrim"
+            variant="default"
+          />
+          <ConfirmDialog
+            action={respondScrim}
+            fields={{ ...fields, aceptar: "false" }}
+            label="Rechazar"
+            title={`¿Rechazar a ${scrim.rival?.nombre}?`}
+            description="Se le avisará y la scrim volverá a estar disponible para otros equipos."
+            confirmLabel="Rechazar"
+          />
+        </>
+      )}
+      {view.canCancel && (
+        <ConfirmDialog
+          action={cancelScrim}
+          fields={fields}
+          label="Cancelar scrim"
+          title="¿Cancelar la scrim?"
+          description="Se avisará al otro capitán, si lo hay. No se puede deshacer."
+          confirmLabel="Cancelar scrim"
+        />
+      )}
+      {canModerate && (
+        <ConfirmDialog
+          action={cancelScrim}
+          fields={fields}
+          label="Cancelar como admin"
+          title="¿Cancelar la scrim?"
+          description="Se avisará a los capitanes. El motivo queda en la auditoría."
+          confirmLabel="Cancelar scrim"
+        >
+          <ReasonField id={`motivo-scrim-${scrim.id}`} />
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}

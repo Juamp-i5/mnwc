@@ -20,8 +20,8 @@ export const home = {
     },
     {
       title: "Scrims",
-      text: "Encuentra rivales para practicar. Próximamente.",
-      href: undefined,
+      text: "Encuentra rivales para practicar o publica tu horario.",
+      href: "/scrims",
       image: { src: "/images/scrims.svg", width: 800, height: 450, alt: "" },
     },
   ],

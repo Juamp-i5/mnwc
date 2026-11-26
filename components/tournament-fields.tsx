@@ -1,7 +1,11 @@
+import {
+  InputField,
+  SelectField,
+  type Option,
+} from "@/components/form-fields";
 import { PrizePoolFields } from "@/components/prize-pool-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { TIME_ZONE_LABEL, toLocalDateTime } from "@/lib/tournaments/dates";
 import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
@@ -11,46 +15,6 @@ import {
   MIN_TEAMS,
   SCHEDULES,
 } from "@/lib/tournaments/options";
-
-type Option = [value: string | number, label: string];
-
-function SelectField({
-  name,
-  label,
-  options,
-  defaultValue,
-}: {
-  name: string;
-  label: string;
-  options: Option[];
-  defaultValue?: string | number;
-}) {
-  return (
-    <div className="grid content-start gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Select id={name} name={name} defaultValue={defaultValue}>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </Select>
-    </div>
-  );
-}
-
-function InputField({
-  name,
-  label,
-  ...props
-}: { name: string; label: string } & React.ComponentProps<"input">) {
-  return (
-    <div className="grid content-start gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} required {...props} />
-    </div>
-  );
-}
 
 function Group({
   title,

@@ -29,7 +29,7 @@ function hundredths(error: string) {
     });
 }
 
-function localDateTime(error: string) {
+export function localDateTime(error: string) {
   return z.string({ error }).transform((value, context) => {
     const iso = parseLocalDateTime(value);
     if (iso) return iso;
@@ -39,7 +39,7 @@ function localDateTime(error: string) {
 }
 
 // Un campo vacío envía "" y uno ausente, undefined.
-const rank = z.preprocess(
+export const rank = z.preprocess(
   (value) => value || null,
   z.coerce
     .number({ error: "Elige un rango de la lista." })

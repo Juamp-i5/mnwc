@@ -58,6 +58,36 @@ describe("describeNotification de una inscripción", () => {
   });
 });
 
+describe("describeNotification de una scrim", () => {
+  // 20:00 del 5 de diciembre en el centro de México.
+  const scrim = { id: 3, host: "Lobos", startsAt: "2026-12-06T02:00:00Z" };
+  const date = "5 de diciembre de 2026 a las 20:00";
+
+  it.each([
+    ["scrim_tomada", `Aceptaron tu scrim del ${date}. Confírmala o recházala.`],
+    ["scrim_confirmada", `Lobos confirmó la scrim del ${date}. Ya puedes ver su Discord.`],
+    ["scrim_rechazada", `Lobos rechazó tu solicitud para la scrim del ${date}.`],
+    ["scrim_cancelada", `Se canceló la scrim de Lobos del ${date}.`],
+  ] as const)("%s", (type, text) => {
+    expect(describeNotification({ type, scrim, slug: "3" })).toEqual({
+      text,
+      status: null,
+    });
+  });
+
+  it.each([
+    ["scrim_tomada", "Aceptaron una de tus scrims."],
+    ["scrim_confirmada", "Confirmaron una scrim que aceptaste."],
+    ["scrim_rechazada", "Rechazaron una scrim que aceptaste."],
+    ["scrim_cancelada", "Se canceló una de tus scrims."],
+  ] as const)("%s sin la scrim, que ya no puede ver", (type, text) => {
+    expect(describeNotification({ type, scrim: null })).toEqual({
+      text,
+      status: null,
+    });
+  });
+});
+
 describe("notificationHref", () => {
   it.each([
     ["riot_vinculada", undefined, "/perfil/riot"],
@@ -65,6 +95,8 @@ describe("notificationHref", () => {
     ["invitacion_equipo", undefined, "/equipos"],
     ["inscripcion_torneo", "copa", "/torneos/copa"],
     ["inscripcion_torneo", undefined, "/torneos"],
+    ["scrim_tomada", "3", "/scrims/3"],
+    ["scrim_cancelada", undefined, "/scrims"],
   ] as const)("%s con %s lleva a %s", (type, slug, expected) => {
     expect(notificationHref(type, slug)).toBe(expected);
   });

@@ -20,6 +20,9 @@ export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
           <Button asChild size="sm" variant="ghost">
             <Link href="/torneos">Torneos</Link>
           </Button>
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/scrims">Scrims</Link>
+          </Button>
           <ThemeSwitcher />
           <Suspense>
             <SessionMenu checkRiot={checkRiot} />
