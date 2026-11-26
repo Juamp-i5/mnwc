@@ -1,13 +1,13 @@
 import Link from "next/link";
 import {
   breakTie,
-  closeGroupStage,
+  closeStage,
   finishTournament,
   generateRound,
   startTournament,
 } from "@/app/torneos/match-actions";
 import { ActionForm } from "@/components/action-form";
-import { Bracket } from "@/components/bracket";
+import { Bracket, MatchItem } from "@/components/bracket";
 import { GroupStage } from "@/components/group-stage";
 import { ReasonField } from "@/components/reason-field";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -48,7 +48,9 @@ async function StartForm({ tournament }: { tournament: Tournament }) {
           ? "Todos juegan contra todos, una ronda tras otra."
           : tournament.format === "doble_eliminacion"
             ? "Quien pierde baja a la llave de perdedores; con dos derrotas queda fuera. Si en la gran final gana el que viene de perdedores, se juega otra."
-            : tournament.format === "suizo"
+            : tournament.format === "play_ins"
+              ? "Las mejores semillas entran directo a la llave; las que no caben juegan una ronda por los lugares que faltan."
+              : tournament.format === "suizo"
               ? "Se juegan una ronda tras otra, emparejados por la tabla y sin repetir cruces. Tú generas cada ronda cuando termina la anterior."
               : tournament.format === "grupos"
             ? `Se reparten en grupos de hasta ${tournament.groupSize} en serpiente por semilla; pasan ${tournament.groupQualifiers} por grupo.`
@@ -115,17 +117,18 @@ function TieForm({
   );
 }
 
-/** Pasan los primeros de cada grupo a una llave de eliminación directa. */
-function CloseGroupForm({ stage }: { stage: Stage }) {
+/** Los que pasan de grupos o de play-ins van a la llave de eliminación directa. */
+function CloseStageForm({ stage, isPlayIn }: { stage: Stage; isPlayIn: boolean }) {
+  const label = isPlayIn ? "Cerrar play-ins" : "Cerrar fase de grupos";
   return (
     <div className="grid gap-2 rounded-xl border p-4">
-      <h3 className="font-semibold">Cerrar la fase de grupos</h3>
+      <h3 className="font-semibold">{label}</h3>
       <p className="text-sm text-muted-foreground">
-        Pasan {stage.qualifiers} por grupo a eliminación directa: todos los
-        primeros, después los segundos, así que el 1.º del A juega contra el
-        2.º del B.
+        {isPlayIn
+          ? "Los ganadores completan la llave con los que entraron directo, en el orden de la siembra."
+          : `Pasan ${stage.qualifiers} por grupo a eliminación directa: todos los primeros, después los segundos, así que el 1.º del A juega contra el 2.º del B.`}
       </p>
-      <ActionForm action={closeGroupStage} submitLabel="Cerrar fase de grupos">
+      <ActionForm action={closeStage} submitLabel={label}>
         <input type="hidden" name="etapa_id" value={stage.id} />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
@@ -169,9 +172,12 @@ function AdminMatches({
   const isDone = matches.every(
     ({ state }) => state === "confirmado" || state === "bye" || state === "vacio",
   );
-  // Una fase de grupos abierta se cierra antes de finalizar.
+  // Una fase de grupos o unos play-ins abiertos se cierran antes de finalizar.
+  const isPlayIn = (stage: Stage) =>
+    tournament.format === "play_ins" && stage.number === 1;
   const openGroups = stages.find(
-    ({ qualifiers, state }) => qualifiers !== null && state === "en_curso",
+    (stage) =>
+      (stage.qualifiers !== null || isPlayIn(stage)) && stage.state === "en_curso",
   );
   // Un suizo con rondas por jugar genera la siguiente antes de finalizar.
   const swiss = stages.find(({ type, state }) => type === "suizo" && state === "en_curso");
@@ -208,7 +214,7 @@ function AdminMatches({
           <TieForm key={`${tie.stageId}-${tie.group}-${tie.position}`} tie={tie} names={names} />
         ))}
       {isDone && openGroups ? (
-        <CloseGroupForm stage={openGroups} />
+        <CloseStageForm stage={openGroups} isPlayIn={isPlayIn(openGroups)} />
       ) : isDone && swiss && nextRound ? (
         <div>
           <ConfirmDialog
@@ -267,6 +273,26 @@ async function Standings({ tournamentId }: { tournamentId: number }) {
   );
 }
 
+/** Una sola ronda: cada partido da un lugar en la llave. */
+function PlayInStage({ matches, slug }: { matches: Match[]; slug: string }) {
+  return (
+    <section aria-labelledby="play-ins" className="grid gap-3">
+      <h2 id="play-ins" className="text-xl font-semibold">
+        Play-ins
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Las semillas que no caben en la llave juegan por los lugares que
+        faltan; el ganador de cada partido entra a la llave.
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {matches.map((match) => (
+          <MatchItem key={match.id} match={match} slug={slug} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Llave, posiciones y, para el admin, iniciar y finalizar. */
 export async function TournamentProgress({
   tournament,
@@ -299,6 +325,9 @@ export async function TournamentProgress({
             standings={standings.filter((row) => row.stageId === stageId)}
             slug={tournament.slug}
           />
+        ) : tournament.format === "play_ins" &&
+          stageList.find(({ id }) => id === stageId)?.number === 1 ? (
+          <PlayInStage key={stageId} matches={list} slug={tournament.slug} />
         ) : (
           <Bracket key={stageId} matches={list} slug={tournament.slug} />
         ),

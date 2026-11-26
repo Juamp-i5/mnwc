@@ -246,6 +246,30 @@ export async function getSwissState(stageId: number) {
   return { ranking, played, byes };
 }
 
+/** Quiénes jugaron unos play-ins y quiénes los ganaron, por inscripción. */
+export async function getPlayInResult(stageId: number) {
+  const supabase = await createClient();
+  const [stage, entrants, matches] = await Promise.all([
+    supabase.from("etapas").select("torneo_id, tipo").eq("id", stageId).maybeSingle(),
+    supabase.from("participantes_etapa").select("id, inscripcion_id").eq("etapa_id", stageId),
+    supabase.from("partidos").select("ganador_id").eq("etapa_id", stageId),
+  ]);
+  if (stage.error) fail(stage.error);
+  if (entrants.error) fail(entrants.error);
+  if (matches.error) fail(matches.error);
+  const registration = new Map(entrants.data.map((row) => [row.id, row.inscripcion_id]));
+  return {
+    tournamentId: stage.data?.torneo_id ?? null,
+    isPlayIn: stage.data?.tipo === "eliminacion_directa",
+    entrants: new Set(registration.values()),
+    winners: new Set(
+      matches.data
+        .map(({ ganador_id }) => ganador_id && registration.get(ganador_id))
+        .filter((id): id is number => typeof id === "number"),
+    ),
+  };
+}
+
 /** Lugares finales, del campeón en adelante. */
 export async function getStandings(tournamentId: number) {
   const supabase = await createClient();

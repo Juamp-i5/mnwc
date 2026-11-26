@@ -14,19 +14,6 @@ export const POOL_TYPES = { fija: "Fija", variable: "Variable" } as const;
 
 export type Format = keyof typeof FORMATS;
 
-/** Los que ya tienen generador; los demás llegan después. */
-export const STARTABLE_FORMATS = [
-  "eliminacion_directa",
-  "doble_eliminacion",
-  "round_robin",
-  "grupos",
-  "suizo",
-] as const;
-export type StartableFormat = (typeof STARTABLE_FORMATS)[number];
-
-export function isStartable(format: Format): format is StartableFormat {
-  return (STARTABLE_FORMATS as readonly string[]).includes(format);
-}
 export type Schedule = keyof typeof SCHEDULES;
 export type PoolType = keyof typeof POOL_TYPES;
 
