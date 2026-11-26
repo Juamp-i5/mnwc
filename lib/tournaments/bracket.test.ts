@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   doubleElimination,
+  swissFirstRound,
+  swissPairing,
   groupStage,
   playoffSeeding,
   roundRobin,
@@ -263,4 +265,45 @@ describe("doubleElimination", () => {
       );
     },
   );
+});
+
+describe("swissFirstRound", () => {
+  it("la mitad de arriba contra la de abajo; con impares descansa la última semilla", () => {
+    expect(swissFirstRound(5)).toEqual([
+      [1, 3],
+      [2, 4],
+      [5, null],
+    ]);
+    expect(swissFirstRound(4)).toEqual([
+      [1, 3],
+      [2, 4],
+    ]);
+  });
+});
+
+describe("swissPairing", () => {
+  it("empareja por la tabla y descansa el peor que no ha descansado", () => {
+    expect(
+      swissPairing({ ranking: [1, 2, 5, 3, 4], played: [[1, 3], [2, 4]], byes: [5] }),
+    ).toEqual([
+      [1, 2],
+      [5, 3],
+      [4, null],
+    ]);
+  });
+
+  it("evita revanchas aunque tenga que bajar en la tabla", () => {
+    expect(
+      swissPairing({ ranking: [1, 5, 2, 4, 3], played: [[1, 3], [2, 4], [1, 2], [5, 3]], byes: [5, 4] }),
+    ).toEqual([
+      // 1-5 dejaría a 2 contra 4, que ya jugaron.
+      [1, 4],
+      [5, 2],
+      [3, null],
+    ]);
+  });
+
+  it("si no hay emparejamiento sin revancha, lanza un error", () => {
+    expect(() => swissPairing({ ranking: [1, 2], played: [[1, 2]], byes: [] })).toThrow();
+  });
 });

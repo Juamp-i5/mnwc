@@ -20,6 +20,7 @@ export const STARTABLE_FORMATS = [
   "doble_eliminacion",
   "round_robin",
   "grupos",
+  "suizo",
 ] as const;
 export type StartableFormat = (typeof STARTABLE_FORMATS)[number];
 

@@ -41,3 +41,4 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 40 | ¿Hay hora fija por partido? | No; corre el plazo desde que el partido está listo (D21) |
 | 41 | ¿Quién reporta el resultado? | El capitán actual del equipo, aunque no sea el que inscribió |
 | 42 | ¿Se puede corregir un resultado ya confirmado? | Solo un admin, con motivo, mientras nada de lo que alimenta esté confirmado |
+| 43 | ¿Quién genera cada ronda del suizo? | Un admin, con un botón, cuando termina la anterior; no se genera sola |

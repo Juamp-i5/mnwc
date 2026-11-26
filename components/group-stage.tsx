@@ -16,10 +16,12 @@ function StandingsTable({
   standings,
   names,
   caption,
+  isSwiss,
 }: {
   standings: Standing[];
   names: Map<number, string>;
   caption: string;
+  isSwiss: boolean;
 }) {
   return (
     // La tabla se desplaza sola en pantallas angostas, no la página.
@@ -40,6 +42,11 @@ function StandingsTable({
               <abbr title="Perdidos">P</abbr>
             </th>
             <th scope="col" className="p-3 text-right font-medium">Juegos</th>
+            {isSwiss && (
+              <th scope="col" className="p-3 text-right font-medium">
+                <abbr title="Buchholz: victorias de sus rivales">Bu.</abbr>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y border-t">
@@ -55,6 +62,7 @@ function StandingsTable({
               <td className="whitespace-nowrap p-3 text-right">
                 {row.gamesFor}-{row.gamesAgainst}
               </td>
+              {isSwiss && <td className="p-3 text-right">{row.buchholz}</td>}
             </tr>
           ))}
         </tbody>
@@ -77,6 +85,7 @@ export function GroupStage({
   const rounds = Map.groupBy(matches, ({ round }) => round);
   const groups = Map.groupBy(standings, ({ group }) => group ?? 1);
   const hasGroups = groups.size > 1;
+  const isSwiss = matches[0]?.stageType === "suizo";
 
   return (
     <>
@@ -91,12 +100,15 @@ export function GroupStage({
               standings={rows}
               names={names}
               caption={`Posiciones${hasGroups ? ` del ${groupName(group)}` : ""}`}
+              isSwiss={isSwiss}
             />
           </div>
         ))}
         <p className="text-sm text-muted-foreground">
-          Desempate: enfrentamiento directo y diferencia de juegos. Si sigue,
-          lo decide un admin.
+          {isSwiss
+            ? "Desempate: Buchholz (victorias de sus rivales), diferencia de juegos y enfrentamiento directo. El que descansa gana la ronda."
+            : "Desempate: enfrentamiento directo y diferencia de juegos."}{" "}
+          Si sigue, lo decide un admin.
         </p>
       </section>
       <section aria-labelledby="calendario" className="grid gap-4">

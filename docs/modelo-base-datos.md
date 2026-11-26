@@ -138,6 +138,8 @@ Las posiciones de round robin y suizo las calcula la vista `clasificaciones` (`s
 - Suizo: Buchholz (suma de puntos de los rivales), diferencia de juegos y enfrentamiento directo.
 - Round robin: enfrentamiento directo y diferencia de juegos.
 
+En suizo se juegan `ceil(log2(n))` rondas, para que solo uno pueda ganarlas todas. La primera enfrenta a la mitad de arriba con la de abajo; cada siguiente la genera un admin con `generar_ronda` cuando termina la anterior [S43]: el servidor empareja por la tabla y la base valida que nadie juegue dos veces, que no se repitan cruces y que nadie descanse dos veces. Con un número impar descansa el peor clasificado que no haya descansado, y el descanso cuenta como victoria sin rival.
+
 En una etapa sin enlaces (round robin, suizo) las rondas se juegan una tras otra: al generar solo la ronda 1 queda lista, y confirmar el último partido de una ronda abre la siguiente.
 
 En eliminación directa y doble, el campeón gana el último partido jugado y los demás quedan por su última derrota: perder más tarde en la llave (ganadores, perdedores, gran final y, dentro de cada una, la ronda) da mejor lugar, y empatan los que cayeron en la misma ronda.

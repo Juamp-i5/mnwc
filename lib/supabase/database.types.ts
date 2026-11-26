@@ -576,7 +576,7 @@ isOneToOne: false
           Views: {
             "clasificaciones": {
                   Row: {
-                    "etapa_id": number,"ganados": number | null,"grupo": number | null,"juegos_contra": number | null,"juegos_favor": number | null,"jugados": number | null,"participante_id": number,"perdidos": number | null,"posicion": number | null,"puntos": number | null
+                    "buchholz": number | null,"etapa_id": number,"ganados": number | null,"grupo": number | null,"juegos_contra": number | null,"juegos_favor": number | null,"jugados": number | null,"participante_id": number,"perdidos": number | null,"posicion": number | null,"puntos": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -643,6 +643,9 @@ isOneToOne: false
                            },
 "finalizar_torneo":
 { Args: { "p_torneo_id": number }; Returns: undefined
+                           },
+"generar_ronda":
+{ Args: { "p_datos": Json,"p_etapa_id": number }; Returns: undefined
                            },
 "iniciar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
