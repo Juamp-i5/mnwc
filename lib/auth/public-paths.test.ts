@@ -14,6 +14,7 @@ describe("isPublicPath", () => {
     "/scrims",
     "/scrims/1",
     "/scrims/12345",
+    "/riot.txt",
     "/torneos/copa-lan/partidos/7",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
@@ -44,6 +45,9 @@ describe("isPublicPath", () => {
     "/scrims/abc",
     "/scrims/1/editar",
     "/scrimsx",
+    "/riot.txt/x",
+    "/RIOT.txt",
+    "/otro.txt",
     "/torneos/copa-lan/partidos",
     "/torneos/copa-lan/partidos/0",
     "/torneos/copa-lan/partidos/7/reportar",
