@@ -35,7 +35,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Base de datos, auth, realtime y storage: Supabase (Postgres)
 - Hosting: Vercel (web) + Supabase (datos)
 - Bot de Discord (después): discord.js
-- Pagos: Stripe o Mercado Pago, por decidir según moneda y países
+- Pagos: Stripe (decidido 26 nov 2026). Cobra en USD con tarjeta en todos los países de LAN; Mercado Pago cobra en la moneda de cada país y no cubre Centroamérica, y PayPal dio problemas al equipo. No se integra hasta resolver las preguntas 1 y 2.
 - Brackets: evaluar brackets-manager.js (eliminación directa, doble, round robin); suizo propio
 
 ### Despliegue (decidido 24 nov 2026)
