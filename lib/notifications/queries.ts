@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import {
+  isMatchNotification,
   isScrimNotification,
   type InvitationStatus,
   type NotificationContent,
@@ -40,6 +41,12 @@ type Row = {
       torneos: { nombre: string; slug: string };
     };
   } | null;
+  partidos: {
+    id: number;
+    etapas: { torneos: { nombre: string; slug: string } };
+    a: { inscripciones: { equipos: { nombre: string } } } | null;
+    b: { inscripciones: { equipos: { nombre: string } } } | null;
+  } | null;
   // Nulo también si la RLS ya no se la muestra.
   scrims: {
     id: number;
@@ -51,17 +58,31 @@ type Row = {
 // Los CHECK de la base garantizan estos valores.
 function toContent(row: Row): NotificationContent {
   const type = row.tipo as NotificationType;
+  if (isMatchNotification(type)) {
+    const match = row.partidos;
+    return {
+      type,
+      match: match && {
+        tournament: match.etapas.torneos.nombre,
+        teams: [
+          match.a?.inscripciones.equipos.nombre ?? null,
+          match.b?.inscripciones.equipos.nombre ?? null,
+        ],
+      },
+      ...(match && { ref: `${match.etapas.torneos.slug}/partidos/${match.id}` }),
+    };
+  }
   if (isScrimNotification(type)) {
     const scrim = row.scrims && {
       id: row.scrims.id,
       host: row.scrims.anfitrion.nombre,
       startsAt: row.scrims.inicio_en,
     };
-    // Sin la scrim no hay slug: el aviso lleva a la lista.
+    // Sin la scrim no hay ref: el aviso lleva a la lista.
     return {
       type,
       scrim,
-      ...(scrim && { slug: String(scrim.id) }),
+      ...(scrim && { ref: String(scrim.id) }),
     };
   }
   if (type === "inscripcion_torneo") {
@@ -72,7 +93,7 @@ function toContent(row: Row): NotificationContent {
       type,
       team: inscripciones.equipos.nombre,
       tournament: inscripciones.torneos.nombre,
-      slug: inscripciones.torneos.slug,
+      ref: inscripciones.torneos.slug,
       registrationStatus: isReleased ? "liberado" : status,
     };
   }
@@ -92,7 +113,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre))",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre))))",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })

@@ -8,11 +8,8 @@ import { SiteHeader } from "@/components/site-header";
 import { TournamentDate } from "@/components/tournament-date";
 import { getSession, isAdmin } from "@/lib/auth/session";
 import { getScrim, getScrimContact, type Scrim } from "@/lib/scrims/queries";
-import {
-  SCRIM_FORMATS,
-  SCRIM_ID_PATTERN,
-  scrimView,
-} from "@/lib/scrims/status";
+import { SCRIM_FORMATS, scrimView } from "@/lib/scrims/status";
+import { ID_PATTERN } from "@/lib/slug";
 import { getMyTeams } from "@/lib/teams/queries";
 import { formatRankRange } from "@/lib/tournaments/format";
 
@@ -20,7 +17,7 @@ type Params = Promise<{ id: string }>;
 
 async function readScrim(params: Params) {
   const { id } = await params;
-  return SCRIM_ID_PATTERN.test(id) ? getScrim(Number(id)) : null;
+  return ID_PATTERN.test(id) ? getScrim(Number(id)) : null;
 }
 
 export async function generateMetadata({

@@ -1,5 +1,4 @@
-import { SCRIM_ID_PATTERN } from "@/lib/scrims/status";
-import { RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/slug";
+import { ID_PATTERN, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/slug";
 
 /** Rutas que se ven sin sesión; las demás llevan a login. */
 export function isPublicPath(pathname: string): boolean {
@@ -8,11 +7,17 @@ export function isPublicPath(pathname: string): boolean {
 
   const [, section, slug, ...rest] = pathname.split("/");
   if (section === "scrims") {
-    return rest.length === 0 && SCRIM_ID_PATTERN.test(slug ?? "");
+    return rest.length === 0 && ID_PATTERN.test(slug ?? "");
   }
+  // La página de un partido: /torneos/<slug>/partidos/<id>.
+  const isMatch =
+    section === "torneos" &&
+    rest.length === 2 &&
+    rest[0] === "partidos" &&
+    ID_PATTERN.test(rest[1]);
   return (
     (section === "equipos" || section === "torneos") &&
-    rest.length === 0 &&
+    (rest.length === 0 || isMatch) &&
     slug !== undefined &&
     SLUG_PATTERN.test(slug) &&
     !RESERVED_SLUGS.includes(slug)

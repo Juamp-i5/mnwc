@@ -22,3 +22,9 @@ export const MIN_POOL_SHARE = 7000;
 export const FULL_SHARE = 10000;
 
 export const MAX_TEAMS = 1024;
+
+// Igual que torneos_grupos_ck.
+export const MIN_GROUP_SIZE = 3;
+export const MAX_GROUP_SIZE = 16;
+
+export const BEST_OF = { 1: "Al mejor de 1", 3: "Al mejor de 3", 5: "Al mejor de 5" } as const;

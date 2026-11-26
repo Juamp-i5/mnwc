@@ -30,8 +30,8 @@ function NotificationItem({
       <form action={openNotification}>
         <input type="hidden" name="notificacion_id" value={id} />
         <input type="hidden" name="tipo" value={content.type} />
-        {"slug" in content && (
-          <input type="hidden" name="slug" value={content.slug} />
+        {"ref" in content && content.ref && (
+          <input type="hidden" name="ref" value={content.ref} />
         )}
         <button
           type="submit"

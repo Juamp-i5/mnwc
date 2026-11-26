@@ -11,7 +11,9 @@ import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
 import {
   FORMATS,
+  MAX_GROUP_SIZE,
   MAX_TEAMS,
+  MIN_GROUP_SIZE,
   MIN_TEAMS,
   SCHEDULES,
 } from "@/lib/tournaments/options";
@@ -135,6 +137,34 @@ export async function TournamentFields({
             min={MIN_TEAMS}
             max={MAX_TEAMS}
             defaultValue={tournament?.capacity ?? 16}
+          />
+        </div>
+      </Group>
+      <Group title="Grupos">
+        <p id="grupos_ayuda" className="text-sm text-muted-foreground">
+          Solo con formato de grupos. Los primeros de cada grupo pasan a
+          eliminación directa.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <InputField
+            name="equipos_por_grupo"
+            label="Equipos por grupo"
+            type="number"
+            min={MIN_GROUP_SIZE}
+            max={MAX_GROUP_SIZE}
+            required={false}
+            aria-describedby="grupos_ayuda"
+            defaultValue={tournament?.groupSize ?? 4}
+          />
+          <InputField
+            name="clasifican_por_grupo"
+            label="Pasan por grupo"
+            type="number"
+            min={1}
+            max={MAX_GROUP_SIZE - 1}
+            required={false}
+            aria-describedby="grupos_ayuda"
+            defaultValue={tournament?.groupQualifiers ?? 2}
           />
         </div>
       </Group>

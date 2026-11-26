@@ -1,0 +1,138 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isAdmin, requireProfile } from "@/lib/auth/session";
+import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
+import { createClient } from "@/lib/supabase/server";
+import { startPayload } from "@/lib/tournaments/bracket";
+import { toGames } from "@/lib/tournaments/match";
+import { getMatch, getSeeding } from "@/lib/tournaments/match-queries";
+import {
+  reportSchema,
+  resolveSchema,
+  startSchema,
+  tournamentIdSchema,
+} from "@/lib/tournaments/schemas";
+
+// La base vuelve a comprobar quién llama, el estado y el marcador.
+
+const INVALID: FormState = { error: "Los datos no son válidos." };
+const FORBIDDEN: FormState = { error: "No tienes permiso para hacer esto." };
+
+async function canManage() {
+  await requireProfile();
+  return isAdmin();
+}
+
+/** La siembra y la llave se arman aquí y la base valida su forma (D19). */
+export async function startTournament(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = startSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { torneo_id, mejor_de, mejor_de_final } = parsed.data;
+  const seeding = await getSeeding(torneo_id);
+  if (seeding.length < 2) return { error: "Hacen falta al menos 2 equipos." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("iniciar_torneo", {
+    p_torneo_id: torneo_id,
+    p_datos: startPayload(
+      seeding.map(({ registrationId }) => registrationId),
+      { bestOf: mejor_de, finalBestOf: mejor_de_final },
+    ),
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function finishTournament(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = tournamentIdSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return INVALID;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("finalizar_torneo", {
+    p_torneo_id: parsed.data.torneo_id,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Del marcador elegido a los juegos de cada lado del partido. */
+async function readResult(fields: {
+  partido_id: number;
+  ganador_id: number;
+  marcador: string;
+}) {
+  const match = await getMatch(fields.partido_id, true);
+  if (!match?.a || !match.b) return null;
+  const winnerIsA = fields.ganador_id === match.a.participantId;
+  if (!winnerIsA && fields.ganador_id !== match.b.participantId) return null;
+  const games = toGames(fields.marcador, { winnerIsA, bestOf: match.bestOf });
+  return games && { ...games, winner: fields.ganador_id };
+}
+
+const INVALID_SCORE: FormState = {
+  error: "Elige un ganador y un marcador de este partido.",
+};
+
+export async function reportResult(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = reportSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await readResult(parsed.data);
+  if (!result) return INVALID_SCORE;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reportar_resultado", {
+    p_partido_id: parsed.data.partido_id,
+    p_ganador_id: result.winner,
+    p_juegos_a: result.juegos_a ?? undefined,
+    p_juegos_b: result.juegos_b ?? undefined,
+    p_por_ausencia: result.por_ausencia,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Resultado enviado." };
+}
+
+export async function resolveMatch(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = resolveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await readResult(parsed.data);
+  if (!result) return INVALID_SCORE;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("resolver_partido", {
+    p_partido_id: parsed.data.partido_id,
+    p_ganador_id: result.winner,
+    p_juegos_a: result.juegos_a ?? undefined,
+    p_juegos_b: result.juegos_b ?? undefined,
+    p_por_ausencia: result.por_ausencia,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Partido resuelto." };
+}

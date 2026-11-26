@@ -5,8 +5,11 @@ import { idSchema } from "@/lib/teams/schemas";
 import { parseLocalDateTime } from "@/lib/tournaments/dates";
 import {
   FORMATS,
+  BEST_OF,
   FULL_SHARE,
+  MAX_GROUP_SIZE,
   MAX_TEAMS,
+  MIN_GROUP_SIZE,
   MIN_POOL_SHARE,
   MIN_TEAMS,
   POOL_TYPES,
@@ -83,6 +86,8 @@ const base = z
     tipo_bolsa: oneOf(POOL_TYPES, "Elige un tipo de bolsa."),
     bolsa_fija: z.string().optional(),
     bolsa_variable: z.string().optional(),
+    equipos_por_grupo: z.string().optional(),
+    clasifican_por_grupo: z.string().optional(),
   })
   .refine((t) => t.inscripcion_abre_en < t.inscripcion_cierra_en, {
     error: "La inscripción debe cerrar después de abrir.",
@@ -105,6 +110,25 @@ const base = z
     },
   );
 
+const GROUP_SIZE_MESSAGE = `Cada grupo debe tener de ${MIN_GROUP_SIZE} a ${MAX_GROUP_SIZE} equipos.`;
+
+/** Solo con formato de grupos; en los demás no se guarda nada. */
+const groups = z
+  .object({
+    equipos_por_grupo: z.coerce
+      .number({ error: GROUP_SIZE_MESSAGE })
+      .int(GROUP_SIZE_MESSAGE)
+      .min(MIN_GROUP_SIZE, GROUP_SIZE_MESSAGE)
+      .max(MAX_GROUP_SIZE, GROUP_SIZE_MESSAGE),
+    clasifican_por_grupo: z.coerce
+      .number({ error: "Escribe cuántos pasan por grupo." })
+      .int("Escribe cuántos pasan por grupo.")
+      .min(1, "Al menos 1 equipo pasa por grupo."),
+  })
+  .refine((g) => g.clasifican_por_grupo < g.equipos_por_grupo, {
+    error: "No pueden pasar todos los equipos del grupo.",
+  });
+
 const fixedPool = hundredths("Escribe el monto de la bolsa en dólares.");
 const variablePool = hundredths("Escribe el porcentaje de la bolsa.")
   .refine((share) => share >= MIN_POOL_SHARE, {
@@ -117,7 +141,17 @@ const variablePool = hundredths("Escribe el porcentaje de la bolsa.")
 
 /** Del formulario a las columnas de torneos. */
 export const tournamentSchema = base.transform(
-  ({ cuota, bolsa_fija, bolsa_variable, ...torneo }, context) => {
+  (
+    {
+      cuota,
+      bolsa_fija,
+      bolsa_variable,
+      equipos_por_grupo,
+      clasifican_por_grupo,
+      ...torneo
+    },
+    context,
+  ) => {
     function invalid(message: string) {
       context.addIssue({ code: "custom", message });
       return z.NEVER;
@@ -128,6 +162,13 @@ export const tournamentSchema = base.transform(
       : variablePool.safeParse(bolsa_variable);
 
     if (!pool.success) return invalid(pool.error.issues[0].message);
+    const grouping =
+      torneo.formato === "grupos"
+        ? groups.safeParse({ equipos_por_grupo, clasifican_por_grupo })
+        : null;
+    if (grouping && !grouping.success) {
+      return invalid(grouping.error.issues[0].message);
+    }
     if (!isFixed && cuota === 0) {
       return invalid("Una bolsa variable necesita una cuota.");
     }
@@ -144,6 +185,8 @@ export const tournamentSchema = base.transform(
       cuota_centavos: cuota,
       bolsa_fija_centavos: isFixed ? pool.data : null,
       bolsa_variable_pb: isFixed ? null : pool.data,
+      equipos_por_grupo: grouping?.data?.equipos_por_grupo ?? null,
+      clasifican_por_grupo: grouping?.data?.clasifican_por_grupo ?? null,
     } satisfies Omit<TablesInsert<"torneos">, "slug" | "creado_por">;
   },
 );
@@ -169,6 +212,23 @@ export const cancelRegistrationSchema = z.object({
   inscripcion_id: idSchema,
   ...reason,
 });
+
+const bestOf = z.coerce
+  .number({ error: "Elige a cuántos juegos." })
+  .refine((value) => Object.hasOwn(BEST_OF, value), "Elige a cuántos juegos.");
+
+export const startSchema = tournamentIdSchema.extend({
+  mejor_de: bestOf,
+  mejor_de_final: bestOf,
+});
+
+export const reportSchema = z.object({
+  partido_id: idSchema,
+  ganador_id: idSchema,
+  marcador: z.string({ error: "Elige el marcador." }).max(5),
+});
+
+export const resolveSchema = reportSchema.extend(reason);
 
 export const releaseSchema = cancelRegistrationSchema.extend({
   jugador_id: z.uuid(),

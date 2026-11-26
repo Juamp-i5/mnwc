@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import {
+  describeMatchState,
+  formatScore,
+  roundName,
+  scoreOptions,
+  toGames,
+} from "@/lib/tournaments/match";
+
+describe("roundName", () => {
+  it.each([
+    [3, 3, "Final"],
+    [2, 3, "Semifinales"],
+    [1, 3, "Cuartos de final"],
+    [1, 4, "Octavos de final"],
+    [1, 5, "Ronda 1"],
+    [1, 1, "Final"],
+  ])("ronda %i de %i es %s", (round, total, name) => {
+    expect(roundName(round, total)).toBe(name);
+  });
+});
+
+describe("describeMatchState", () => {
+  it.each([
+    ["pendiente", null, "Esperando rivales"],
+    ["listo", null, "Por jugar"],
+    ["en_revision", "reportes_distintos", "En revisión: los reportes no coinciden"],
+    ["en_revision", "sin_reporte", "En revisión: no se reportó a tiempo"],
+    ["confirmado", null, "Terminado"],
+    ["bye", null, "Pasa sin jugar"],
+  ] as const)("%s (%s) es %s", (state, reason, text) => {
+    expect(describeMatchState(state, reason)).toBe(text);
+  });
+});
+
+describe("scoreOptions", () => {
+  it.each([
+    [1, ["1-0"]],
+    [3, ["2-0", "2-1"]],
+    [5, ["3-0", "3-1", "3-2"]],
+  ])("mejor de %i", (bestOf, options) => {
+    expect(scoreOptions(bestOf)).toEqual(options);
+  });
+});
+
+describe("toGames", () => {
+  it("pone los juegos del lado de cada equipo", () => {
+    expect(toGames("2-1", { winnerIsA: true, bestOf: 3 })).toEqual({
+      juegos_a: 2,
+      juegos_b: 1,
+      por_ausencia: false,
+    });
+    expect(toGames("2-1", { winnerIsA: false, bestOf: 3 })).toEqual({
+      juegos_a: 1,
+      juegos_b: 2,
+      por_ausencia: false,
+    });
+  });
+
+  it("por ausencia no lleva juegos", () => {
+    expect(toGames("wo", { winnerIsA: true, bestOf: 5 })).toEqual({
+      juegos_a: null,
+      juegos_b: null,
+      por_ausencia: true,
+    });
+  });
+
+  it.each(["2-0", "3-3", "1-2", "x"])("rechaza %s en una BO5", (score) => {
+    expect(toGames(score, { winnerIsA: true, bestOf: 5 })).toBeNull();
+  });
+});
+
+describe("formatScore", () => {
+  it.each([
+    [{ juegos_a: 2, juegos_b: 1, por_ausencia: false }, "2-1"],
+    [{ juegos_a: null, juegos_b: null, por_ausencia: true }, "W.O."],
+    [{ juegos_a: null, juegos_b: null, por_ausencia: false }, null],
+  ])("%j", (match, text) => {
+    expect(formatScore(match)).toBe(text);
+  });
+});

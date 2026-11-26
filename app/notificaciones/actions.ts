@@ -8,8 +8,8 @@ import { databaseErrorMessage } from "@/lib/database-errors";
 import {
   NOTIFICATION_TYPES,
   notificationHref,
+  REF_PATTERN,
 } from "@/lib/notifications/describe";
-import { SLUG_PATTERN } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/teams/schemas";
 
@@ -18,7 +18,7 @@ export type NotificationsState = { error?: string };
 const openSchema = z.object({
   notificacion_id: idSchema,
   tipo: z.enum(NOTIFICATION_TYPES),
-  slug: z.string().regex(SLUG_PATTERN).optional(),
+  ref: z.string().regex(REF_PATTERN).optional(),
 });
 
 /** La marca como leída y lleva a donde se atiende. */
@@ -27,7 +27,7 @@ export async function openNotification(formData: FormData) {
   const parsed = openSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) redirect("/notificaciones");
 
-  const { notificacion_id, tipo, slug } = parsed.data;
+  const { notificacion_id, tipo, ref } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("marcar_notificacion_leida", {
     p_notificacion_id: notificacion_id,
@@ -36,7 +36,7 @@ export async function openNotification(formData: FormData) {
   if (error) console.error(`Notificación leída: ${error.code}`);
 
   revalidatePath("/", "layout");
-  redirect(notificationHref(tipo, slug));
+  redirect(notificationHref(tipo, ref));
 }
 
 export async function markAllRead(

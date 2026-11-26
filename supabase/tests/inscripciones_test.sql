@@ -499,20 +499,21 @@ select lives_ok($$select pg_temp.editar('liga', '{"nombre": "Liga nueva", "tipo_
 select lives_ok($$select pg_temp.editar('liga', '{"cupo_equipos": 8, "minimo_equipos": 5}')$$,
   'El cupo puede subir');
 select throws_ok($$select pg_temp.editar('liga', '{"formato": "grupos"}')$$, 'P0001',
-  'Con equipos inscritos no cambian la cuota, la bolsa, el formato ni los rangos', 'El formato no');
+  'Con equipos inscritos no cambian la cuota, la bolsa, el formato, los grupos ni los rangos', 'El formato no');
 select throws_ok($$select pg_temp.editar('liga', '{"rango_min_id": 1}')$$, 'P0001', null,
   'El rango mínimo no');
 select throws_ok($$select pg_temp.editar('liga', '{"rango_max_id": 31}')$$, 'P0001', null,
   'El rango máximo no');
 select throws_ok($$select pg_temp.editar('liga', '{"bolsa_fija_centavos": 100001}')$$, 'P0001',
-  'Con equipos inscritos no cambian la cuota, la bolsa, el formato ni los rangos', 'La bolsa no');
+  'Con equipos inscritos no cambian la cuota, la bolsa, el formato, los grupos ni los rangos', 'La bolsa no');
 select throws_ok($$select pg_temp.editar('liga', '{"cuota_centavos": 1}')$$, 'P0001',
-  'Con equipos inscritos no cambian la cuota, la bolsa, el formato ni los rangos', 'La cuota no');
+  'Con equipos inscritos no cambian la cuota, la bolsa, el formato, los grupos ni los rangos', 'La cuota no');
 select throws_ok($$select pg_temp.editar('liga', '{"tipo_bolsa": "variable", "cuota_centavos": 1,
   "bolsa_fija_centavos": null, "bolsa_variable_pb": 7000}')$$, 'P0001',
-  'Con equipos inscritos no cambian la cuota, la bolsa, el formato ni los rangos',
+  'Con equipos inscritos no cambian la cuota, la bolsa, el formato, los grupos ni los rangos',
   'El tipo de bolsa no');
-select lives_ok($$select pg_temp.editar('pronto', '{"formato": "grupos", "rango_min_id": 1,
+select lives_ok($$select pg_temp.editar('pronto', '{"formato": "grupos",
+  "equipos_por_grupo": 4, "clasifican_por_grupo": 2, "rango_min_id": 1,
   "bolsa_fija_centavos": 0}')$$, 'Sin inscripciones se edita todo');
 reset role;
 

@@ -1,3 +1,5 @@
+import { type Format } from "@/lib/tournaments/options";
+
 const FIXED_STATUS = {
   borrador: "Borrador",
   en_curso: "En curso",
@@ -36,4 +38,36 @@ export function isEditable(state: TournamentState): boolean {
 
 export function isCancelable(state: TournamentState): boolean {
   return isEditable(state) || state === "en_curso";
+}
+
+/**
+ * Por qué todavía no se puede iniciar el torneo; null si ya se puede. La base
+ * lo vuelve a comprobar en iniciar_torneo.
+ */
+export function startBlocker(
+  {
+    state,
+    closesAt,
+    registered,
+    minimum,
+    format,
+  }: {
+    state: TournamentState;
+    closesAt: string;
+    registered: number;
+    minimum: number;
+    format: Format;
+  },
+  now: Date,
+): string | null {
+  if (state !== "publicado") return "El torneo no está publicado.";
+  if (now < new Date(closesAt)) return "Las inscripciones siguen abiertas.";
+  if (registered < minimum) {
+    return `Faltan equipos: hay ${registered} de un mínimo de ${minimum}.`;
+  }
+  // Los demás formatos llegan con sus generadores.
+  if (format !== "eliminacion_directa") {
+    return "Este formato todavía no se puede iniciar.";
+  }
+  return null;
 }

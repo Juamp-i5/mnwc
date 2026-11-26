@@ -52,7 +52,33 @@ describe("tournamentSchema", () => {
       tipo_bolsa: "fija",
       bolsa_fija_centavos: 0,
       bolsa_variable_pb: null,
+      equipos_por_grupo: null,
+      clasifican_por_grupo: null,
     });
+  });
+
+  it("guarda los grupos solo con formato de grupos", () => {
+    const groups = { equipos_por_grupo: "4", clasifican_por_grupo: "2" };
+    expect(parse({ formato: "grupos", ...groups }).data).toMatchObject({
+      equipos_por_grupo: 4,
+      clasifican_por_grupo: 2,
+    });
+    expect(parse(groups).data).toMatchObject({
+      equipos_por_grupo: null,
+      clasifican_por_grupo: null,
+    });
+  });
+
+  it.each([
+    [{}, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "2", clasifican_por_grupo: "1" }, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "17", clasifican_por_grupo: "1" }, "Cada grupo debe tener de 3 a 16 equipos."],
+    [{ equipos_por_grupo: "4", clasifican_por_grupo: "0" }, "Al menos 1 equipo pasa por grupo."],
+    [{ equipos_por_grupo: "4", clasifican_por_grupo: "4" }, "No pueden pasar todos los equipos del grupo."],
+  ])("con grupos rechaza %j", (groups, message) => {
+    expect(parse({ formato: "grupos", ...groups }).error?.issues[0].message).toBe(
+      message,
+    );
   });
 
   it("convierte dinero y porcentaje sin decimales flotantes", () => {

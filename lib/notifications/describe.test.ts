@@ -3,6 +3,7 @@ import {
   describeNotification,
   formatElapsed,
   notificationHref,
+  REF_PATTERN,
 } from "@/lib/notifications/describe";
 
 describe("describeNotification", () => {
@@ -51,7 +52,7 @@ describe("describeNotification de una inscripción", () => {
         type: "inscripcion_torneo",
         team: "Lobos",
         tournament: "Copa",
-        slug: "copa",
+        ref: "copa",
         registrationStatus,
       }),
     ).toEqual({ text: "Lobos te inscribió en el torneo Copa.", status });
@@ -69,7 +70,7 @@ describe("describeNotification de una scrim", () => {
     ["scrim_rechazada", `Lobos rechazó tu solicitud para la scrim del ${date}.`],
     ["scrim_cancelada", `Se canceló la scrim de Lobos del ${date}.`],
   ] as const)("%s", (type, text) => {
-    expect(describeNotification({ type, scrim, slug: "3" })).toEqual({
+    expect(describeNotification({ type, scrim, ref: "3" })).toEqual({
       text,
       status: null,
     });
@@ -88,6 +89,41 @@ describe("describeNotification de una scrim", () => {
   });
 });
 
+describe("describeNotification de un partido", () => {
+  const match = { tournament: "Copa", teams: ["Lobos", "Osos"] as [string, string] };
+
+  it.each([
+    ["partido_listo", "Lobos contra Osos en Copa está listo. Tienen 15 minutos para empezar."],
+    ["resultado_reportado", "Tu rival reportó Lobos contra Osos en Copa. Reporta tu resultado."],
+    ["partido_en_revision", "Lobos contra Osos en Copa necesita que un admin lo revise."],
+    ["partido_resuelto", "Un admin resolvió Lobos contra Osos en Copa."],
+  ] as const)("%s", (type, text) => {
+    expect(
+      describeNotification({ type, match, ref: "copa/partidos/7" }),
+    ).toEqual({ text, status: null });
+  });
+
+  it("sin el partido, un texto general", () => {
+    expect(describeNotification({ type: "partido_listo", match: null })).toEqual({
+      text: "Uno de tus partidos está listo.",
+      status: null,
+    });
+  });
+});
+
+describe("REF_PATTERN", () => {
+  it.each(["copa", "copa-lan-2", "3", "copa/partidos/7"])("acepta %s", (ref) => {
+    expect(REF_PATTERN.test(ref)).toBe(true);
+  });
+
+  it.each(["", "Copa", "copa/partidos/0", "copa/otra/7", "//evil.com", "copa/partidos/7/x"])(
+    "rechaza %s",
+    (ref) => {
+      expect(REF_PATTERN.test(ref)).toBe(false);
+    },
+  );
+});
+
 describe("notificationHref", () => {
   it.each([
     ["riot_vinculada", undefined, "/perfil/riot"],
@@ -97,8 +133,10 @@ describe("notificationHref", () => {
     ["inscripcion_torneo", undefined, "/torneos"],
     ["scrim_tomada", "3", "/scrims/3"],
     ["scrim_cancelada", undefined, "/scrims"],
-  ] as const)("%s con %s lleva a %s", (type, slug, expected) => {
-    expect(notificationHref(type, slug)).toBe(expected);
+    ["partido_listo", "copa/partidos/7", "/torneos/copa/partidos/7"],
+    ["partido_resuelto", undefined, "/torneos"],
+  ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
+    expect(notificationHref(type, ref)).toBe(expected);
   });
 });
 
