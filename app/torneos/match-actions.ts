@@ -11,6 +11,7 @@ import {
   swissPairing,
   swissRoundPayload,
 } from "@/lib/tournaments/bracket";
+import { isCapturePath } from "@/lib/tournaments/capture";
 import { tieOrder, toGames } from "@/lib/tournaments/match";
 import {
   getMatch,
@@ -126,6 +127,8 @@ export async function reportResult(
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const result = await readResult(parsed.data);
   if (!result) return INVALID_SCORE;
+  const { partido_id, captura_ruta } = parsed.data;
+  if (captura_ruta && !isCapturePath(partido_id, captura_ruta)) return INVALID;
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("reportar_resultado", {
@@ -134,6 +137,7 @@ export async function reportResult(
     p_juegos_a: result.juegos_a ?? undefined,
     p_juegos_b: result.juegos_b ?? undefined,
     p_por_ausencia: result.por_ausencia,
+    p_captura_ruta: captura_ruta ?? undefined,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -253,4 +257,30 @@ export async function generateRound(
 
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Corrige un partido confirmado mientras lo siguiente no se juegue [S42]. */
+export async function correctMatch(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = resolveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await readResult(parsed.data);
+  if (!result) return INVALID_SCORE;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("corregir_partido", {
+    p_partido_id: parsed.data.partido_id,
+    p_ganador_id: result.winner,
+    p_motivo: parsed.data.motivo,
+    p_por_ausencia: result.por_ausencia,
+    p_juegos_a: result.juegos_a ?? undefined,
+    p_juegos_b: result.juegos_b ?? undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Resultado corregido." };
 }

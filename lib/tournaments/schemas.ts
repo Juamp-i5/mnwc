@@ -231,13 +231,23 @@ export const closeStageSchema = z.object({
   mejor_de_final: bestOf,
 });
 
-export const reportSchema = z.object({
+const result = {
   partido_id: idSchema,
   ganador_id: idSchema,
   marcador: z.string({ error: "Elige el marcador." }).max(5),
+};
+
+/** La captura es opcional; su carpeta la revisa la acción con isCapturePath. */
+export const reportSchema = z.object({
+  ...result,
+  captura_ruta: z
+    .string()
+    .max(80)
+    .optional()
+    .transform((value) => value || null),
 });
 
-export const resolveSchema = reportSchema.extend(reason);
+export const resolveSchema = z.object({ ...result, ...reason });
 
 /** Los puestos llegan como puesto_<participante>; el orden lo arma tieOrder. */
 export const tieSchema = z
