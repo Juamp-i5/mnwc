@@ -149,7 +149,9 @@ select results_eq($$select tipo, grupos, estado from public.etapas
   $$values ('round_robin'::text, 1::smallint, 'en_curso'::text)$$, 'Una etapa de round robin');
 select is(pg_temp.estados(1), 'listo listo', 'La primera ronda empieza lista');
 select is(pg_temp.estados(2), 'pendiente pendiente', 'La segunda espera');
-select is((select count(*) from public.notificaciones where tipo = 'partido_listo'),
+select is((select count(*) from public.notificaciones n
+  join public.partidos p on p.id = n.partido_id
+  where n.tipo = 'partido_listo' and p.torneo_id = pg_temp.torneo()),
   4::bigint, 'Se avisa a los cuatro capitanes');
 select is((select count(*) from public.partidos where torneo_id = pg_temp.torneo() and mejor_de = 1),
   6::bigint, 'Todos al mejor de 1');
