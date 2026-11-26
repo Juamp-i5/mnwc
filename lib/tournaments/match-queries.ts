@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { seedTeams } from "@/lib/tournaments/bracket";
+import { CAPTURE_BUCKET } from "@/lib/tournaments/capture";
 import {
   type BracketSide,
   type MatchState,
@@ -157,7 +158,7 @@ export async function getMatchReports(matchId: number) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reportes_partido")
-    .select("participante_id, ganador_id, juegos_a, juegos_b, por_ausencia, creado_en")
+    .select("participante_id, ganador_id, juegos_a, juegos_b, por_ausencia, captura_ruta, creado_en")
     .eq("partido_id", matchId)
     .order("id");
   if (error) fail(error);
@@ -167,8 +168,24 @@ export async function getMatchReports(matchId: number) {
     juegos_a: row.juegos_a,
     juegos_b: row.juegos_b,
     por_ausencia: row.por_ausencia,
+    capturePath: row.captura_ruta,
     createdAt: row.creado_en,
   }));
+}
+
+/** Enlaces de una hora a las capturas; Storage solo los da a quien puede verlas. */
+export async function getCaptureUrls(paths: string[]) {
+  if (paths.length === 0) return new Map<string, string>();
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from(CAPTURE_BUCKET)
+    .createSignedUrls(paths, 3600);
+  if (error) fail(error);
+  const urls = new Map<string, string>();
+  for (const { path, signedUrl } of data) {
+    if (path && signedUrl) urls.set(path, signedUrl);
+  }
+  return urls;
 }
 
 /** Inscripciones confirmadas en orden de siembra [S34]. */

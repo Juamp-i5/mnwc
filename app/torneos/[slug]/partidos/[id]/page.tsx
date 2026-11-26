@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { reportResult, resolveMatch } from "@/app/torneos/match-actions";
+import { correctMatch, resolveMatch } from "@/app/torneos/match-actions";
 import { ActionForm } from "@/components/action-form";
 import { ReasonField } from "@/components/reason-field";
+import { ReportForm } from "@/components/report-form";
 import { ResultFields } from "@/components/result-fields";
 import { SiteHeader } from "@/components/site-header";
 import { TournamentDate } from "@/components/tournament-date";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/tournaments/match";
 import {
   getBracket,
+  getCaptureUrls,
   getMatch,
   getMatchReports,
   type Match,
@@ -79,9 +81,11 @@ function sideName(match: Match, participantId: number) {
 function Reports({
   match,
   reports,
+  captures,
 }: {
   match: Match;
   reports: Awaited<ReturnType<typeof getMatchReports>>;
+  captures: Map<string, string>;
 }) {
   if (reports.length === 0) return null;
   return (
@@ -101,6 +105,19 @@ function Reports({
             <p className="text-sm text-muted-foreground">
               <TournamentDate iso={report.createdAt} />
             </p>
+            {report.capturePath && captures.has(report.capturePath) && (
+              <a
+                href={captures.get(report.capturePath)}
+                target="_blank"
+                rel="noreferrer"
+                className="w-fit text-sm underline underline-offset-4"
+              >
+                Ver captura
+                <span className="sr-only">
+                  {" "}de {sideName(match, report.participantId)} (se abre en otra pestaña)
+                </span>
+              </a>
+            )}
           </li>
         ))}
       </ul>
@@ -130,6 +147,11 @@ async function MatchContent({ params }: { params: Params }) {
   );
   const showReports = (mySide !== undefined || canManage) && match.state !== "bye";
   const reports = showReports ? await getMatchReports(match.id) : [];
+  const captures = await getCaptureUrls(
+    reports.map(({ capturePath }) => capturePath).filter((path) => path !== null),
+  );
+  const canCorrect =
+    canManage && match.state === "confirmado" && tournament.state === "en_curso";
   const hasReported = reports.some(
     ({ participantId }) => participantId === mySide?.participantId,
   );
@@ -181,15 +203,15 @@ async function MatchContent({ params }: { params: Params }) {
           <h2 id="reportar" className="text-xl font-semibold">
             Reportar resultado
           </h2>
-          <ActionForm action={reportResult} submitLabel="Enviar resultado">
+          <ReportForm matchId={match.id}>
             <ResultFields match={match} idPrefix="reporte" />
-          </ActionForm>
+          </ReportForm>
         </section>
       )}
       {mySide && hasReported && isOpen && (
         <p>Tu equipo ya reportó. Falta el reporte del rival o la revisión de un admin.</p>
       )}
-      <Reports match={match} reports={reports} />
+      <Reports match={match} reports={reports} captures={captures} />
       {canManage && isOpen && (
         <section aria-labelledby="resolver" className="grid gap-3">
           <h2 id="resolver" className="text-xl font-semibold">
@@ -198,6 +220,21 @@ async function MatchContent({ params }: { params: Params }) {
           <ActionForm action={resolveMatch} submitLabel="Resolver partido">
             <ResultFields match={match} idPrefix="resolver" />
             <ReasonField id="motivo-resolver" />
+          </ActionForm>
+        </section>
+      )}
+      {canCorrect && (
+        <section aria-labelledby="corregir" className="grid gap-3">
+          <h2 id="corregir" className="text-xl font-semibold">
+            Corregir resultado
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Solo mientras el partido siguiente no se haya jugado ni reportado.
+            Si cambia el ganador, también cambia quién avanza.
+          </p>
+          <ActionForm action={correctMatch} submitLabel="Corregir resultado">
+            <ResultFields match={match} idPrefix="corregir" />
+            <ReasonField id="motivo-corregir" />
           </ActionForm>
         </section>
       )}
