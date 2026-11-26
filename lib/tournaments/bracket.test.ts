@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   doubleElimination,
+  playInSplit,
   swissFirstRound,
   swissPairing,
   groupStage,
@@ -305,5 +306,40 @@ describe("swissPairing", () => {
 
   it("si no hay emparejamiento sin revancha, lanza un error", () => {
     expect(() => swissPairing({ ranking: [1, 2], played: [[1, 2]], byes: [] })).toThrow();
+  });
+});
+
+describe("playInSplit", () => {
+  it.each([
+    [5, 4, 3, [4, 5]],
+    [6, 4, 2, [3, 4, 5, 6]],
+    [12, 8, 4, [5, 6, 7, 8, 9, 10, 11, 12]],
+  ])("con %i equipos la llave es de %i y entran directo %i", (teams, size, direct, playIn) => {
+    expect(playInSplit(teams)).toEqual({ size, direct, playIn });
+  });
+
+  it("con una potencia de 2 no hacen falta", () => {
+    expect(() => playInSplit(8)).toThrow();
+  });
+});
+
+describe("startPayload de play-ins", () => {
+  it("solo los que no caben, la mejor contra la peor y sin enlaces", () => {
+    expect(
+      startPayload([60, 50, 40, 30, 20, 10], { bestOf: 1, finalBestOf: 3, format: "play_ins" }),
+    ).toEqual({
+      mejor_de: 1,
+      mejor_de_final: 1,
+      participantes: [
+        { inscripcion_id: 40, semilla: 1 },
+        { inscripcion_id: 30, semilla: 2 },
+        { inscripcion_id: 20, semilla: 3 },
+        { inscripcion_id: 10, semilla: 4 },
+      ],
+      partidos: [
+        { clave: 1, ronda: 1, posicion: 1, a: 1, b: 4, ganador: null, lado_ganador: null },
+        { clave: 2, ronda: 1, posicion: 2, a: 2, b: 3, ganador: null, lado_ganador: null },
+      ],
+    });
   });
 });

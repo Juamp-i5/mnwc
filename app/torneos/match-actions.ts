@@ -15,10 +15,11 @@ import { tieOrder, toGames } from "@/lib/tournaments/match";
 import {
   getMatch,
   getSeeding,
+  getPlayInResult,
   getStageQualifiers,
   getSwissState,
 } from "@/lib/tournaments/match-queries";
-import { isStartable, type Format } from "@/lib/tournaments/options";
+import { type Format } from "@/lib/tournaments/options";
 import {
   closeStageSchema,
   stageIdSchema,
@@ -59,9 +60,7 @@ export async function startTournament(
       .maybeSingle(),
   ]);
   const format = tournament?.formato as Format | undefined;
-  if (!format || !isStartable(format)) {
-    return { error: "Este formato todavía no se puede iniciar." };
-  }
+  if (!format) return { error: "El torneo no existe." };
   if (seeding.length < 2) return { error: "Hacen falta al menos 2 equipos." };
 
   const { error } = await supabase.rpc("iniciar_torneo", {
@@ -189,8 +188,12 @@ export async function breakTie(
   return {};
 }
 
-/** Cierra la fase de grupos y guarda la llave con los clasificados (D23). */
-export async function closeGroupStage(
+/**
+ * Cierra la fase de grupos o los play-ins y guarda la llave con los que pasan
+ * (D23). En grupos, por posición; en play-ins, los que entraron directo y los
+ * ganadores, en el orden de la siembra.
+ */
+export async function closeStage(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -199,13 +202,22 @@ export async function closeGroupStage(
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const { etapa_id, mejor_de, mejor_de_final } = parsed.data;
-  const qualifiers = await getStageQualifiers(etapa_id);
-  if (qualifiers.length < 2) return { error: "Hacen falta al menos 2 clasificados." };
+  const playIns = await getPlayInResult(etapa_id);
+  let seeded: number[];
+  if (playIns.isPlayIn && playIns.tournamentId !== null) {
+    const seeding = await getSeeding(playIns.tournamentId);
+    seeded = seeding
+      .map(({ registrationId }) => registrationId)
+      .filter((id) => !playIns.entrants.has(id) || playIns.winners.has(id));
+  } else {
+    seeded = playoffSeeding(await getStageQualifiers(etapa_id));
+  }
+  if (seeded.length < 2) return { error: "Hacen falta al menos 2 clasificados." };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("cerrar_etapa", {
     p_etapa_id: etapa_id,
-    p_datos: startPayload(playoffSeeding(qualifiers), {
+    p_datos: startPayload(seeded, {
       bestOf: mejor_de,
       finalBestOf: mejor_de_final,
       format: "eliminacion_directa",

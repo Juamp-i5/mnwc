@@ -36,7 +36,7 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 34 | ¿Cómo se siembra un torneo? | Por rango promedio de los titulares inscritos; empate, por orden de inscripción. El admin puede reordenar antes de generar |
 | 36 | ¿Cómo se desempata en round robin y suizo? | Suizo: Buchholz, diferencia de juegos, enfrentamiento directo. Round robin: enfrentamiento directo, diferencia de juegos |
 | 37 | ¿Y si el empate sigue? | Lo rompe un admin con motivo; nunca al azar |
-| 38 | ¿Cómo son grupos, play-ins y la doble eliminación? | Grupos: tamaño y clasificados los fija el admin al crear el torneo (decidido); cruce 1.º A contra 2.º B. Play-ins: las semillas que no caben en la llave principal (8 o 16) juegan por los lugares restantes. Doble con gran final con reinicio |
+| 38 | ¿Cómo son grupos, play-ins y la doble eliminación? | Grupos: tamaño y clasificados los fija el admin al crear el torneo (decidido); cruce 1.º A contra 2.º B. Play-ins: la llave principal es la potencia de 2 que cabe en los inscritos y las semillas que no caben juegan una ronda por los lugares que faltan. Doble con gran final con reinicio |
 | 39 | ¿A cuántos juegos es cada partido? | El admin lo elige por etapa al iniciar; propuesta: BO1 en grupos y suizo, BO3 en eliminación, BO5 en la final |
 | 40 | ¿Hay hora fija por partido? | No; corre el plazo desde que el partido está listo (D21) |
 | 41 | ¿Quién reporta el resultado? | El capitán actual del equipo, aunque no sea el que inscribió |

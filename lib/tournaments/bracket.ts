@@ -1,6 +1,6 @@
 // Llaves propias (D19): funciones puras. La base valida la forma al guardar.
 
-import { type StartableFormat } from "@/lib/tournaments/options";
+import { type Format } from "@/lib/tournaments/options";
 
 type SeedInput = {
   registrationId: number;
@@ -343,6 +343,22 @@ export function swissRoundPayload(pairs: Pair[]) {
   };
 }
 
+/**
+ * Play-ins [S38]: la llave principal es la potencia de 2 que cabe; las mejores
+ * semillas entran directo y las demás juegan una ronda por los lugares que
+ * faltan.
+ */
+export function playInSplit(teamCount: number) {
+  const size = 2 ** Math.floor(Math.log2(teamCount));
+  if (size === teamCount) throw new Error("La llave queda completa sin play-ins");
+  const direct = 2 * size - teamCount;
+  return {
+    size,
+    direct,
+    playIn: Array.from({ length: teamCount - direct }, (_, i) => direct + i + 1),
+  };
+}
+
 /** Lo que recibe iniciar_torneo, a partir de la siembra. */
 export function startPayload(
   seededRegistrationIds: number[],
@@ -354,7 +370,7 @@ export function startPayload(
   }: {
     bestOf: number;
     finalBestOf: number;
-    format: StartableFormat;
+    format: Format;
     /** Solo con formato de grupos. */
     groupSize?: number;
   },
@@ -386,6 +402,27 @@ export function startPayload(
       gran_final_reinicio: true,
       participantes,
       partidos: doubleElimination(seededRegistrationIds.length),
+    };
+  }
+  if (format === "play_ins") {
+    const { playIn } = playInSplit(seededRegistrationIds.length);
+    return {
+      mejor_de: bestOf,
+      mejor_de_final: bestOf,
+      participantes: playIn.map((seed, index) => ({
+        inscripcion_id: seededRegistrationIds[seed - 1],
+        semilla: index + 1,
+      })),
+      // La mejor contra la peor; cada partido es una final.
+      partidos: Array.from({ length: playIn.length / 2 }, (_, i) => ({
+        clave: i + 1,
+        ronda: 1,
+        posicion: i + 1,
+        a: i + 1,
+        b: playIn.length - i,
+        ganador: null,
+        lado_ganador: null,
+      })),
     };
   }
   if (format === "suizo") {

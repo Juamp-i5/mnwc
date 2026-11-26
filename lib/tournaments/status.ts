@@ -1,5 +1,3 @@
-import { isStartable, type Format } from "@/lib/tournaments/options";
-
 const FIXED_STATUS = {
   borrador: "Borrador",
   en_curso: "En curso",
@@ -50,13 +48,11 @@ export function startBlocker(
     closesAt,
     registered,
     minimum,
-    format,
   }: {
     state: TournamentState;
     closesAt: string;
     registered: number;
     minimum: number;
-    format: Format;
   },
   now: Date,
 ): string | null {
@@ -64,10 +60,6 @@ export function startBlocker(
   if (now < new Date(closesAt)) return "Las inscripciones siguen abiertas.";
   if (registered < minimum) {
     return `Faltan equipos: hay ${registered} de un mínimo de ${minimum}.`;
-  }
-  // Los demás formatos llegan con sus generadores.
-  if (!isStartable(format)) {
-    return "Este formato todavía no se puede iniciar.";
   }
   return null;
 }
