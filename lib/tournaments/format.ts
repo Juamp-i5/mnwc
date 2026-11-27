@@ -5,6 +5,11 @@ const money = new Intl.NumberFormat("es-MX", {
 });
 const number = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 
+/** Centavos a "USD 10.00". */
+export function formatMoney(cents: number): string {
+  return money.format(cents / 100);
+}
+
 export type PrizePool =
   | { type: "fija"; amount: number }
   | { type: "variable"; share: number };
