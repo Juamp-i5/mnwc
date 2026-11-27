@@ -243,14 +243,14 @@ isOneToOne: false
                   ]
                 },"notificaciones": {
                   Row: {
-                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"partido_id": number | null,"perfil_id": string,"riot_id": string | null,"scrim_id": number | null,"tipo": string
+                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"riot_id": string | null,"scrim_id": number | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"partido_id"?: number | null,"perfil_id": string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo": string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo": string
                   }
                   Update: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"partido_id"?: number | null,"perfil_id"?: string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -264,6 +264,12 @@ isOneToOne: true
       columns: ["invitacion_id"]
 isOneToOne: true
       referencedRelation: "invitaciones_equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_pago_premio_id_fkey"
+      columns: ["pago_premio_id"]
+isOneToOne: false
+      referencedRelation: "pagos_premios"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notificaciones_partido_id_fkey"
@@ -282,6 +288,50 @@ isOneToOne: false
       columns: ["scrim_id"]
 isOneToOne: false
       referencedRelation: "scrims"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pagos_premios": {
+                  Row: {
+                    "actualizado_en": string,"anulado_en": string | null,"beneficiario_id": string,"comprobante_ruta": string | null,"creado_en": string,"estado": string,"id": number,"inscripcion_id": number,"moneda": string,"monto_centavos": number,"pagado_en": string | null,"pagado_por": string | null,"premio_torneo_id": number,"torneo_id": number,"verificado_en": string | null,"verificado_por": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"anulado_en"?: string | null,"beneficiario_id": string,"comprobante_ruta"?: string | null,"creado_en"?: string,"estado"?: string,"id"?: never,"inscripcion_id": number,"moneda"?: string,"monto_centavos": number,"pagado_en"?: string | null,"pagado_por"?: string | null,"premio_torneo_id": number,"torneo_id": number,"verificado_en"?: string | null,"verificado_por"?: string | null
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"anulado_en"?: string | null,"beneficiario_id"?: string,"comprobante_ruta"?: string | null,"creado_en"?: string,"estado"?: string,"id"?: never,"inscripcion_id"?: number,"moneda"?: string,"monto_centavos"?: number,"pagado_en"?: string | null,"pagado_por"?: string | null,"premio_torneo_id"?: number,"torneo_id"?: number,"verificado_en"?: string | null,"verificado_por"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pagos_premios_beneficiario_id_fkey"
+      columns: ["beneficiario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_premios_inscripcion_fk"
+      columns: ["inscripcion_id","torneo_id"]
+isOneToOne: false
+      referencedRelation: "inscripciones"
+      referencedColumns: ["id","torneo_id"]
+    },{
+      foreignKeyName: "pagos_premios_pagado_por_fkey"
+      columns: ["pagado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_premios_premio_fk"
+      columns: ["premio_torneo_id","torneo_id"]
+isOneToOne: false
+      referencedRelation: "premios_torneo"
+      referencedColumns: ["id","torneo_id"]
+    },{
+      foreignKeyName: "pagos_premios_verificado_por_fkey"
+      columns: ["verificado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -594,6 +644,9 @@ isOneToOne: false
 "anonimizar_perfil":
 { Args: { "p_perfil_id": string }; Returns: undefined
                            },
+"anular_premio":
+{ Args: { "p_motivo": string,"p_pago_id": number }; Returns: undefined
+                           },
 "cambiar_rol_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: undefined
                            },
@@ -676,6 +729,9 @@ isOneToOne: false
 "marcar_notificaciones_leidas":
 { Args: { "p_hasta_id": number }; Returns: undefined
                            },
+"marcar_premio_pagado":
+{ Args: { "p_comprobante_ruta": string,"p_pago_id": number }; Returns: undefined
+                           },
 "publicar_scrim":
 { Args: { "p_equipo_id": number,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number }; Returns: number
                            },
@@ -721,6 +777,9 @@ isOneToOne: false
                            },
 "transferir_capitania":
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"verificar_premio":
+{ Args: { "p_pago_id": number }; Returns: undefined
                            },
 "vincular_cuenta_riot":
 { Args: { "p_etiqueta": string,"p_metodo": string,"p_nombre_juego": string,"p_perfil_id": string,"p_puuid": string,"p_rango_id"?: number,"p_region": string }; Returns: number

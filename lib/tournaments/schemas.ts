@@ -266,3 +266,12 @@ export const tieSchema = z
 export const releaseSchema = cancelRegistrationSchema.extend({
   jugador_id: z.uuid(),
 });
+
+export const prizeIdSchema = z.object({ pago_id: idSchema });
+
+/** La carpeta del comprobante la revisa la acción con isProofPath. */
+export const prizePaidSchema = prizeIdSchema.extend({
+  comprobante_ruta: z.string({ error: "Sube el comprobante del pago." }).max(80),
+});
+
+export const prizeVoidSchema = prizeIdSchema.extend(reason);

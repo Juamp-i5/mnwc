@@ -1,6 +1,6 @@
 # Modelo de base de datos
 
-> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026); el resto se revisa antes de escribir su SQL. Fase 3 (scrims) **escrita** el 26 nov 2026, pendiente de aprobar en el PR. Fase 4 **aprobada** el 26 nov 2026 (D19–D23).
+> Estado: decisiones y fase 1 **aprobadas** (23 nov 2026). De la fase 2, **torneos, premios_torneo, inscripciones e inscripciones_jugadores aprobados** (24 nov 2026) y **pagos_premios** (27 nov 2026); pagos y reembolsos se revisan antes de escribir su SQL. Fase 3 (scrims) **escrita** el 26 nov 2026, pendiente de aprobar en el PR. Fase 4 **aprobada** el 26 nov 2026 (D19–D23).
 > **[S#]** = supuesto de `preguntas-abiertas.md`. Si cambia la respuesta, cambia lo marcado.
 
 ## 1. Alcance
@@ -391,12 +391,17 @@ Montos, pagador e inscripción no se modifican (trigger). Un torneo gratis no ge
 
 | Columna | Tipo | Regla |
 |---|---|---|
+| torneo_id | bigint | Para las FK compuestas: premio e inscripción del mismo torneo |
 | premio_torneo_id, inscripcion_id | bigint | FK; del mismo torneo. Único por premio entre no anulados [S23] |
 | beneficiario_id | uuid | FK. Capitán de la inscripción [S20] |
 | monto_centavos, moneda | bigint, text | Fijados al finalizar (D9) |
 | estado | text | `pendiente`, `pagado`, `verificado`, `anulado` |
 | comprobante_ruta | text? | Bucket privado; obligatorio desde `pagado` |
-| verificado_por | uuid? | FK. Quién verifica: [S24] |
+| pagado_en, pagado_por | timestamptz?, uuid? | Desde `pagado` |
+| verificado_en, verificado_por | timestamptz?, uuid? | FK. Quién verifica: un admin [S24] |
+| anulado_en | timestamptz? | Solo en `anulado` |
+
+Se crean al finalizar el torneo (`crear_premios`), uno por lugar con premio y monto mayor que cero; un empate en un lugar con premio no deja finalizar. Marcar pagado exige el comprobante, ya subido a `comprobantes/<pago>/`, y avisa al capitán (`premio_pagado`). Verificar y anular son de admin y quedan auditados; un premio verificado no se anula.
 
 ### Fase 3
 

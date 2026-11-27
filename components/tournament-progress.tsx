@@ -9,6 +9,7 @@ import {
 import { ActionForm } from "@/components/action-form";
 import { Bracket, MatchItem } from "@/components/bracket";
 import { GroupStage } from "@/components/group-stage";
+import { PrizePayments } from "@/components/prize-payments";
 import { ReasonField } from "@/components/reason-field";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
@@ -315,7 +316,10 @@ export async function TournamentProgress({
   return (
     <>
       {tournament.state === "finalizado" && (
-        <Standings tournamentId={tournament.id} />
+        <>
+          <Standings tournamentId={tournament.id} />
+          <PrizePayments tournamentId={tournament.id} canManage={canManage} />
+        </>
       )}
       {[...stages].map(([stageId, list]) =>
         hasTable(list[0].stageType) ? (

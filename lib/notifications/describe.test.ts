@@ -89,6 +89,24 @@ describe("describeNotification de una scrim", () => {
   });
 });
 
+describe("describeNotification de un premio", () => {
+  it("dice cuánto y de qué torneo", () => {
+    expect(
+      describeNotification({
+        type: "premio_pagado",
+        prize: { tournament: "Copa", amount: 10000 },
+        ref: "copa",
+      }).text,
+    ).toMatch(/^Se pagó tu premio de USD\s100\.00 en Copa\. El comprobante está en el torneo\.$/);
+  });
+
+  it("sin el premio, un texto general", () => {
+    expect(describeNotification({ type: "premio_pagado", prize: null }).text).toBe(
+      "Se pagó uno de tus premios.",
+    );
+  });
+});
+
 describe("describeNotification de un partido", () => {
   const match = { tournament: "Copa", teams: ["Lobos", "Osos"] as [string, string] };
 
@@ -135,6 +153,7 @@ describe("notificationHref", () => {
     ["scrim_cancelada", undefined, "/scrims"],
     ["partido_listo", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["partido_resuelto", undefined, "/torneos"],
+    ["premio_pagado", "copa", "/torneos/copa"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
   });

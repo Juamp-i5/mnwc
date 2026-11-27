@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/lib/tournaments/dates";
+import { formatMoney } from "@/lib/tournaments/format";
 
 const HREFS = {
   riot_vinculada: "/perfil/riot",
@@ -13,6 +14,7 @@ const HREFS = {
   resultado_reportado: "/torneos",
   partido_en_revision: "/torneos",
   partido_resuelto: "/torneos",
+  premio_pagado: "/torneos",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
@@ -66,7 +68,12 @@ const SCRIM_TEXTS = {
 
 export type MatchNotificationType = Exclude<
   NotificationType,
-  ScrimNotificationType | "riot_vinculada" | "riot_fallida" | "invitacion_equipo" | "inscripcion_torneo"
+  | ScrimNotificationType
+  | "riot_vinculada"
+  | "riot_fallida"
+  | "invitacion_equipo"
+  | "inscripcion_torneo"
+  | "premio_pagado"
 >;
 
 const MATCH_TEXTS = {
@@ -139,6 +146,12 @@ export type NotificationContent =
         teams: [string | null, string | null];
       } | null;
       ref?: string;
+    }
+  // prize es null si ya no puede ver el pago.
+  | {
+      type: "premio_pagado";
+      prize: { tournament: string; amount: number } | null;
+      ref?: string;
     };
 
 export function describeNotification(content: NotificationContent): {
@@ -165,6 +178,13 @@ export function describeNotification(content: NotificationContent): {
       return {
         text: `${content.team} te inscribió en el torneo ${content.tournament}.`,
         status: REGISTRATION_STATUSES[content.registrationStatus],
+      };
+    case "premio_pagado":
+      return {
+        text: content.prize
+          ? `Se pagó tu premio de ${formatMoney(content.prize.amount)} en ${content.prize.tournament}. El comprobante está en el torneo.`
+          : "Se pagó uno de tus premios.",
+        status: null,
       };
     case "partido_listo":
     case "resultado_reportado":

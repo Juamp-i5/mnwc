@@ -47,6 +47,10 @@ type Row = {
     a: { inscripciones: { equipos: { nombre: string } } } | null;
     b: { inscripciones: { equipos: { nombre: string } } } | null;
   } | null;
+  pagos_premios: {
+    monto_centavos: number;
+    premios_torneo: { torneos: { nombre: string; slug: string } };
+  } | null;
   // Nulo también si la RLS ya no se la muestra.
   scrims: {
     id: number;
@@ -58,6 +62,17 @@ type Row = {
 // Los CHECK de la base garantizan estos valores.
 function toContent(row: Row): NotificationContent {
   const type = row.tipo as NotificationType;
+  if (type === "premio_pagado") {
+    const prize = row.pagos_premios;
+    return {
+      type,
+      prize: prize && {
+        tournament: prize.premios_torneo.torneos.nombre,
+        amount: prize.monto_centavos,
+      },
+      ...(prize && { ref: prize.premios_torneo.torneos.slug }),
+    };
+  }
   if (isMatchNotification(type)) {
     const match = row.partidos;
     return {
@@ -113,7 +128,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre))))",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre)))), pagos_premios(monto_centavos, premios_torneo!pagos_premios_premio_fk(torneos(nombre, slug)))",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })
