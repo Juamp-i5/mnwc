@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireProfile, requireUser } from "@/lib/auth/session";
+import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
 import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileFormState = {
@@ -68,4 +71,33 @@ export async function updateUsername(
 
   revalidatePath("/", "layout");
   return { username, saved: true };
+}
+
+/**
+ * Anonimiza el perfil y da de baja al usuario en Auth (D11). La función de la
+ * base impide hacerlo con equipos que capitanea o inscripciones activas.
+ */
+export async function deleteAccount(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId, username } = await requireProfile();
+  if (formData.get("confirmacion") !== username) {
+    return { error: "Escribe tu nombre de usuario exacto para confirmar." };
+  }
+
+  // Sesión verificada: la llave secreta solo llama a la función de service_role.
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("anonimizar_perfil", { p_perfil_id: userId });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  // Sin borrar la fila: perfiles apunta a auth.users sin cascada. Si falla, el
+  // perfil ya está anonimizado y requireUser no deja volver a entrar.
+  const { error: authError } = await admin.auth.admin.deleteUser(userId, true);
+  if (authError) console.error(`Baja en Auth: ${authError.status}`);
+
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/auth/error?motivo=cuenta_eliminada");
 }
