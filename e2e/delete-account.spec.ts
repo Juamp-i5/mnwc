@@ -8,7 +8,7 @@ async function deleteAccount(page: Page, confirmation: string) {
   await page.goto("/perfil");
   await page.getByRole("button", { name: "Eliminar cuenta" }).click();
   const dialog = page.getByRole("dialog", { name: "¿Eliminar tu cuenta?" });
-  await dialog.getByLabel("Escribe tu nombre de usuario para confirmar").fill(confirmation);
+  await dialog.getByLabel(/^Para confirmar, escribe tu usuario/).fill(confirmation);
   await dialog.getByRole("button", { name: "Eliminar mi cuenta" }).click();
   return dialog;
 }
@@ -20,7 +20,7 @@ test("un jugador elimina su cuenta y su perfil queda anónimo", async ({ newPlay
 
   const dialog = await deleteAccount(page, "otro_nombre");
   await expect(dialog.getByText("Escribe tu nombre de usuario exacto para confirmar.")).toBeVisible();
-  await dialog.getByLabel("Escribe tu nombre de usuario para confirmar").fill(username);
+  await dialog.getByLabel(/^Para confirmar, escribe tu usuario/).fill(username);
   await dialog.getByRole("button", { name: "Eliminar mi cuenta" }).click();
   await expect(page).toHaveURL("/auth/error?motivo=cuenta_eliminada");
   await expect(page.getByText("Esta cuenta fue eliminada.")).toBeVisible();

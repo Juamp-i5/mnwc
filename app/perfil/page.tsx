@@ -48,7 +48,7 @@ async function ProfileForm() {
           >
             <div className="grid gap-2">
               <Label htmlFor="confirmacion">
-                Escribe tu nombre de usuario para confirmar
+                Para confirmar, escribe tu usuario: {username}
               </Label>
               <Input
                 id="confirmacion"
