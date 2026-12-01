@@ -10,6 +10,7 @@ import { expectUnread, notification, openNotifications } from "./notifications";
 import { createFullTeam, registerDirectly } from "./registrations";
 import { type Player } from "./teams";
 import { createDraft, expect, expectStatus, publish, test } from "./tournaments";
+import { text } from "./fixtures";
 
 test("un torneo de eliminación directa se juega de principio a fin", async ({
   newAdmin,
@@ -56,7 +57,7 @@ test("un torneo de eliminación directa se juega de principio a fin", async ({
   );
   await expectMatchState(c1.page, "Por jugar");
   await report(c1.page, t1, "2-0");
-  await expect(c1.page.getByText("Tu equipo ya reportó")).toBeVisible();
+  await expect(text(c1.page, "Tu equipo ya reportó")).toBeVisible();
 
   await openMatch(c4.page, tournament.path, t1, t4);
   await report(c4.page, t1, "2-0");
