@@ -2,7 +2,6 @@ import { z } from "zod";
 import { SLUG_PATTERN } from "@/lib/slug";
 import { type TablesInsert } from "@/lib/supabase/database.types";
 import { idSchema } from "@/lib/teams/schemas";
-import { parseLocalDateTime } from "@/lib/tournaments/dates";
 import {
   FORMATS,
   BEST_OF,
@@ -32,13 +31,14 @@ function hundredths(error: string) {
     });
 }
 
+/**
+ * Un instante con su zona, como lo manda DateTimeField: el navegador ya
+ * convirtió la hora de quien escribe a UTC. Sin zona no se sabe qué hora es.
+ */
 export function localDateTime(error: string) {
-  return z.string({ error }).transform((value, context) => {
-    const iso = parseLocalDateTime(value);
-    if (iso) return iso;
-    context.addIssue({ code: "custom", message: error });
-    return z.NEVER;
-  });
+  return z.iso
+    .datetime({ offset: true, error })
+    .transform((value) => new Date(value).toISOString());
 }
 
 // Un campo vacío envía "" y uno ausente, undefined.

@@ -53,17 +53,22 @@ export async function getMyTeams(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("jugadores_equipos")
-    .select("tipo, rol_juego, es_capitan, cargo, equipos(id, nombre, slug)")
+    .select(
+      "tipo, rol_juego, es_capitan, cargo, equipos(id, nombre, slug, equipos_servidores(servidor))",
+    )
     .eq("perfil_id", userId)
     .is("salida_en", null)
     .order("creado_en");
   if (error) fail(error);
 
-  return data.map((row) => ({
-    team: row.equipos,
-    ...toPosition(row),
-    ...toMembership(row),
-  }));
+  return data.map((row) => {
+    const { equipos_servidores, ...team } = row.equipos;
+    return {
+      team: { ...team, servers: equipos_servidores.map(({ servidor }) => servidor) },
+      ...toPosition(row),
+      ...toMembership(row),
+    };
+  });
 }
 
 /** Equipo público con su roster actual; null si no existe. */
@@ -71,7 +76,9 @@ export const getTeam = cache(async (slug: string) => {
   const supabase = await createClient();
   const { data: team, error } = await supabase
     .from("equipos")
-    .select("id, nombre, region, logo_ruta, disuelto_en, tag, enfoque, redes_equipos(red, usuario)")
+    .select(
+      "id, nombre, logo_ruta, disuelto_en, tag, enfoque, redes_equipos(red, usuario), equipos_servidores(servidor)",
+    )
     .eq("slug", slug)
     .maybeSingle();
   if (error) fail(error);
@@ -87,10 +94,22 @@ export const getTeam = cache(async (slug: string) => {
     .order("creado_en");
   if (membersError) fail(membersError);
 
+  // De qué servidores tiene cuenta cada miembro: dice si el equipo puede jugar.
+  const { data: accounts, error: accountsError } = await supabase
+    .from("cuentas_riot")
+    .select("perfil_id, region")
+    .in(
+      "perfil_id",
+      members.map(({ perfil_id }) => perfil_id),
+    );
+  if (accountsError) fail(accountsError);
+
   return {
     id: team.id,
     name: team.nombre,
-    region: team.region,
+    servers: team.equipos_servidores
+      .map(({ servidor }) => servidor)
+      .toSorted(),
     logoUrl:
       team.logo_ruta &&
       supabase.storage.from(LOGO_BUCKET).getPublicUrl(team.logo_ruta).data
@@ -108,6 +127,9 @@ export const getTeam = cache(async (slug: string) => {
     members: members.map((row) => ({
       userId: row.perfil_id,
       username: row.perfiles.nombre_usuario,
+      accountServers: accounts
+        .filter(({ perfil_id }) => perfil_id === row.perfil_id)
+        .map(({ region }) => region),
       ...toPosition(row),
       ...toMembership(row),
     })),

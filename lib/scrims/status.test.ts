@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scrimView, type ScrimState } from "@/lib/scrims/status";
+import { describeServers, scrimView, type ScrimState } from "@/lib/scrims/status";
 
 const now = new Date("2026-12-01T12:00:00Z");
 const future = "2026-12-02T01:00:00Z";
@@ -28,6 +28,13 @@ describe("scrimView", () => {
       showContact: false,
     });
     expect(view("disponible", []).acceptTeamIds).toEqual([]);
+  });
+
+  it("dice dónde se juega o, si no se sabe, dónde se busca", () => {
+    expect(describeServers({ server: "NA", offeredServers: ["EUW", "NA"] })).toBe("NA");
+    expect(describeServers({ server: null, offeredServers: ["EUW", "NA"] })).toBe(
+      "EUW / NA",
+    );
   });
 
   it("empezada, una disponible ya no se acepta ni se cancela", () => {

@@ -17,7 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { getSession } from "@/lib/auth/session";
+import { getServers } from "@/lib/servers";
+import { accountCoverage } from "@/lib/teams/coverage";
 import { TEAM_FOCUS } from "@/lib/teams/details";
+import { STARTERS } from "@/lib/tournaments/registration";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
 import { getSentInvitations, getTeam } from "@/lib/teams/queries";
@@ -35,7 +38,7 @@ export async function generateMetadata({
   if (!team) return { title: "Equipo no encontrado" };
   return {
     title: team.name,
-    description: `Roster de ${team.name}, equipo de la región ${team.region}.`,
+    description: `Roster de ${team.name}, equipo de ${team.servers.join(", ")}.`,
     robots: team.isDissolved ? { index: false } : undefined,
   };
 }
@@ -82,11 +85,12 @@ async function TeamContent({ params }: { params: Params }) {
           <p className="text-muted-foreground">
             {team.isDissolved
               ? "Equipo disuelto"
-              : `Región ${team.region} · ${TEAM_FOCUS[team.focus]}`}
+              : `${team.servers.length === 1 ? "Servidor" : "Servidores"} ${team.servers.join(", ")} · ${TEAM_FOCUS[team.focus]}`}
           </p>
         </div>
       </div>
       {!team.isDissolved && <SocialLinkList links={team.links} />}
+      {!team.isDissolved && <Coverage team={team} />}
       {!team.isDissolved && (
         <section aria-labelledby="roster" className="grid gap-3">
           <h2 id="roster" className="text-xl font-semibold">
@@ -140,9 +144,49 @@ async function TeamContent({ params }: { params: Params }) {
   );
 }
 
+/** Por servidor del equipo: si tiene 5 titulares con cuenta de Riot ahí. */
+function Coverage({ team }: { team: Team }) {
+  const rows = accountCoverage(team.members, team.servers);
+  return (
+    <section aria-labelledby="cuentas" className="grid gap-3">
+      <h2 id="cuentas" className="text-xl font-semibold">
+        Cuentas por servidor
+      </h2>
+      <ul className="divide-y rounded-xl border">
+        {rows.map(({ server, starters, substitutes, isReady }) => (
+          <li
+            key={server}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4"
+          >
+            <span className="font-semibold">{server}</span>
+            <span className="text-sm text-muted-foreground">
+              {starters} de {STARTERS} titulares y {substitutes}{" "}
+              {substitutes === 1 ? "suplente" : "suplentes"} con cuenta
+            </span>
+            <span
+              className={
+                isReady
+                  ? "w-full text-sm font-semibold"
+                  : "w-full text-sm text-muted-foreground"
+              }
+            >
+              {isReady
+                ? "Puede inscribirse a torneos de este servidor."
+                : `Faltan ${STARTERS - starters} titulares con cuenta en ${server}.`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Para el propietario y los managers; la base lo vuelve a comprobar. */
 async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean }) {
-  const invitations = await getSentInvitations(team.id);
+  const [invitations, servers] = await Promise.all([
+    getSentInvitations(team.id),
+    getServers(),
+  ]);
 
   return (
     <>
@@ -212,6 +256,29 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
               De 2 a 4 letras o números. Vacío, el equipo no lleva tag.
             </p>
           </div>
+          <fieldset className="grid gap-2" aria-describedby="servidores-ayuda">
+            <legend className="mb-1 text-sm font-medium">Servidores</legend>
+            <p id="servidores-ayuda" className="text-sm text-muted-foreground">
+              Donde juega el equipo: al menos uno. Las scrims se juegan entre
+              equipos del mismo servidor; los torneos, por ahora, solo en LAN.
+            </p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+              {servers.map(({ code, name }) => (
+                <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="servidores"
+                    value={code}
+                    defaultChecked={team.servers.includes(code)}
+                    className="size-4 accent-primary"
+                  />
+                  <span>
+                    <span className="font-semibold">{code}</span> · {name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="grid gap-2">
             <Label htmlFor="enfoque">Enfoque</Label>
             <Select id="enfoque" name="enfoque" defaultValue={team.focus}>

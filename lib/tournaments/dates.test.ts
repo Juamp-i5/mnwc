@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDateTime,
+  isTimeZone,
   parseLocalDateTime,
+  timeZoneLabel,
   toLocalDateTime,
 } from "@/lib/tournaments/dates";
 
@@ -61,5 +63,39 @@ describe("formatDateTime", () => {
 
   it("la medianoche es 00:00", () => {
     expect(formatDateTime("2026-12-06T06:00:00Z")).toContain("00:00");
+  });
+});
+
+describe("con la zona horaria del dispositivo", () => {
+  it.each([
+    // Nueva York cambia de horario: -5 en diciembre, -4 en julio.
+    ["2026-12-05T18:00", "America/New_York", "2026-12-05T23:00:00.000Z"],
+    ["2027-07-05T18:00", "America/New_York", "2027-07-05T22:00:00.000Z"],
+    ["2026-12-05T18:00", "Europe/Madrid", "2026-12-05T17:00:00.000Z"],
+    ["2026-12-05T18:00", "Asia/Tokyo", "2026-12-05T09:00:00.000Z"],
+    ["2026-12-05T18:00", "America/Sao_Paulo", "2026-12-05T21:00:00.000Z"],
+  ])("%s en %s es %s", (value, zone, expected) => {
+    expect(parseLocalDateTime(value, zone)).toBe(expected);
+    expect(toLocalDateTime(expected, zone)).toBe(value);
+  });
+
+  it("una hora que no existe por el cambio de horario se rechaza", () => {
+    // En Nueva York, el 8 de marzo de 2026 se salta de 2:00 a 3:00.
+    expect(parseLocalDateTime("2026-03-08T02:30", "America/New_York")).toBeNull();
+  });
+
+  it("muestra la hora y la zona de quien mira", () => {
+    const iso = "2026-12-06T00:30:00Z";
+    expect(formatDateTime(iso, "Asia/Tokyo")).toContain("09:30");
+    expect(formatDateTime(iso, "America/Lima")).toContain("19:30");
+    expect(timeZoneLabel(iso, "America/Lima")).toBe("GMT-5");
+    expect(timeZoneLabel(iso, "Asia/Kolkata")).toBe("GMT+5:30");
+    expect(timeZoneLabel(iso, "UTC")).toBe("GMT+0");
+  });
+
+  it("una zona que no existe no es válida", () => {
+    expect(isTimeZone("America/Mexico_City")).toBe(true);
+    expect(isTimeZone("Marte/Olympus")).toBe(false);
+    expect(isTimeZone("")).toBe(false);
   });
 });

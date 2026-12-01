@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { soloRank, type RiotId } from "@/lib/riot/rules";
+import { RIOT_PLATFORMS, type ServerCode } from "@/lib/riot/servers";
 
 export type RiotFailure = "not_found" | "busy" | "unavailable";
 export type RiotResult<T> =
@@ -41,9 +42,11 @@ export function createRiotApi({
   timeoutMs = 5000,
 }: RiotApiOptions) {
   const local = baseUrl ? localOrigin(baseUrl) : undefined;
-  // Las cuentas se consultan por continente; lo demás, en el servidor LAN.
+  // Una cuenta se encuentra desde cualquier continente; el ícono y el rango
+  // se piden al servidor donde juega.
   const americas = local ?? "https://americas.api.riotgames.com";
-  const lan = local ?? "https://la1.api.riotgames.com";
+  const platform = (server: ServerCode) =>
+    local ?? `https://${RIOT_PLATFORMS[server]}.api.riotgames.com`;
 
   // name identifica la llamada en el registro: la URL lleva datos del jugador.
   async function get<T>(
@@ -82,20 +85,20 @@ export function createRiotApi({
       );
     },
 
-    /** Ícono actual; not_found si la cuenta no juega en LAN. */
-    findIcon(puuid: string) {
+    /** Ícono actual; not_found si la cuenta no juega en ese servidor. */
+    findIcon(puuid: string, server: ServerCode) {
       return get(
         "ícono",
-        `${lan}/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(puuid)}`,
+        `${platform(server)}/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(puuid)}`,
         iconSchema,
       );
     },
 
     /** Rango de SoloQ; null si no está clasificado. */
-    findSoloRank(puuid: string) {
+    findSoloRank(puuid: string, server: ServerCode) {
       return get(
         "rango",
-        `${lan}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
+        `${platform(server)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
         rankSchema,
       );
     },

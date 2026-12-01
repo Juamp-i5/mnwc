@@ -26,7 +26,8 @@ type Scrim = {
 };
 
 /**
- * Qué ve y qué puede hacer quien capitanea los equipos `captained`. La base
+ * Qué ve y qué puede hacer quien administra los equipos `captained`. Acepta
+ * cualquier equipo, juegue o no en el servidor: se ponen de acuerdo. La base
  * vuelve a comprobarlo todo; esto solo decide qué botones mostrar.
  */
 export function scrimView(
@@ -60,4 +61,15 @@ export function scrimView(
       role !== null && (state === "confirmada" || (isPending && isUpcoming)),
     showContact: role !== null && (state === "confirmada" || state === "jugada"),
   };
+}
+
+/** Donde se juega o, si todavía no se sabe, dónde se busca: "EUW / NA". */
+export function describeServers({
+  server,
+  offeredServers,
+}: {
+  server: string | null;
+  offeredServers: string[];
+}): string {
+  return server ?? offeredServers.join(" / ");
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { PODIUM, sortAchievements } from "@/lib/profile/achievements";
 import { SOCIAL_NETWORK_KEYS, type SocialLinks } from "@/lib/profile/social";
-import { getLinkedAccount } from "@/lib/riot/server";
+import { getLinkedAccounts } from "@/lib/riot/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles, type Position } from "@/lib/teams/positions";
@@ -40,8 +40,8 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [riot, links, teams, podiums] = await Promise.all([
-    getLinkedAccount(profile.id),
+  const [accounts, links, teams, podiums] = await Promise.all([
+    getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
       .from("jugadores_equipos")
@@ -66,7 +66,7 @@ export const getPublicProfile = cache(async (username: string) => {
 
   return {
     username: profile.nombre_usuario,
-    riot,
+    accounts,
     links,
     teams: teams.data.map((row) => ({
       name: row.equipos.nombre,

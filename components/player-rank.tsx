@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/tournaments/dates";
+import { LocalDate } from "@/components/local-time";
 
 /** Rango de SoloQ y cuándo se leyó de Riot. */
 export function PlayerRank({
@@ -14,7 +14,7 @@ export function PlayerRank({
       {updatedAt && (
         <>
           {" "}
-          (al <time dateTime={updatedAt}>{formatDate(updatedAt)}</time>)
+          (al <LocalDate iso={updatedAt} />)
         </>
       )}
     </>

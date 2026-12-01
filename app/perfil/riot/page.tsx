@@ -6,11 +6,12 @@ import { unlinkRiotAccount } from "@/app/perfil/riot/actions";
 import { CenteredCard } from "@/components/centered-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RiotAutoCheck, RiotSearchForm } from "@/components/riot-forms";
+import { getServers } from "@/lib/servers";
 import { SiteHeader } from "@/components/site-header";
 import { SiteImage } from "@/components/site-image";
 import { requireProfile } from "@/lib/auth/session";
 import {
-  getLinkedAccount,
+  getLinkedAccounts,
   getVerification,
   isRiotEnabled,
 } from "@/lib/riot/server";
@@ -37,12 +38,14 @@ function statusMessage(isLinked: boolean, verification: Verification | null) {
   return null;
 }
 
-function LinkedAccount({ riotId, rank }: { riotId: string; rank: string }) {
+type Account = Awaited<ReturnType<typeof getLinkedAccounts>>[number];
+
+function LinkedAccount({ id, riotId, server, rank }: Account) {
   return (
-    <div className="grid gap-4">
+    <li className="grid gap-3 p-4">
       <dl className="grid gap-2 text-sm">
         <div>
-          <dt className="text-muted-foreground">Riot ID</dt>
+          <dt className="text-muted-foreground">Riot ID en {server}</dt>
           <dd className="break-words text-base font-medium">{riotId}</dd>
         </div>
         <div>
@@ -52,13 +55,14 @@ function LinkedAccount({ riotId, rank }: { riotId: string; rank: string }) {
       </dl>
       <ConfirmDialog
         action={unlinkRiotAccount}
-        fields={{}}
+        fields={{ cuenta_id: id }}
         label="Desvincular"
+        ariaLabel={`Desvincular ${riotId}`}
         title="¿Desvincular la cuenta?"
         description={`${riotId} dejará de aparecer en tu perfil. Para volver a vincularla tendrás que verificarla otra vez.`}
         confirmLabel="Sí, desvincular"
       />
-    </div>
+    </li>
   );
 }
 
@@ -99,19 +103,42 @@ async function RiotAccount() {
   const { userId } = await requireProfile();
   if (!isRiotEnabled()) notFound();
 
-  const account = await getLinkedAccount(userId);
-  const verification = account ? null : await getVerification(userId);
+  const [accounts, verification, servers] = await Promise.all([
+    getLinkedAccounts(userId),
+    getVerification(userId),
+    getServers(),
+  ]);
   const pending = verification?.failed ? null : verification;
+  // Una por servidor: solo se ofrecen los que le faltan.
+  const free = servers.filter(
+    ({ code }) => !accounts.some(({ server }) => server === code),
+  );
 
   return (
     <div className="grid gap-6">
       {/* Siempre presente: así el lector de pantalla anuncia el cambio. */}
       <p role="status" className="text-sm font-medium empty:sr-only">
-        {statusMessage(account !== null, verification)}
+        {statusMessage(accounts.length > 0 && !verification, verification)}
       </p>
-      {account && <LinkedAccount {...account} />}
+      {accounts.length > 0 && (
+        <ul aria-label="Cuentas vinculadas" className="divide-y rounded-xl border">
+          {accounts.map((account) => (
+            <LinkedAccount key={account.id} {...account} />
+          ))}
+        </ul>
+      )}
       {pending && <PendingVerification {...pending} />}
-      {!account && <RiotSearchForm isRetry={pending !== null} />}
+      {free.length > 0 && (
+        <section aria-labelledby="vincular" className="grid gap-3">
+          <h2 id="vincular" className="font-semibold">
+            {accounts.length > 0 ? "Vincular otra cuenta" : "Vincular una cuenta"}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Una por servidor. Para jugar un torneo necesitas la de su servidor.
+          </p>
+          <RiotSearchForm isRetry={pending !== null} servers={free} />
+        </section>
+      )}
     </div>
   );
 }
@@ -121,8 +148,8 @@ export default function RiotPage() {
     <>
       <SiteHeader checkRiot={false} />
       <CenteredCard
-        title="Cuenta de Riot"
-        description="Tu Riot ID y tu rango serán públicos."
+        title="Cuentas de Riot"
+        description="Tus Riot ID y tus rangos serán públicos."
       >
         <div className="grid gap-6">
           <Suspense fallback={<p>Cargando…</p>}>

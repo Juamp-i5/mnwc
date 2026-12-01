@@ -144,3 +144,42 @@ test("las páginas de scrims son accesibles", async ({ newPlayer, page }) => {
   await host.page.goto(path);
   await confirmIn(host.page, "Cancelar scrim", "Cancelar scrim");
 });
+
+test("una scrim se busca en varios servidores y quien acepta elige uno", async ({
+  newPlayer,
+}) => {
+  const host = await newPlayer();
+  const hostTeam = await createTeam(host.page);
+  // El anfitrión juega en LAN y NA.
+  const details = host.page.getByRole("region", { name: "Datos del equipo" });
+  await details.getByRole("checkbox", { name: /^NA/ }).check();
+  await details.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(details.getByText("Datos guardados.")).toBeVisible();
+
+  await host.page.goto("/scrims/crear");
+  await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
+  await host.page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
+  await host.page.getByRole("checkbox", { name: "LAN" }).check();
+  await host.page.getByRole("checkbox", { name: "NA" }).check();
+  await host.page.getByRole("button", { name: "Publicar scrim" }).click();
+  await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
+  const path = new URL(host.page.url()).pathname;
+  await expect(host.page.getByRole("main")).toContainText("Se busca enLAN / NA");
+
+  // Aparece al filtrar por cualquiera de los dos.
+  const available = host.page.getByRole("region", { name: "Disponibles" });
+  await host.page.goto("/scrims?servidor=NA");
+  await expect(available.getByRole("link", { name: hostTeam.name })).toBeVisible();
+  await host.page.goto("/scrims?servidor=EUW");
+  await expect(available.getByRole("link", { name: hostTeam.name })).toHaveCount(0);
+
+  // Un equipo que solo juega en LAN la acepta en NA: se ponen de acuerdo.
+  const rival = await captainWithTeam(newPlayer);
+  await rival.page.goto(path);
+  await rival.page.getByRole("button", { name: `Aceptar la scrim con ${rival.team}` }).click();
+  const dialog = rival.page.getByRole("dialog");
+  await dialog.getByLabel("¿En qué servidor la juegan?").selectOption("NA");
+  await dialog.getByRole("button", { name: "Aceptar scrim" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(rival.page.getByRole("main")).toContainText("ServidorNA");
+});

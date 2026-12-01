@@ -10,7 +10,7 @@ Resolver antes de construir la función correspondiente.
 |---|---|---|
 | Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fuera de la v1 | Alcance |
 | Varios servidores; lema "la mejor liga amateur del continente" | Resuelto: torneos solo en LAN; la plataforma, para todos los servidores. El lema es aspiración de marca (30 nov 2026) | Alcance |
-| Hora local de cada jugador | Fechas en hora del centro de México | Torneos |
+| Hora local de cada jugador | Resuelto: cada quien ve y captura las fechas en la zona de su dispositivo (30 nov 2026) | Torneos |
 | Español, inglés y portugués de Brasil | Interfaz en español | `CLAUDE.md` |
 | Sistema de apuestas o predicciones | Riot prohíbe apuestas y azar | Reglas de Riot |
 | Un usuario inscribe más de un equipo al mismo torneo | Resuelto: quien administra varios equipos los inscribe, pero juega en uno solo (30 nov 2026) | Reglas de negocio |

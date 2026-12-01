@@ -65,7 +65,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Se puede guardar un torneo con cuota, pero no publicarlo hasta que haya pagos.
 - Mínimo de equipos obligatorio, de 4 o más (supuesto de la pregunta 32). Bolsa variable de 70 % o más; bolsa fija de 70 % o más de cuota × cupo.
-- Las fechas se capturan y se muestran en hora del centro de México.
+- Las fechas se guardan en UTC y se capturan y muestran en la zona horaria del dispositivo de cada quien, con la zona escrita (por ejemplo, "18:00 (tu hora, GMT-6)"). Antes de que el navegador la conozca se ve la del centro de México (30 nov 2026).
 - Publicado, se edita todo mientras no haya inscripciones. No vuelve a borrador ni se borra; se cancela con un motivo que solo queda en la auditoría.
 - Inscripciones: el capitán inscribe sin que el jugador acepte; se le avisa y un admin puede liberarlo. Un equipo inscrito no se disuelve hasta que el torneo termine o se cancele; salir sí se puede. El rango guardado se acepta aunque sea viejo y se muestra su fecha. Un suplente que no cumple no impide inscribir: queda fuera y el capitán lo ve antes de confirmar.
 
@@ -81,6 +81,14 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - `/jugadores/<usuario>` es pública y muestra el Riot ID con su rango, los equipos actuales, los podios en torneos finalizados (1.º a 3.º) y las redes del jugador.
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
 - Sin fecha de nacimiento ni celular (no hay edad mínima: serían datos de menores) y sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre capitanes de una scrim confirmada.
+
+## Servidores (decidido con Carlos, 30 nov 2026)
+
+- Perfiles, cuentas de Riot, equipos y scrims son de cualquier servidor: LAN, LAS, NA, BR, EUW, EUNE, TR, ME, KR, JP, OCE, SEA, TW, VN y RU (tabla `servidores`). Los torneos siguen solo en LAN.
+- La cuenta de Riot se verifica en su servidor (el ícono y el rango se piden a la plataforma de ese servidor; la cuenta se busca en `americas`, que encuentra cuentas de todos).
+- Cada jugador vincula una cuenta de Riot por servidor (supuesto: no dos del mismo servidor, para que un torneo sepa con cuál entra).
+- Cada equipo juega en uno o más servidores; empieza en LAN y los cambia el propietario o un manager. La página del equipo muestra, por servidor, cuántos titulares tienen cuenta ahí. Una scrim se busca en uno o más de los servidores del anfitrión (sin elegir, en todos). La acepta cualquier equipo, juegue o no en ese servidor: se ponen de acuerdo con las cuentas. Si se busca en varios, quien acepta elige en cuál se juega; al rechazarla vuelve a buscarse en todos.
+- En un torneo, cada jugador entra con su cuenta del servidor del torneo; sin ella queda fuera al inscribir. Cuando haya torneos en otros servidores, el mismo equipo podrá inscribirse en cada uno si tiene los titulares con cuenta ahí.
 
 ## Roles del equipo (decidido con Carlos, 30 nov 2026)
 

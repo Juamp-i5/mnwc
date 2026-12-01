@@ -7,7 +7,7 @@ import {
 
 describe("describeProblem", () => {
   it.each([
-    ["sin_cuenta", "no tiene una cuenta de Riot vinculada"],
+    ["sin_cuenta", "no tiene cuenta de Riot vinculada en el servidor del torneo"],
     ["ya_inscrito", "ya está inscrito con otro equipo"],
     ["sin_rango", "su cuenta no está clasificada en SoloQ"],
     ["rango_bajo", "su rango es menor que el mínimo"],

@@ -6,7 +6,7 @@ describe("databaseErrorMessage", () => {
     ["equipos_nombre_uk", "Ya existe un equipo con ese nombre."],
     ["invitaciones_equipos_pendiente_uk", "Ya tiene una invitación pendiente."],
     ["jugadores_equipos_miembro_uk", "El jugador ya está en el equipo."],
-    ["cuentas_riot_perfil_id_uk", "Ya tienes una cuenta de Riot vinculada."],
+    ["cuentas_riot_perfil_region_uk", "Ya tienes una cuenta vinculada en ese servidor."],
   ])("explica la restricción %s", (constraint, expected) => {
     const message = `duplicate key value violates unique constraint "${constraint}"`;
     expect(databaseErrorMessage({ code: "23505", message })).toBe(expected);

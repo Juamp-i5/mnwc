@@ -428,14 +428,14 @@ select is((select capitan_id from public.inscripciones where id = pg_temp.inscri
 -- ---------------------------------------------------------------------------
 
 select pg_temp.como(14);
-select throws_ok($$select public.desvincular_cuenta_riot()$$, 'P0001',
+select throws_ok($$select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))$$, 'P0001',
   'La cuenta está inscrita en un torneo que no ha terminado',
   'No se desvincula una cuenta inscrita');
 reset role;
 select is((select perfil_id from public.cuentas_riot where puuid = 'prueba-ins-14'), pg_temp.u(14),
   'La cuenta sigue vinculada');
 select pg_temp.como(18);
-select lives_ok($$select public.desvincular_cuenta_riot()$$, 'El staff sí desvincula la suya');
+select lives_ok($$select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))$$, 'El staff sí desvincula la suya');
 reset role;
 set local role service_role;
 select throws_ok(format('select public.anonimizar_perfil(%L)', pg_temp.u(14)), 'P0001',
@@ -484,7 +484,7 @@ select results_eq($$
 $$, $$values (pg_temp.u(2), 'liberar_jugador'::text, 'No quería'::text, pg_temp.u(14)::text)$$,
   'Liberar queda auditado una vez');
 select pg_temp.como(14);
-select lives_ok($$select public.desvincular_cuenta_riot()$$, 'Ya liberado, desvincula su cuenta');
+select lives_ok($$select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))$$, 'Ya liberado, desvincula su cuenta');
 select is((select count(*) from public.inscripciones_jugadores
   where jugador_id = pg_temp.u(14) and torneo_id = pg_temp.torneo('copa')), 1::bigint,
   'El jugador liberado sigue viendo su fila');
@@ -638,7 +638,7 @@ select lives_ok($$select public.disolver_equipo(pg_temp.equipo('e'))$$,
   'Cancelado el torneo, el equipo se puede disolver');
 reset role;
 select pg_temp.como(41);
-select lives_ok($$select public.desvincular_cuenta_riot()$$,
+select lives_ok($$select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))$$,
   'Y el jugador puede desvincular su cuenta');
 reset role;
 select pg_temp.como(2);
@@ -656,7 +656,7 @@ select throws_ok($$select pg_temp.liberar(15)$$, 'P0001', 'El torneo ya terminó
   'En uno terminado no se libera');
 reset role;
 select pg_temp.como(15);
-select lives_ok($$select public.desvincular_cuenta_riot()$$, 'Terminado el torneo, se desvincula');
+select lives_ok($$select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))$$, 'Terminado el torneo, se desvincula');
 reset role;
 select pg_temp.como(13);
 select lives_ok($$select public.disolver_equipo(pg_temp.equipo('a'))$$,

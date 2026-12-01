@@ -19,6 +19,8 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
 
   await details.getByLabel("Tag", { exact: true }).fill(tag.toLowerCase());
   await details.getByLabel("Enfoque").selectOption("academia");
+  await details.getByRole("checkbox", { name: /^EUW/ }).check();
+  await details.getByRole("checkbox", { name: /^LAN/ }).uncheck();
   await details.getByLabel("Twitch").fill("@lobos_lan");
   await details.getByRole("button", { name: "Guardar datos" }).click();
   await expect(details.getByText("Datos guardados.")).toBeVisible();
@@ -28,7 +30,7 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   await expect(
     visitor.getByRole("heading", { level: 1, name: `Tag ${tag} ${team.name}` }),
   ).toBeVisible();
-  await expect(text(visitor, "Región LAN · Academia")).toBeVisible();
+  await expect(text(visitor, "Servidor EUW · Academia")).toBeVisible();
   await expect(visitor.getByRole("link", { name: /Twitch/ })).toHaveAttribute(
     "href",
     "https://www.twitch.tv/lobos_lan",

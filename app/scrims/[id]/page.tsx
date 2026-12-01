@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TournamentDate } from "@/components/tournament-date";
 import { getSession, isAdmin } from "@/lib/auth/session";
 import { getScrim, getScrimContact, type Scrim } from "@/lib/scrims/queries";
-import { SCRIM_FORMATS, scrimView } from "@/lib/scrims/status";
+import { describeServers, SCRIM_FORMATS, scrimView } from "@/lib/scrims/status";
 import { ID_PATTERN } from "@/lib/slug";
 import { getMyTeams } from "@/lib/teams/queries";
 import { formatRankRange } from "@/lib/tournaments/format";
@@ -29,7 +29,7 @@ export async function generateMetadata({
   if (!scrim) return { title: "Scrim no encontrada" };
   return {
     title: `Scrim de ${scrim.host.nombre}`,
-    description: `Scrim ${SCRIM_FORMATS[scrim.format].toLowerCase()} en la región ${scrim.server}.`,
+    description: `Scrim ${SCRIM_FORMATS[scrim.format].toLowerCase()} en ${describeServers(scrim)}.`,
   };
 }
 
@@ -143,7 +143,9 @@ async function ScrimContent({ params }: { params: Params }) {
             <TournamentDate iso={scrim.startsAt} />
           </Detail>
           <Detail label="Formato">{SCRIM_FORMATS[scrim.format]}</Detail>
-          <Detail label="Servidor">{scrim.server}</Detail>
+          <Detail label={scrim.server ? "Servidor" : "Se busca en"}>
+            {describeServers(scrim)}
+          </Detail>
           <Detail label="Rango buscado">
             {formatRankRange(scrim.minRank, scrim.maxRank)}
           </Detail>

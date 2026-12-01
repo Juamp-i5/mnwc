@@ -3,7 +3,7 @@ const CONSTRAINT_MESSAGES = {
   equipos_tag_uk: "Ese tag ya lo usa otro equipo.",
   invitaciones_equipos_pendiente_uk: "Ya tiene una invitación pendiente.",
   jugadores_equipos_miembro_uk: "El jugador ya está en el equipo.",
-  cuentas_riot_perfil_id_uk: "Ya tienes una cuenta de Riot vinculada.",
+  cuentas_riot_perfil_region_uk: "Ya tienes una cuenta vinculada en ese servidor.",
 };
 
 /** Traduce un error de la base sin mostrar detalles internos. */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isServerCode, type ServerCode } from "@/lib/riot/servers";
 import { SCRIM_FORMATS, type ScrimFormat } from "@/lib/scrims/status";
 import { idSchema } from "@/lib/teams/schemas";
 import { localDateTime, rank } from "@/lib/tournaments/schemas";
@@ -15,6 +16,10 @@ export const publishSchema = z
     }),
     rango_min_id: rank,
     rango_max_id: rank,
+    // Sin marcar ninguno: todos los del equipo.
+    servidores: z
+      .array(z.custom<ServerCode>(isServerCode, "Elige servidores de la lista."))
+      .default([]),
   })
   // La base lo vuelve a exigir con su propia hora.
   .refine(({ inicio_en }) => Date.parse(inicio_en) > Date.now(), {
@@ -30,7 +35,14 @@ export const publishSchema = z
     },
   );
 
-export const acceptSchema = z.object({ ...scrimId, equipo_id: idSchema });
+const server = z.custom<ServerCode>(isServerCode, "Elige un servidor de la lista.");
+
+/** servidor: en cuál se juega, si la scrim se busca en varios. */
+export const acceptSchema = z.object({
+  ...scrimId,
+  equipo_id: idSchema,
+  servidor: z.preprocess((value) => value || undefined, server.optional()),
+});
 
 export const respondSchema = z.object({
   ...scrimId,

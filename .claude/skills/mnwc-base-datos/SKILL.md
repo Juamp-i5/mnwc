@@ -47,7 +47,7 @@ Actúa como diseñador senior. Responde en español y explica cada decisión par
 - **Equipos:** roster principal de hasta 10 (5 titulares + 5 suplentes) más staff. El máximo se valida en una función que bloquea la fila del equipo, porque un CHECK no cuenta filas. Roles de juego: top, jungla, mid, adc, support, coach, fill. Un propietario por equipo (índice único parcial sobre `cargo`); managers sin límite; `es_capitan` es solo la etiqueta de quién dirige en partida y reporta resultados.
 - **Un jugador, un equipo por torneo:** `inscripciones_jugadores` con `torneo_id` y FK compuesta `(inscripcion_id, torneo_id)` hacia `inscripciones`, e índice único parcial `(torneo_id, jugador_id)` sobre filas activas.
 - **Regiones:** CHECK; hoy solo LAN, ampliable a NA, BR y LAS.
-- **Cuentas de Riot:** tabla aparte del perfil (puuid único, riot_id, región, rango, verificada, método).
+- **Cuentas de Riot:** tabla aparte del perfil (puuid único, riot_id, región, rango, verificada, método); una por servidor y perfil.
 - **Torneos:** formato (eliminación directa, doble, suizo, round robin, grupos, play-ins), categoría de elo, rango mínimo y máximo, horario fijo o flexible, cupo, mínimo de equipos, fechas de inscripción y estado con transiciones válidas. Solo los admins crean.
 - **Bolsa:** fija o variable; en variable, porcentaje configurable. Reparto en `premios_torneo` (lugar, porcentaje o monto), aunque hoy el 1.º gane todo.
 - **Dinero:** centavos en `bigint` (`monto_centavos`) y moneda `USD`. Nunca float. Guarda por separado cuota, comisión y total.

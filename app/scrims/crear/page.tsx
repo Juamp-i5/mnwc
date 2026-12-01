@@ -3,17 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { publishScrim } from "@/app/scrims/actions";
 import { ActionForm } from "@/components/action-form";
-import {
-  InputField,
-  SelectField,
-  type Option,
-} from "@/components/form-fields";
+import { SelectField, type Option } from "@/components/form-fields";
+import { DateTimeField } from "@/components/local-time";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
 import { SCRIM_FORMATS } from "@/lib/scrims/status";
 import { getMyTeams } from "@/lib/teams/queries";
-import { TIME_ZONE_LABEL } from "@/lib/tournaments/dates";
 import { getRanks } from "@/lib/tournaments/queries";
 
 export const metadata: Metadata = { title: "Publicar scrim" };
@@ -34,6 +30,8 @@ async function PublishForm() {
     );
   }
 
+  // Los servidores de sus equipos; la base revisa que el elegido sea del equipo.
+  const servers = [...new Set(captained.flatMap(({ team }) => team.servers))].toSorted();
   const rankOptions: Option[] = [
     ["", "Cualquiera"],
     ...ranks.map(({ id, name }): Option => [id, name]),
@@ -46,11 +44,29 @@ async function PublishForm() {
         label="Equipo"
         options={captained.map(({ team }): Option => [team.id, team.nombre])}
       />
-      <InputField
-        name="inicio_en"
-        label={`Fecha y hora de inicio (${TIME_ZONE_LABEL})`}
-        type="datetime-local"
-      />
+      {servers.length > 1 && (
+        <fieldset className="grid gap-2" aria-describedby="servidores-ayuda">
+          <legend className="mb-1 text-sm font-medium">Servidores</legend>
+          <p id="servidores-ayuda" className="text-sm text-muted-foreground">
+            Dónde buscas scrim, de los servidores de tu equipo. Sin marcar
+            ninguno, en todos. Quien la acepte elige en cuál se juega.
+          </p>
+          <div className="flex flex-wrap gap-x-5">
+            {servers.map((code) => (
+              <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="servidores"
+                  value={code}
+                  className="size-4 accent-primary"
+                />
+                {code}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <DateTimeField name="inicio_en" label="Fecha y hora de inicio" />
       <SelectField
         name="formato"
         label="Formato"

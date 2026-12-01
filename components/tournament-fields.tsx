@@ -3,10 +3,10 @@ import {
   SelectField,
   type Option,
 } from "@/components/form-fields";
+import { DateTimeField } from "@/components/local-time";
 import { PrizePoolFields } from "@/components/prize-pool-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TIME_ZONE_LABEL, toLocalDateTime } from "@/lib/tournaments/dates";
 import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
 import {
@@ -44,7 +44,6 @@ export async function TournamentFields({
     ["", "Sin límite"],
     ...ranks.map(({ id, name }): Option => [id, name]),
   ];
-  const date = (iso?: string) => iso && toLocalDateTime(iso);
 
   return (
     <>
@@ -96,27 +95,21 @@ export async function TournamentFields({
         </div>
       </Group>
       <Group title="Fechas">
-        <p className="text-sm text-muted-foreground">
-          En {TIME_ZONE_LABEL}.
-        </p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <InputField
+          <DateTimeField
             name="inscripcion_abre_en"
             label="Abre la inscripción"
-            type="datetime-local"
-            defaultValue={date(tournament?.opensAt)}
+            defaultIso={tournament?.opensAt}
           />
-          <InputField
+          <DateTimeField
             name="inscripcion_cierra_en"
             label="Cierra la inscripción"
-            type="datetime-local"
-            defaultValue={date(tournament?.closesAt)}
+            defaultIso={tournament?.closesAt}
           />
-          <InputField
+          <DateTimeField
             name="inicio_en"
             label="Empieza el torneo"
-            type="datetime-local"
-            defaultValue={date(tournament?.startsAt)}
+            defaultIso={tournament?.startsAt}
           />
         </div>
       </Group>
