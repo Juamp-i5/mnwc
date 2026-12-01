@@ -5,9 +5,10 @@ import {
 } from "@/app/scrims/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
+import { DateTimeField } from "@/components/local-time";
 import { ReasonField } from "@/components/reason-field";
 import { type Scrim } from "@/lib/scrims/queries";
-import { type scrimView } from "@/lib/scrims/status";
+import { SCRIM_FORMATS, type scrimView } from "@/lib/scrims/status";
 
 type View = ReturnType<typeof scrimView>;
 
@@ -62,6 +63,39 @@ export function ScrimActions({
                 options={scrim.offeredServers.map((code): Option => [code, code])}
               />
             )}
+            <details className="grid gap-3">
+              <summary className="cursor-pointer text-sm underline underline-offset-4">
+                Proponer otro horario o formato (opcional)
+              </summary>
+              <div className="grid gap-3 pt-3">
+                <p className="text-sm text-muted-foreground">
+                  El anfitrión acepta la propuesta al confirmar, o la rechaza y la
+                  scrim vuelve a estar disponible. Deja vacío lo que no cambies.
+                </p>
+                <DateTimeField
+                  name="inicio_en"
+                  id={`inicio_en-${teamId}`}
+                  label="Empieza"
+                  optional
+                />
+                <DateTimeField
+                  name="fin_en"
+                  id={`fin_en-${teamId}`}
+                  label="Termina"
+                  optional
+                />
+                <SelectField
+                  name="formato"
+                  id={`formato-${teamId}`}
+                  label="Formato"
+                  options={[
+                    ["", "El mismo"],
+                    ...Object.entries(SCRIM_FORMATS),
+                  ]}
+                  defaultValue=""
+                />
+              </div>
+            </details>
           </ConfirmDialog>
         );
       })}
@@ -71,7 +105,11 @@ export function ScrimActions({
             action={respondScrim}
             fields={{ ...fields, aceptar: "true" }}
             label="Confirmar"
-            title={`¿Confirmar contra ${scrim.rival?.nombre}?`}
+            title={
+              scrim.proposal
+                ? `¿Confirmar contra ${scrim.rival?.nombre} con su contrapropuesta?`
+                : `¿Confirmar contra ${scrim.rival?.nombre}?`
+            }
             description="Se avisará a su propietario y cada uno verá el Discord del otro."
             confirmLabel="Confirmar scrim"
             variant="default"

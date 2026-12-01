@@ -4,16 +4,21 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ScrimCard } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
+import { TimeZoneInput } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { getSession } from "@/lib/auth/session";
 import { isServerCode } from "@/lib/riot/servers";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
+import { matchesFilters, parseScrimFilters } from "@/lib/scrims/filters";
 import { getAvailableScrims, getTeamScrims } from "@/lib/scrims/queries";
 import { scrimView } from "@/lib/scrims/status";
 import { getMyTeams } from "@/lib/teams/queries";
+import { getTeamSummaries } from "@/lib/teams/summary";
+import { getRanks } from "@/lib/tournaments/queries";
 
 export const metadata: Metadata = {
   title: "Scrims",
@@ -84,24 +89,50 @@ async function TeamScrims() {
 }
 
 async function AvailableScrims({ searchParams }: { searchParams: SearchParams }) {
-  const requested = firstParam((await searchParams).servidor);
-  // Un servidor desconocido se ignora.
+  const params = await searchParams;
+  const requested = firstParam(params.servidor);
+  // Un filtro desconocido se ignora.
   const server = isServerCode(requested) ? requested : undefined;
-  const [scrims, servers] = await Promise.all([
+  const filters = parseScrimFilters(params);
+  const [found, servers, ranks] = await Promise.all([
     getAvailableScrims(server),
     getServers(),
+    getRanks(),
   ]);
+  const summaries = await getTeamSummaries(
+    found.map(({ hostId, server: played }) => ({ id: hostId, server: played })),
+  );
+  const scrims = found.filter((scrim) =>
+    matchesFilters(scrim, summaries.get(scrim.hostId)?.averageRank?.id ?? null, filters),
+  );
+  const isFiltered =
+    server !== undefined ||
+    filters.minRankId !== null ||
+    filters.maxRankId !== null ||
+    filters.day !== null;
+  const rankOptions = [
+    <option key="" value="">
+      Cualquiera
+    </option>,
+    ...ranks.map(({ id, name }) => (
+      <option key={id} value={id}>
+        {name}
+      </option>
+    )),
+  ];
+
   return (
     <section aria-labelledby="disponibles" className="grid gap-3">
       <h2 id="disponibles" className="text-xl font-semibold">
         Disponibles
       </h2>
       <Form
-        key={server}
+        key={JSON.stringify([server, filters])}
         action="/scrims"
         aria-label="Filtrar scrims"
-        className="flex flex-wrap items-end gap-3"
+        className="grid gap-3 sm:grid-cols-2"
       >
+        <TimeZoneInput />
         <div className="grid gap-2">
           <Label htmlFor="servidor">Servidor</Label>
           <Select id="servidor" name="servidor" defaultValue={server ?? ""}>
@@ -113,20 +144,56 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
             ))}
           </Select>
         </div>
-        <Button type="submit" variant="outline">
-          Filtrar
-        </Button>
+        <div className="grid gap-2">
+          <Label htmlFor="fecha">Día</Label>
+          <Input id="fecha" name="fecha" type="date" defaultValue={filters.day ?? ""} />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="rango_min">Rango promedio: desde</Label>
+          <Select
+            id="rango_min"
+            name="rango_min"
+            defaultValue={filters.minRankId ?? ""}
+          >
+            {rankOptions}
+          </Select>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="rango_max">Rango promedio: hasta</Label>
+          <Select
+            id="rango_max"
+            name="rango_max"
+            defaultValue={filters.maxRankId ?? ""}
+          >
+            {rankOptions}
+          </Select>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <Button type="submit" variant="outline">
+            Filtrar
+          </Button>
+          {isFiltered && (
+            <Link href="/scrims" className="text-sm underline underline-offset-4">
+              Quitar filtros
+            </Link>
+          )}
+        </div>
       </Form>
       {scrims.length === 0 && (
         <p className="text-muted-foreground">
-          {server
-            ? `No hay scrims disponibles en ${server} por ahora.`
+          {isFiltered
+            ? "No hay scrims disponibles con estos filtros."
             : "No hay scrims disponibles por ahora."}
         </p>
       )}
       <ul className="grid gap-3">
         {scrims.map((scrim) => (
-          <ScrimCard key={scrim.id} scrim={scrim} label="Disponible" />
+          <ScrimCard
+            key={scrim.id}
+            scrim={scrim}
+            label="Disponible"
+            hostSummary={summaries.get(scrim.hostId)}
+          />
         ))}
       </ul>
     </section>
@@ -145,10 +212,10 @@ export default function ScrimsPage({
         <div className="grid gap-2">
           <h1 className="text-3xl font-bold">Scrims</h1>
           <p className="text-muted-foreground">
-            Partidas de práctica entre equipos del mismo servidor. El
-            propietario o un manager publican la fecha y otro equipo la acepta;
-            cuando el anfitrión confirma, cada uno ve el Discord del otro para
-            organizarse.
+            Partidas de práctica entre equipos. El propietario o un manager
+            publican el horario y otro equipo la acepta, tal cual o proponiendo
+            cambios; cuando el anfitrión confirma, cada uno ve el Discord del
+            otro. Después de jugar, cada equipo califica al otro.
           </p>
         </div>
         <Suspense fallback={<p>Cargando…</p>}>

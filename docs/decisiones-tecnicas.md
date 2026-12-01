@@ -111,6 +111,14 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - El capitán pone un tag de 2 a 4 letras o números (se guarda en mayúsculas y no se repite entre equipos activos), el enfoque (competitivo, academia o colegial) y las redes del equipo, igual que las del perfil.
 - Pendiente: servidores además de LAN (ver "Alcance").
 
+## Scrims completas (roadmap de Carlos, 30 nov 2026)
+
+- Formatos: mejor de 1, 3, 5 o 7, o de 2 a 7 partidas. Horario con franja opcional ("de 5 a 6 pm"), de hasta 12 horas.
+- Contrapropuesta: quien acepta puede proponer otro inicio, fin o formato. El anfitrión la confirma (y se aplica) o la rechaza (vuelve a estar disponible tal como estaba). Esto cambia la regla anterior "publica, acepta, confirma".
+- Calificaciones: después de jugarla, el propietario o un manager de cada equipo califica al otro de 0 a 10, una vez, con comentario opcional. Son públicas; el promedio sale de la vista `calificaciones_equipos`.
+- Rango promedio de un equipo: el de sus titulares, con la cuenta de cada uno en el servidor de la scrim o, si no tiene, su mejor rango. Se calcula, no se guarda.
+- La lista de scrims se filtra por servidor, día (en la zona de quien busca) y rango promedio del anfitrión.
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

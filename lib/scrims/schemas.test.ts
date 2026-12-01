@@ -3,6 +3,7 @@ import {
   acceptSchema,
   cancelScrimSchema,
   publishSchema,
+  rateSchema,
   respondSchema,
 } from "@/lib/scrims/schemas";
 
@@ -58,6 +59,9 @@ describe("publishSchema", () => {
     ],
     [{ equipo_id: "x" }, "Elige un equipo."],
     [{ servidores: ["NA", "XX"] }, "Elige servidores de la lista."],
+    [{ formato: "P8" }, "Elige un formato."],
+    [{ fin_en: "2026-12-06T01:00:00.000Z" }, "La franja termina después de empezar."],
+    [{ fin_en: "2026-12-06T15:00:00.000Z" }, "La franja dura 12 horas o menos."],
   ])("rechaza %j", (change, message) => {
     expect(parse(change).error?.issues[0].message).toBe(message);
   });
@@ -76,6 +80,43 @@ describe("las acciones sobre una scrim", () => {
       acceptSchema.safeParse({ scrim_id: "3", equipo_id: "7", servidor: "XX" })
         .success,
     ).toBe(false);
+  });
+
+  it("acepta proponiendo otro inicio, franja o formato", () => {
+    expect(
+      acceptSchema.parse({
+        scrim_id: "3",
+        equipo_id: "7",
+        inicio_en: "2026-12-06T02:00:00.000Z",
+        fin_en: "2026-12-06T03:00:00.000Z",
+        formato: "P3",
+      }),
+    ).toEqual({
+      scrim_id: 3,
+      equipo_id: 7,
+      inicio_en: "2026-12-06T02:00:00.000Z",
+      fin_en: "2026-12-06T03:00:00.000Z",
+      formato: "P3",
+    });
+    // Campos vacíos: sin propuesta.
+    expect(
+      acceptSchema.parse({ scrim_id: "3", equipo_id: "7", inicio_en: "", fin_en: "", formato: "" }),
+    ).toEqual({ scrim_id: 3, equipo_id: 7 });
+  });
+
+  it("califica del 0 al 10, con comentario opcional", () => {
+    expect(
+      rateSchema.parse({ scrim_id: "3", equipo_id: "7", puntaje: "8", comentario: " Puntuales " }),
+    ).toEqual({ scrim_id: 3, equipo_id: 7, puntaje: 8, comentario: "Puntuales" });
+    expect(
+      rateSchema.parse({ scrim_id: "3", equipo_id: "7", puntaje: "0", comentario: "" }).comentario,
+    ).toBeNull();
+    for (const puntaje of ["11", "-1", "7.5", ""]) {
+      expect(
+        rateSchema.safeParse({ scrim_id: "3", equipo_id: "7", puntaje }).error?.issues[0]
+          .message,
+      ).toBe("Califica del 0 al 10.");
+    }
   });
 
   it.each([

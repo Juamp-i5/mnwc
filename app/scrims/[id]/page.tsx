@@ -3,14 +3,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ScrimActions } from "@/components/scrim-actions";
-import { scrimTitle } from "@/components/scrim-card";
+import { describeSummary, scrimTitle } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
-import { TournamentDate } from "@/components/tournament-date";
+import { rateScrim } from "@/app/scrims/actions";
+import { ActionForm } from "@/components/action-form";
+import { InputField } from "@/components/form-fields";
+import { LocalTimeRange } from "@/components/local-time";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { getSession, isAdmin } from "@/lib/auth/session";
-import { getScrim, getScrimContact, type Scrim } from "@/lib/scrims/queries";
+import {
+  getScrim,
+  getScrimContact,
+  getScrimReviews,
+  type Scrim,
+} from "@/lib/scrims/queries";
 import { describeServers, SCRIM_FORMATS, scrimView } from "@/lib/scrims/status";
 import { ID_PATTERN } from "@/lib/slug";
 import { getMyTeams } from "@/lib/teams/queries";
+import { getTeamSummaries, type TeamSummary } from "@/lib/teams/summary";
 import { formatRankRange } from "@/lib/tournaments/format";
 
 type Params = Promise<{ id: string }>;
@@ -46,6 +57,12 @@ function Detail({
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
+}
+
+/** Calificación y rango promedio, debajo del nombre del equipo. */
+function TeamFacts({ summary }: { summary?: TeamSummary }) {
+  const text = describeSummary(summary);
+  return text ? <span className="block text-sm text-muted-foreground">{text}</span> : null;
 }
 
 function TeamLink({ team }: { team: { nombre: string; slug: string } }) {
@@ -106,13 +123,24 @@ async function ScrimContent({ params }: { params: Params }) {
   ]);
   if (!scrim) notFound();
 
-  const teams = session?.profile ? await getMyTeams(session.userId) : [];
+  const [teams, summaries, reviews] = await Promise.all([
+    session?.profile ? getMyTeams(session.userId) : [],
+    getTeamSummaries(
+      [scrim.hostId, scrim.rivalId].flatMap((id) =>
+        id === null ? [] : [{ id, server: scrim.server }],
+      ),
+    ),
+    getScrimReviews(scrim.id),
+  ]);
   const captained = teams.filter(({ canManage }) => canManage);
   const view = scrimView(
     scrim,
     captained.map(({ team }) => team.id),
     new Date(),
   );
+  // El equipo propio en la scrim: el anfitrión o el rival.
+  const myTeamId = view.role === "anfitrion" ? scrim.hostId : scrim.rivalId;
+  const hasRated = reviews.some(({ teamId }) => teamId === myTeamId);
 
   return (
     <>
@@ -133,14 +161,16 @@ async function ScrimContent({ params }: { params: Params }) {
         <dl className="divide-y rounded-xl border">
           <Detail label="Anfitrión">
             <TeamLink team={scrim.host} />
+            <TeamFacts summary={summaries.get(scrim.hostId)} />
           </Detail>
-          {scrim.rival && (
+          {scrim.rival && scrim.rivalId !== null && (
             <Detail label="Rival">
               <TeamLink team={scrim.rival} />
+              <TeamFacts summary={summaries.get(scrim.rivalId)} />
             </Detail>
           )}
-          <Detail label="Empieza">
-            <TournamentDate iso={scrim.startsAt} />
+          <Detail label="Horario">
+            <LocalTimeRange start={scrim.startsAt} end={scrim.endsAt} />
           </Detail>
           <Detail label="Formato">{SCRIM_FORMATS[scrim.format]}</Detail>
           <Detail label={scrim.server ? "Servidor" : "Se busca en"}>
@@ -151,8 +181,85 @@ async function ScrimContent({ params }: { params: Params }) {
           </Detail>
         </dl>
       </section>
+      {scrim.proposal && scrim.rival && (
+        <section aria-labelledby="propuesta" className="grid gap-3">
+          <h2 id="propuesta" className="text-xl font-semibold">
+            Contrapropuesta de {scrim.rival.nombre}
+          </h2>
+          <dl className="divide-y rounded-xl border">
+            {scrim.proposal.startsAt && (
+              <Detail label="Horario">
+                <LocalTimeRange
+                  start={scrim.proposal.startsAt}
+                  end={scrim.proposal.endsAt}
+                />
+              </Detail>
+            )}
+            {!scrim.proposal.startsAt && scrim.proposal.endsAt && (
+              <Detail label="Termina">
+                <LocalTimeRange start={scrim.startsAt} end={scrim.proposal.endsAt} />
+              </Detail>
+            )}
+            {scrim.proposal.format && (
+              <Detail label="Formato">{SCRIM_FORMATS[scrim.proposal.format]}</Detail>
+            )}
+          </dl>
+          <p className="text-sm text-muted-foreground">
+            Si el anfitrión confirma, la scrim queda así. Si la rechaza, vuelve a
+            estar disponible como estaba.
+          </p>
+        </section>
+      )}
       {view.showContact && view.role && (
         <Contact scrim={scrim} role={view.role} />
+      )}
+      {(reviews.length > 0 || (view.canRate && !hasRated)) && (
+        <section aria-labelledby="calificaciones" className="grid gap-3">
+          <h2 id="calificaciones" className="text-xl font-semibold">
+            Calificaciones
+          </h2>
+          {reviews.length > 0 && (
+            <ul className="divide-y rounded-xl border">
+              {reviews.map(({ teamId, score, comment }) => {
+                const author = teamId === scrim.hostId ? scrim.host : scrim.rival;
+                return (
+                  <li key={teamId} className="grid gap-1 p-4">
+                    <p>
+                      <span className="font-semibold">{author?.nombre}</span>{" "}
+                      calificó con <span className="font-semibold">{score} de 10</span>
+                    </p>
+                    {comment && (
+                      <p className="break-words text-muted-foreground">{comment}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {view.canRate && !hasRated && myTeamId !== null && (
+            <ActionForm action={rateScrim} submitLabel="Enviar calificación">
+              <input type="hidden" name="scrim_id" value={scrim.id} />
+              <input type="hidden" name="equipo_id" value={myTeamId} />
+              <InputField
+                name="puntaje"
+                label="Calificación al otro equipo (0 a 10)"
+                type="number"
+                min={0}
+                max={10}
+                step={1}
+                inputMode="numeric"
+              />
+              <div className="grid gap-2">
+                <Label htmlFor="comentario">Comentario (opcional)</Label>
+                <Textarea id="comentario" name="comentario" maxLength={500} rows={3} />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Es pública y se ve en el perfil del otro equipo. Solo se envía una
+                vez.
+              </p>
+            </ActionForm>
+          )}
+        </section>
       )}
     </>
   );

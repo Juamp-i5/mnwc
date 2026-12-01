@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDateTime,
+  formatTime,
   isTimeZone,
   parseLocalDateTime,
   timeZoneLabel,
@@ -97,5 +98,12 @@ describe("con la zona horaria del dispositivo", () => {
     expect(isTimeZone("America/Mexico_City")).toBe(true);
     expect(isTimeZone("Marte/Olympus")).toBe(false);
     expect(isTimeZone("")).toBe(false);
+  });
+});
+
+describe("formatTime", () => {
+  it("solo la hora, en la zona de quien mira", () => {
+    expect(formatTime("2026-12-06T01:00:00Z")).toBe("19:00");
+    expect(formatTime("2026-12-06T01:00:00Z", "Asia/Tokyo")).toBe("10:00");
   });
 });

@@ -687,16 +687,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"scrims": {
+                },"resenas_scrims": {
                   Row: {
-                    "actualizado_en": string,"cancelada_en": string | null,"cancelada_por": string | null,"creado_en": string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id": number | null,"estado": string,"formato": string,"id": number,"inicio_en": string,"rango_max_id": number | null,"rango_min_id": number | null,"servidor": string | null
+                    "comentario": string | null,"creado_en": string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id": number,"puntaje": number,"scrim_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id"?: number | null,"estado"?: string,"formato": string,"id"?: never,"inicio_en": string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
+                    "comentario"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id"?: never,"puntaje": number,"scrim_id": number
                   }
                   Update: {
-                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_anfitrion_id"?: number,"equipo_rival_id"?: number | null,"estado"?: string,"formato"?: string,"id"?: never,"inicio_en"?: string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
+                    "comentario"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_calificado_id"?: number,"equipo_id"?: number,"id"?: never,"puntaje"?: number,"scrim_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resenas_scrims_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resenas_scrims_equipo_calificado_id_fkey"
+      columns: ["equipo_calificado_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resenas_scrims_equipo_calificado_id_fkey"
+      columns: ["equipo_calificado_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "resenas_scrims_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resenas_scrims_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "resenas_scrims_scrim_id_fkey"
+      columns: ["scrim_id"]
+isOneToOne: false
+      referencedRelation: "scrims"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scrims": {
+                  Row: {
+                    "actualizado_en": string,"cancelada_en": string | null,"cancelada_por": string | null,"creado_en": string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id": number | null,"estado": string,"fin_en": string | null,"formato": string,"id": number,"inicio_en": string,"propuesta_fin_en": string | null,"propuesta_formato": string | null,"propuesta_inicio_en": string | null,"rango_max_id": number | null,"rango_min_id": number | null,"servidor": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id"?: number | null,"estado"?: string,"fin_en"?: string | null,"formato": string,"id"?: never,"inicio_en": string,"propuesta_fin_en"?: string | null,"propuesta_formato"?: string | null,"propuesta_inicio_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_anfitrion_id"?: number,"equipo_rival_id"?: number | null,"estado"?: string,"fin_en"?: string | null,"formato"?: string,"id"?: never,"inicio_en"?: string,"propuesta_fin_en"?: string | null,"propuesta_formato"?: string | null,"propuesta_inicio_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
                   }
                   Relationships: [
                     {
@@ -836,7 +886,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            "clasificaciones": {
+            "calificaciones_equipos": {
+                  Row: {
+                    "equipo_id": number,"promedio": number | null,"resenas": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "resenas_scrims_equipo_calificado_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resenas_scrims_equipo_calificado_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    }
+                  ]
+                },"clasificaciones": {
                   Row: {
                     "buchholz": number | null,"etapa_id": number,"ganados": number | null,"grupo": number | null,"juegos_contra": number | null,"juegos_favor": number | null,"jugados": number | null,"participante_id": number,"perdidos": number | null,"posicion": number | null,"puntos": number | null
                   }
@@ -856,7 +926,7 @@ isOneToOne: false
           }
           Functions: {
             "aceptar_scrim":
-{ Args: { "p_equipo_id": number,"p_scrim_id": number,"p_servidor"?: string }; Returns: undefined
+{ Args: { "p_equipo_id": number,"p_fin_en"?: string,"p_formato"?: string,"p_inicio_en"?: string,"p_scrim_id": number,"p_servidor"?: string }; Returns: undefined
                            },
 "actualizar_avatar":
 { Args: { "p_ruta"?: string }; Returns: undefined
@@ -878,6 +948,9 @@ isOneToOne: false
                            },
 "asignar_cargo":
 { Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"calificar_scrim":
+{ Args: { "p_comentario"?: string,"p_equipo_id": number,"p_puntaje": number,"p_scrim_id": number }; Returns: undefined
                            },
 "cambiar_rol_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: undefined
@@ -971,7 +1044,7 @@ isOneToOne: false
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
                            },
 "publicar_scrim":
-{ Args: { "p_equipo_id": number,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_servidores"?: (string)[] }; Returns: number
+{ Args: { "p_equipo_id": number,"p_fin_en"?: string,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_servidores"?: (string)[] }; Returns: number
                            },
 "publicar_torneo":
 { Args: { "p_torneo_id": number }; Returns: undefined

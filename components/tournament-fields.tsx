@@ -7,6 +7,7 @@ import { DateTimeField } from "@/components/local-time";
 import { PrizePoolFields } from "@/components/prize-pool-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
 import {
@@ -58,13 +59,12 @@ export async function TournamentFields({
         />
         <div className="grid gap-2">
           <Label htmlFor="descripcion">Descripción (opcional)</Label>
-          <textarea
+          <Textarea
             id="descripcion"
             name="descripcion"
             rows={5}
             maxLength={5000}
             defaultValue={tournament?.description ?? ""}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

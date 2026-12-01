@@ -98,6 +98,11 @@ export function formatDateTime(iso: string, timeZone = FALLBACK_TIME_ZONE): stri
   }).format(new Date(iso));
 }
 
+/** Solo la hora: "19:00". Para el fin de una franja. */
+export function formatTime(iso: string, timeZone = FALLBACK_TIME_ZONE): string {
+  return formatter(timeZone, { timeStyle: "short", hourCycle: "h23" }).format(new Date(iso));
+}
+
 /** "GMT-6", "GMT+5:30" o "GMT+0": la zona de quien mira, en ese instante. */
 export function timeZoneLabel(iso: string, timeZone: string): string {
   const parts = formatter(timeZone, { timeZoneName: "shortOffset" }).formatToParts(

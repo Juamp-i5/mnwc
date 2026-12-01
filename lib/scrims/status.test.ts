@@ -30,6 +30,13 @@ describe("scrimView", () => {
     expect(view("disponible", []).acceptTeamIds).toEqual([]);
   });
 
+  it("después de jugarla, califican sus dos equipos y nadie más", () => {
+    expect(view("jugada", [1]).canRate).toBe(true);
+    expect(view("jugada", [2]).canRate).toBe(true);
+    expect(view("jugada", [3]).canRate).toBe(false);
+    expect(view("confirmada", [1]).canRate).toBe(false);
+  });
+
   it("dice dónde se juega o, si no se sabe, dónde se busca", () => {
     expect(describeServers({ server: "NA", offeredServers: ["EUW", "NA"] })).toBe("NA");
     expect(describeServers({ server: null, offeredServers: ["EUW", "NA"] })).toBe(

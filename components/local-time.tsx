@@ -7,6 +7,7 @@ import {
   FALLBACK_TIME_ZONE_LABEL,
   formatDate,
   formatDateTime,
+  formatTime,
   parseLocalDateTime,
   timeZoneLabel,
   toLocalDateTime,
@@ -38,6 +39,28 @@ export function LocalDateTime({ iso }: { iso: string }) {
   );
 }
 
+/** Inicio y, si hay franja, su fin: "… a las 18:00 – 19:00 (tu hora, GMT-6)". */
+export function LocalTimeRange({ start, end }: { start: string; end: string | null }) {
+  const timeZone = useTimeZone();
+  const zone = timeZone ?? undefined;
+  const until = end ? ` – ${formatTime(end, zone)}` : "";
+  return (
+    <time dateTime={start}>
+      {formatDateTime(start, zone)}
+      {until}{" "}
+      {timeZone
+        ? `(tu hora, ${timeZoneLabel(start, timeZone)})`
+        : `(${FALLBACK_TIME_ZONE_LABEL})`}
+    </time>
+  );
+}
+
+/** La zona del dispositivo, para un formulario GET que filtra por día. */
+export function TimeZoneInput() {
+  const timeZone = useTimeZone();
+  return <input type="hidden" name="zona" value={timeZone ?? ""} />;
+}
+
 /** Solo el día, en la zona de quien mira. */
 export function LocalDate({ iso }: { iso: string }) {
   const timeZone = useTimeZone();
@@ -50,27 +73,33 @@ export function LocalDate({ iso }: { iso: string }) {
  */
 export function DateTimeField({
   name,
+  id = name,
   label,
   defaultIso,
+  optional = false,
 }: {
   name: string;
+  /** Si hay dos formularios con el mismo campo en la página. */
+  id?: string;
   label: string;
   defaultIso?: string;
+  /** Si puede quedar vacío. */
+  optional?: boolean;
 }) {
   const timeZone = useTimeZone();
   const [iso, setIso] = useState(defaultIso ?? "");
   const zone = timeZone ?? undefined;
-  const hintId = `${name}-zona`;
+  const hintId = `${id}-zona`;
 
   return (
     <div className="grid content-start gap-2">
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
         // Al conocer la zona se vuelve a crear con la hora de esa zona.
         key={timeZone ?? "servidor"}
-        id={name}
+        id={id}
         type="datetime-local"
-        required
+        required={!optional}
         aria-describedby={hintId}
         defaultValue={defaultIso ? toLocalDateTime(defaultIso, zone) : undefined}
         onChange={(event) =>

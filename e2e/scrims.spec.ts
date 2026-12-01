@@ -1,5 +1,6 @@
 import { type Page } from "@playwright/test";
 import { checkAccessibility } from "./accessibility";
+import { runInDatabase } from "./database";
 import { expect, test } from "./fixtures";
 import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, type Player } from "./teams";
@@ -182,4 +183,61 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
   await dialog.getByRole("button", { name: "Aceptar scrim" }).click();
   await expect(dialog).toBeHidden();
   await expect(rival.page.getByRole("main")).toContainText("ServidorNA");
+});
+
+test("contrapropuesta, confirmación y calificación entre equipos", async ({
+  newPlayer,
+}) => {
+  const host = await newPlayer();
+  const hostTeam = await createTeam(host.page);
+  const rival = await captainWithTeam(newPlayer);
+
+  // Una franja de una hora, al mejor de 7.
+  await host.page.goto("/scrims/crear");
+  await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
+  await host.page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
+  await host.page.getByLabel(/^Hasta/).fill(inDays(2).replace("T18:00", "T19:00"));
+  await host.page.getByLabel("Formato").selectOption("BO7");
+  await host.page.getByRole("button", { name: "Publicar scrim" }).click();
+  await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
+  const path = new URL(host.page.url()).pathname;
+  await expect(host.page.getByRole("main")).toContainText("18:00 – 19:00 (tu hora, GMT-6)");
+
+  // El rival propone 3 partidas.
+  await rival.page.goto(path);
+  await rival.page
+    .getByRole("button", { name: `Aceptar la scrim con ${rival.team}` })
+    .click();
+  const dialog = rival.page.getByRole("dialog");
+  await dialog.getByText("Proponer otro horario o formato").click();
+  await dialog.getByLabel("Formato").selectOption("P3");
+  await dialog.getByRole("button", { name: "Aceptar scrim" }).click();
+  await expect(dialog).toBeHidden();
+
+  await host.page.reload();
+  const proposal = host.page.getByRole("region", { name: `Contrapropuesta de ${rival.team}` });
+  await expect(proposal).toContainText("3 partidas");
+  await host.page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await host.page.getByRole("dialog").getByRole("button", { name: "Confirmar scrim" }).click();
+  await expect(host.page.getByRole("dialog")).toBeHidden();
+  await expect(host.page.getByRole("main")).toContainText("Formato3 partidas");
+
+  // Pasa a jugada (la tarea lo hace 3 horas después del inicio).
+  const id = path.split("/").pop()!;
+  expect(id).toMatch(/^\d+$/);
+  await runInDatabase(`update public.scrims set estado = 'jugada' where id = ${id}`);
+
+  await rival.page.goto(path);
+  const rating = rival.page.getByRole("region", { name: "Calificaciones" });
+  await rating.getByLabel(/^Calificación al otro equipo/).fill("9");
+  await rating.getByLabel("Comentario (opcional)").fill("Puntuales y buen ambiente");
+  await rating.getByRole("button", { name: "Enviar calificación" }).click();
+  // Ya enviada, se ve en la lista y el formulario no vuelve a salir.
+  await expect(rating).toContainText(`${rival.team} calificó con 9 de 10`);
+  await expect(rating.getByRole("button", { name: "Enviar calificación" })).toHaveCount(0);
+
+  await rival.page.goto(hostTeam.path);
+  const reviews = rival.page.getByRole("region", { name: "Calificación en scrims" });
+  await expect(reviews).toContainText("9.0 de 10, de 1 reseña.");
+  await expect(reviews).toContainText("Puntuales y buen ambiente");
 });

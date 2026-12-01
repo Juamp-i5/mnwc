@@ -9,6 +9,7 @@ import {
   acceptSchema,
   cancelScrimSchema,
   publishSchema,
+  rateSchema,
   respondSchema,
 } from "@/lib/scrims/schemas";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export async function publishScrim(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { equipo_id, inicio_en, formato, rango_min_id, rango_max_id, servidores } =
+  const { equipo_id, inicio_en, fin_en, formato, rango_min_id, rango_max_id, servidores } =
     parsed.data;
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("publicar_scrim", {
@@ -38,6 +39,7 @@ export async function publishScrim(
     p_rango_min_id: rango_min_id ?? undefined,
     p_rango_max_id: rango_max_id ?? undefined,
     p_servidores: servidores,
+    p_fin_en: fin_en,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -51,13 +53,17 @@ export async function acceptScrim(
 ): Promise<FormState> {
   await requireProfile();
   const parsed = acceptSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return INVALID;
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
 
+  const { scrim_id, equipo_id, servidor, inicio_en, fin_en, formato } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("aceptar_scrim", {
-    p_scrim_id: parsed.data.scrim_id,
-    p_equipo_id: parsed.data.equipo_id,
-    p_servidor: parsed.data.servidor,
+    p_scrim_id: scrim_id,
+    p_equipo_id: equipo_id,
+    p_servidor: servidor,
+    p_inicio_en: inicio_en,
+    p_fin_en: fin_en,
+    p_formato: formato,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -101,4 +107,27 @@ export async function cancelScrim(
 
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Después de jugarla, el propietario o un manager califica al otro equipo. */
+export async function rateScrim(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = rateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { scrim_id, equipo_id, puntaje, comentario } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("calificar_scrim", {
+    p_scrim_id: scrim_id,
+    p_equipo_id: equipo_id,
+    p_puntaje: puntaje,
+    p_comentario: comentario ?? undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Calificación enviada." };
 }
