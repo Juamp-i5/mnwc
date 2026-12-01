@@ -14,22 +14,43 @@ export const riotNotice = {
   translation: `${site.name} no está respaldado por Riot Games y no refleja las opiniones de Riot Games ni de nadie que participe oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.`,
 };
 
+// El lema es aspiración de marca: nunca va con cifras que lo den por hecho.
 export const home = {
-  title: "Compite en la región LAN",
-  text: "Torneos y scrims de League of Legends para equipos. Crea tu cuenta y prepárate para competir.",
-  image: { src: "/images/hero.svg", width: 1200, height: 675, alt: "" },
-  features: [
-    {
-      title: "Torneos",
-      text: "Consulta los torneos e inscribe a tu equipo.",
-      href: "/torneos",
-      image: { src: "/images/tournaments.svg", width: 800, height: 450, alt: "" },
-    },
-    {
-      title: "Scrims",
-      text: "Encuentra rivales para practicar o publica tu horario.",
-      href: "/scrims",
-      image: { src: "/images/scrims.svg", width: 800, height: 450, alt: "" },
-    },
-  ],
+  motto: { before: "La mejor liga", main: "amateur", after: "del continente" },
+  text: "Torneos y scrims de League of Legends para equipos de LAN. El premio a la vista, las reglas claras y gana quien juega mejor.",
+  wall: {
+    title: "Próximos torneos",
+    empty: "Todavía no hay torneos colgados. El primero se anuncia aquí.",
+    error: "No se pudieron cargar los torneos. Vuelve a intentarlo en un momento.",
+  },
+  counter: {
+    guest: "Entra con tu cuenta y arma tu equipo.",
+    member: "Tu equipo ya puede jugar.",
+  },
+  rules: {
+    title: "Así se juega",
+    steps: [
+      {
+        title: "Inscribe",
+        text: "El capitán inscribe a cinco titulares con su cuenta de Riot verificada. Si hay cuota, la paga él y el lugar queda apartado.",
+      },
+      {
+        title: "Juega",
+        text: "Cuando tu partido está listo hay 15 minutos para empezar. Hay llaves de eliminación, grupos, round robin y suizo.",
+      },
+      {
+        title: "Reporta",
+        text: "Reportan los dos capitanes. Si coinciden, se confirma; si no, decide un admin. Nada se confirma solo ni al azar.",
+      },
+      {
+        title: "Cobra",
+        text: "Al menos el 70 % de las inscripciones va a la bolsa. El premio se paga al capitán y queda su comprobante.",
+      },
+    ],
+  },
+  scrims: {
+    title: "¿Sin torneo esta semana?",
+    text: "Publica el horario de tu equipo o acepta una scrim de otro. Cuando el anfitrión confirma, cada capitán ve el Discord del otro.",
+    action: "Buscar scrims",
+  },
 };

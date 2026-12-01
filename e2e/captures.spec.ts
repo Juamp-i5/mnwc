@@ -3,6 +3,7 @@ import { closeRegistration, expectMatchState, openMatch, report, type Team } fro
 import { createFullTeam, registerDirectly } from "./registrations";
 import { type Player } from "./teams";
 import { createDraft, expect, expectStatus, publish, test } from "./tournaments";
+import { text } from "./fixtures";
 
 // PNG de 1×1.
 const PNG = Buffer.from(
@@ -44,7 +45,7 @@ test("un capitán reporta con captura y un admin corrige el resultado", async ({
     .getByLabel("Captura del resultado (opcional)")
     .setInputFiles({ name: "resultado.png", mimeType: "image/png", buffer: PNG });
   await report(c1.page, teams[0], "2-0");
-  await expect(c1.page.getByText("Tu equipo ya reportó")).toBeVisible();
+  await expect(text(c1.page, "Tu equipo ya reportó")).toBeVisible();
 
   await openMatch(c4.page, tournament.path, teams[0], teams[3]);
   const capture = c4.page.getByRole("region", { name: "Reportes" }).getByRole("link", {

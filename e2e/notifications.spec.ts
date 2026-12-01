@@ -1,5 +1,5 @@
 import { checkAccessibility } from "./accessibility";
-import { expect, test, uniqueName } from "./fixtures";
+import { expect, test, text, uniqueName } from "./fixtures";
 import {
   expectUnread,
   notification,
@@ -11,7 +11,7 @@ import { createTeam, invite, type Player } from "./teams";
 async function inviteToNewTeam(captain: Player, guest: Player) {
   const team = await createTeam(captain.page);
   await invite(captain.page, guest.username);
-  await expect(captain.page.getByText("Invitaste a")).toBeVisible();
+  await expect(text(captain.page, "Invitaste a")).toBeVisible();
   return team;
 }
 
@@ -24,7 +24,7 @@ test("sin avisos lo dice", async ({ newPlayer }) => {
   const { page } = await newPlayer();
   await expectUnread(page, 0);
   await openNotifications(page);
-  await expect(page.getByText("No tienes notificaciones.")).toBeVisible();
+  await expect(text(page, "No tienes notificaciones.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Marcar/ })).toHaveCount(0);
 });
 
@@ -98,7 +98,7 @@ test("marcar todas deja sin leer la que llegó después", async ({
 
   await page.getByRole("button", { name: "Marcar todas como leídas" }).click();
   await expectUnread(page, 0);
-  await expect(page.getByText("Sin leer")).toHaveCount(0);
+  await expect(text(page, "Sin leer")).toHaveCount(0);
 });
 
 test("al volver a la pestaña llegan los nuevos sin perder lo escrito", async ({
@@ -113,7 +113,7 @@ test("al volver a la pestaña llegan los nuevos sin perder lo escrito", async ({
   await page.getByLabel("Nombre del equipo").fill(name);
   await page.getByLabel("Rol de juego").selectOption("mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
-  const error = page.getByText("Ya existe un equipo con ese nombre.");
+  const error = text(page, "Ya existe un equipo con ese nombre.");
   await expect(error).toBeVisible();
   await page.getByLabel("Nombre del equipo").fill("Otro nombre");
 
