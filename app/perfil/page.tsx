@@ -3,12 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   deleteAccount,
+  updateProfileDetails,
   updateSocialLinks,
   updateUsername,
 } from "@/app/perfil/actions";
 import { ActionForm } from "@/components/action-form";
+import { Avatar } from "@/components/avatar";
+import { AvatarForm } from "@/components/avatar-form";
 import { CenteredCard } from "@/components/centered-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
@@ -16,29 +20,120 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth/session";
-import { getSocialLinks } from "@/lib/profile/queries";
+import {
+  countryOptions,
+  LANGUAGE_CODES,
+  languageName,
+} from "@/lib/profile/details";
+import { getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
+import { getServers } from "@/lib/servers";
 import { isRiotEnabled } from "@/lib/riot/server";
 
-export const metadata: Metadata = { title: "Mi perfil" };
+export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const links = await getSocialLinks(userId);
+  const [links, details, servers] = await Promise.all([
+    getSocialLinks(userId),
+    getProfileDetails(userId),
+    getServers(),
+  ]);
   return (
     <div className="grid gap-4">
+      <div className="flex items-center gap-4">
+        <Avatar
+          url={details.avatarUrl}
+          username={username}
+          size={64}
+          className="size-16 text-2xl"
+        />
+        <AvatarForm userId={userId} hasAvatar={details.avatarUrl !== null} />
+      </div>
       <UsernameForm
         action={updateUsername}
         submitLabel="Guardar cambios"
         username={username}
       />
       <Button asChild variant="outline">
-        <Link href={`/jugadores/${username}`}>Ver mi perfil público</Link>
+        <Link href={`/jugadores/${username}`}>Volver a mi perfil</Link>
       </Button>
       {isRiotEnabled() && (
         <Button asChild variant="outline">
-          <Link href="/perfil/riot">Cuenta de Riot</Link>
+          <Link href="/perfil/riot">Cuentas de Riot</Link>
         </Button>
       )}
+      <section aria-labelledby="datos" className="grid gap-3 border-t pt-4">
+        <h2 id="datos" className="font-semibold">
+          Datos
+        </h2>
+        <ActionForm action={updateProfileDetails} submitLabel="Guardar datos">
+          <SelectField
+            name="nacionalidad"
+            label="Nacionalidad"
+            options={[
+              ["", "Sin decir"],
+              ...countryOptions().map(({ code, name }): Option => [code, name]),
+            ]}
+            defaultValue={details.nationality ?? ""}
+          />
+          <SelectField
+            name="servidor"
+            label="Servidor principal"
+            options={[
+              ["", "Sin decir"],
+              ...servers.map(({ code, name }): Option => [code, `${code} · ${name}`]),
+            ]}
+            defaultValue={details.server ?? ""}
+          />
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 text-sm font-medium">Idiomas</legend>
+            <div className="grid grid-cols-2 gap-x-4">
+              {LANGUAGE_CODES.map((code) => (
+                <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="idiomas"
+                    value={code}
+                    defaultChecked={details.languages.includes(code)}
+                    className="size-4 accent-primary"
+                  />
+                  {languageName(code)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid gap-3 rounded-md border border-dashed p-3">
+            <p className="text-sm text-muted-foreground">
+              Solo tú ves tu fecha de nacimiento y tu celular. Son opcionales.
+            </p>
+            <div className="grid gap-2">
+              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
+              <Input
+                id="fecha_nacimiento"
+                name="fecha_nacimiento"
+                type="date"
+                min="1900-01-01"
+                defaultValue={details.birthDate ?? ""}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="celular">Celular</Label>
+              <Input
+                id="celular"
+                name="celular"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+52 55 1234 5678"
+                defaultValue={details.phone ?? ""}
+                aria-describedby="celular_ayuda"
+              />
+              <p id="celular_ayuda" className="text-xs text-muted-foreground">
+                Con lada internacional.
+              </p>
+            </div>
+          </div>
+        </ActionForm>
+      </section>
       <section aria-labelledby="redes" className="grid gap-3 border-t pt-4">
         <h2 id="redes" className="font-semibold">
           Redes
@@ -90,7 +185,7 @@ export default function ProfilePage() {
   return (
     <>
       <SiteHeader />
-      <CenteredCard title="Mi perfil">
+      <CenteredCard title="Editar perfil">
         <Suspense fallback={<p>Cargando…</p>}>
           <ProfileForm />
         </Suspense>

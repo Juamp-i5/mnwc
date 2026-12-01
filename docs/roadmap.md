@@ -16,8 +16,8 @@ Resolver antes de construir la función correspondiente.
 | Un usuario inscribe más de un equipo al mismo torneo | Resuelto: quien administra varios equipos los inscribe, pero juega en uno solo (30 nov 2026) | Reglas de negocio |
 | Torneos de low, high o free elo | Sin categorías: solo rango mínimo y máximo | Pregunta 17 |
 | Limpiar la caja de notificaciones | Sin borrado manual; 50 más recientes, 90 días | Notificaciones |
-| Avatar, nacionalidad, región, idiomas en el perfil | No en la primera migración | Pregunta 28 |
-| Fecha de nacimiento y celular | Sin edad mínima: serían datos personales de menores | Pregunta 2 |
+| Avatar, nacionalidad, región, idiomas en el perfil | Resuelto: públicos (30 nov 2026) | Pregunta 28 |
+| Fecha de nacimiento y celular | Resuelto: opcionales y privados, solo los ve el dueño (30 nov 2026) | Pregunta 2 |
 | Check-in y apelaciones de partidos | 15 min para empezar; un admin decide si los reportes no coinciden | Partidos |
 | Scrims con contrapropuesta y calificación 0–10 | Publica, acepta otro capitán, confirma el anfitrión | Scrims |
 | Roles de juego (top, jungla…) y de organización (propietario, manager) | Resuelto: propietario, manager y la etiqueta de capitán (30 nov 2026) | Base de datos |

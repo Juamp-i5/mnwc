@@ -49,9 +49,14 @@ export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
         </>
       )}
       {/* Una cuenta anonimizada solo puede salir. */}
+      {/* Tu perfil se abre como lo ven los demás; desde ahí se edita. */}
       {!profile?.anonimizado_en && (
         <Button asChild size="sm" variant="ghost">
-          <Link href="/perfil">
+          <Link
+            href={
+              profile ? `/jugadores/${profile.nombre_usuario}` : "/perfil/crear"
+            }
+          >
             {profile?.nombre_usuario ?? "Completar perfil"}
           </Link>
         </Button>

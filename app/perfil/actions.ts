@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { requireProfile, requireUser } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
+import { AVATAR_BUCKET, isAvatarPath } from "@/lib/profile/avatar";
+import { parseProfileDetails } from "@/lib/profile/details";
 import { parseSocialLinks } from "@/lib/profile/social";
 import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
@@ -94,6 +96,62 @@ export async function updateSocialLinks(
   return { success: "Redes guardadas." };
 }
 
+/** Nacionalidad, servidor, idiomas y los datos privados; todo opcional. */
+export async function updateProfileDetails(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const { data, error: invalid } = parseProfileDetails(formData);
+  if (!data) return { error: invalid };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("actualizar_datos_perfil", {
+    p_nacionalidad: data.nationality ?? undefined,
+    p_servidor: data.server ?? undefined,
+    p_idiomas: data.languages,
+    p_fecha_nacimiento: data.birthDate ?? undefined,
+    p_celular: data.phone ?? undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Datos guardados." };
+}
+
+/** Sin avatar_ruta, quita la foto. El archivo ya lo subió el navegador. */
+export async function updateAvatar(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId } = await requireProfile();
+  const path = formData.get("avatar_ruta");
+  const isValidPath = typeof path === "string" && isAvatarPath(userId, path);
+  if (path !== null && !isValidPath) return { error: "La foto no es válida." };
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("perfiles")
+    .select("avatar_ruta")
+    .eq("id", userId)
+    .single();
+  const { error } = await supabase.rpc("actualizar_avatar", {
+    p_ruta: isValidPath ? path : undefined,
+  });
+
+  // Sobra la nueva si falló y la anterior si funcionó. Si borrarla falla, solo
+  // queda un archivo suelto.
+  const current = profile?.avatar_ruta;
+  const unused = error ? path : current;
+  if (typeof unused === "string" && path !== current) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([unused]);
+  }
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: isValidPath ? "Foto actualizada." : "Foto quitada." };
+}
+
 /**
  * Anonimiza el perfil y da de baja al usuario en Auth (D11). La función de la
  * base impide hacerlo con equipos que capitanea o inscripciones activas.
@@ -109,8 +167,22 @@ export async function deleteAccount(
 
   // Sesión verificada: la llave secreta solo llama a la función de service_role.
   const admin = createAdminClient();
+  const { data: profile } = await admin
+    .from("perfiles")
+    .select("avatar_ruta")
+    .eq("id", userId)
+    .single();
   const { error } = await admin.rpc("anonimizar_perfil", { p_perfil_id: userId });
   if (error) return { error: databaseErrorMessage(error) };
+
+  // La foto identifica a la persona: se borra el archivo. Si falla, queda
+  // suelto pero ya nada lo muestra.
+  if (profile?.avatar_ruta) {
+    const { error: removeError } = await admin.storage
+      .from(AVATAR_BUCKET)
+      .remove([profile.avatar_ruta]);
+    if (removeError) console.error("Borrar foto: falló");
+  }
 
   // Sin borrar la fila: perfiles apunta a auth.users sin cascada. Si falla, el
   // perfil ya está anonimizado y requireUser no deja volver a entrar.

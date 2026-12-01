@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { getSession } from "@/lib/auth/session";
+import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
+import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 
 type Params = Promise<{ usuario: string }>;
@@ -47,22 +52,54 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 async function ProfileContent({ params }: { params: Params }) {
   const { usuario } = await params;
-  const profile = await getPublicProfile(usuario);
+  const [profile, session] = await Promise.all([
+    getPublicProfile(usuario),
+    getSession(),
+  ]);
   if (!profile) notFound();
   // Una sola dirección por jugador, con sus mayúsculas.
   if (profile.username !== usuario) {
     redirect(`/jugadores/${profile.username}`);
   }
 
-  const { username, accounts, links, teams, achievements } = profile;
+  const {
+    username,
+    avatarUrl,
+    nationality,
+    server,
+    languages,
+    accounts,
+    links,
+    teams,
+    achievements,
+  } = profile;
+  // Lo público del perfil; fecha de nacimiento y celular nunca salen aquí.
+  const facts = [
+    nationality && countryName(nationality),
+    server && `Juega en ${server}`,
+    languages.length > 0 && languages.map(languageName).join(", "),
+  ].filter(Boolean);
 
   return (
     <>
       <header className="grid gap-2 border-b pb-8">
-        {/* Archivo y no Bungee: Bungee solo tiene mayúsculas y el nombre se escribe tal cual. */}
-        <h1 className="text-4xl font-black leading-[1.1] tracking-tight [font-stretch:112%] [overflow-wrap:anywhere] sm:text-5xl">
-          {username}
-        </h1>
+        <div className="flex items-center gap-5">
+          <Avatar
+            url={avatarUrl}
+            username={username}
+            size={96}
+            className="size-20 text-4xl sm:size-24"
+          />
+          <div className="grid min-w-0 gap-1">
+            {/* Archivo y no Bungee: Bungee solo tiene mayúsculas y el nombre se escribe tal cual. */}
+            <h1 className="text-4xl font-black leading-[1.1] tracking-tight [font-stretch:112%] [overflow-wrap:anywhere] sm:text-5xl">
+              {username}
+            </h1>
+            {facts.length > 0 && (
+              <p className="text-muted-foreground">{facts.join(" · ")}</p>
+            )}
+          </div>
+        </div>
         {accounts.length === 0 ? (
           <p className="text-lg text-muted-foreground">Sin cuenta de Riot vinculada</p>
         ) : (
@@ -78,6 +115,18 @@ async function ProfileContent({ params }: { params: Params }) {
           </ul>
         )}
         <SocialLinkList links={links} />
+        {session?.profile?.nombre_usuario === username && (
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button asChild>
+              <Link href="/perfil">Editar perfil</Link>
+            </Button>
+            {isRiotEnabled() && (
+              <Button asChild variant="outline">
+                <Link href="/perfil/riot">Cuentas de Riot</Link>
+              </Button>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12">

@@ -44,5 +44,5 @@ test("un propietario no elimina su cuenta sin soltar su equipo", async ({ newPla
     dialog.getByText("Pasa la propiedad o disuelve tus equipos antes."),
   ).toBeVisible();
   await page.goto("/perfil");
-  await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Editar perfil" })).toBeVisible();
 });
