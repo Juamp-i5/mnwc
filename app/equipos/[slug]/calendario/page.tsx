@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { createTeamEvent, deleteTeamEvent } from "@/app/calendario/actions";
 import { ActionForm } from "@/components/action-form";
 import { WeekNav } from "@/components/calendar/week-nav";
+import { TeamAvailability } from "@/components/calendar/team-availability";
 import { WeekView } from "@/components/calendar/week-view";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { InputField, SelectField } from "@/components/form-fields";
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { requireProfile } from "@/lib/auth/session";
 import { EVENT_DURATIONS } from "@/lib/calendar/options";
-import { getCalendarItems } from "@/lib/calendar/queries";
+import { getAvailability, getCalendarItems } from "@/lib/calendar/queries";
 import { parseWeek, weekDays, weekRange } from "@/lib/calendar/week";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getTeam } from "@/lib/teams/queries";
@@ -41,10 +42,14 @@ async function TeamCalendar({
   if (!team || team.isDissolved || !me) notFound();
 
   const week = parseWeek(firstParam((await searchParams).semana), new Date());
-  const items = await getCalendarItems(
-    [{ id: team.id, nombre: team.name, slug }],
-    weekRange(week),
-  );
+  const range = weekRange(week);
+  const [items, blocks] = await Promise.all([
+    getCalendarItems([{ id: team.id, nombre: team.name, slug }], range),
+    getAvailability(
+      team.members.map(({ userId }) => userId),
+      range,
+    ),
+  ]);
   const events = items.filter(({ eventId }) => eventId !== undefined);
   const path = `/equipos/${slug}/calendario`;
 
@@ -62,6 +67,22 @@ async function TeamCalendar({
       </div>
       <WeekNav path={path} week={week} />
       <WeekView items={items} days={weekDays(week)} />
+
+      <section aria-labelledby="disponibilidad" className="grid gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="disponibilidad" className="text-xl font-semibold">
+            Disponibilidad del equipo
+          </h2>
+          <Link href="/calendario" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Marcar la mía
+          </Link>
+        </div>
+        <TeamAvailability
+          members={team.members.map(({ userId, username }) => ({ userId, username }))}
+          blocks={blocks}
+          days={weekDays(week)}
+        />
+      </section>
 
       {me.canManage && (
         <div className="grid items-start gap-8 lg:grid-cols-2">

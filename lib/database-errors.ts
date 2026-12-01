@@ -13,6 +13,10 @@ export function databaseErrorMessage(error: { code: string; message: string }) {
   // P0001: mensajes en español que lanzan nuestras funciones.
   if (error.code === "P0001") return `${error.message}.`;
   if (error.code === "42501") return "No tienes permiso para hacer esto.";
+  // 23P01: un bloque de disponibilidad se encima con otro del mismo jugador.
+  if (error.code === "23P01" && error.message.includes("bloques_disponibilidad_horario_uk")) {
+    return "Ya marcaste parte de ese horario. Borra el bloque que se encima y vuelve a marcarlo.";
+  }
   if (error.code === "23505") {
     for (const [constraint, message] of Object.entries(CONSTRAINT_MESSAGES)) {
       if (error.message.includes(constraint)) return message;

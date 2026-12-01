@@ -144,6 +144,11 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Eventos de equipo (`eventos_equipos`): de una sola vez (supuesto: sin repetición), con título, inicio, duración de hasta 12 horas y nota. Los crea y borra el propietario o un manager; no se crean eventos que ya terminaron.
 - Los miembros activos ven las scrims de su equipo (fecha, formato, rival) para su calendario; el Discord del rival sigue siendo solo para quien administra.
 
+## Disponibilidad (1 dic 2026)
+
+- Cada jugador marca bloques de hasta 24 horas como disponible, quizás u ocupado, con nota opcional, desde `/calendario`. Sus bloques no se enciman (restricción de exclusión en la base); para cambiar uno, se borra y se vuelve a marcar.
+- Supuesto: no es pública. La ven el dueño y sus compañeros de algún equipo activo, en la tabla «Disponibilidad del equipo» del calendario del equipo. Al eliminar la cuenta, sus bloques se borran.
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.

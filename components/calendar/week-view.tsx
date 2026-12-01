@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTimeZone } from "@/components/local-time";
+import { AVAILABILITY_STATES, type AvailabilityState } from "@/lib/calendar/options";
 import { type CalendarItem } from "@/lib/calendar/queries";
 import { groupByDay } from "@/lib/calendar/week";
 import {
@@ -17,6 +18,20 @@ const KINDS = {
   evento: { label: "Evento", color: "bg-chart-3" },
 } as const;
 
+export const STATE_COLORS: Record<AvailabilityState, string> = {
+  disponible: "bg-available",
+  quizas: "bg-maybe",
+  ocupado: "bg-busy",
+};
+
+function look(item: CalendarItem) {
+  if (item.kind === "disponibilidad") {
+    const state = item.state ?? "disponible";
+    return { label: AVAILABILITY_STATES[state], color: STATE_COLORS[state] };
+  }
+  return KINDS[item.kind];
+}
+
 const dayLabel = new Intl.DateTimeFormat("es-MX", {
   weekday: "short",
   day: "numeric",
@@ -25,12 +40,12 @@ const dayLabel = new Intl.DateTimeFormat("es-MX", {
 });
 
 /** "lun 7 dic", del día escrito como 2026-12-07. */
-function formatDay(day: string) {
+export function formatDay(day: string) {
   return dayLabel.format(new Date(`${day}T12:00:00Z`)).replace(/\./g, "");
 }
 
 function Item({ item, zone, showTeam }: { item: CalendarItem; zone: string; showTeam: boolean }) {
-  const kind = KINDS[item.kind];
+  const kind = look(item);
   const time = item.endsAt
     ? `${formatTime(item.startsAt, zone)}–${formatTime(item.endsAt, zone)}`
     : formatTime(item.startsAt, zone);
