@@ -3,7 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { CopyButton } from "@/components/copy-button";
+import { DetailColumns } from "@/components/detail-columns";
+import { Detail, DetailList } from "@/components/detail-list";
+import { Flag } from "@/components/flag";
+import { RoleIcon } from "@/components/role-icon";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
@@ -11,6 +17,7 @@ import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
 import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
+import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -70,6 +77,8 @@ async function ProfileContent({ params }: { params: Params }) {
     languages,
     accounts,
     links,
+    roles,
+    availability,
     teams,
     achievements,
   } = profile;
@@ -79,69 +88,166 @@ async function ProfileContent({ params }: { params: Params }) {
     server && `Juega en ${server}`,
     languages.length > 0 && languages.map(languageName).join(", "),
   ].filter(Boolean);
+  const isMine = session?.profile?.nombre_usuario === username;
 
   return (
     <>
-      <header className="grid gap-2 border-b pb-8">
-        <div className="flex items-center gap-5">
-          <Avatar
-            url={avatarUrl}
-            username={username}
-            size={96}
-            className="size-20 text-4xl sm:size-24"
-          />
-          <div className="grid min-w-0 gap-1">
-            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
-              {username}
-            </h1>
-            {facts.length > 0 && (
-              <p className="text-muted-foreground">{facts.join(" · ")}</p>
-            )}
-          </div>
+      <header className="flex flex-wrap items-center gap-x-7 gap-y-5 rounded-xl border bg-card p-6 sm:p-7">
+        <Avatar
+          url={avatarUrl}
+          username={username}
+          size={104}
+          className="size-20 text-4xl sm:size-[104px]"
+        />
+        <div className="grid min-w-0 flex-[1_1_26rem] gap-2.5">
+          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
+            {username}
+          </h1>
+          {facts.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+              {nationality && <Flag code={nationality} className="text-lg" />}
+              <span>{facts.join(" · ")}</span>
+            </p>
+          )}
+          {roles.length > 0 && (
+            <ul aria-label="Roles" className="flex flex-wrap gap-2">
+              {roles.map((role, index) => (
+                <li
+                  key={role}
+                  className={
+                    index === 0
+                      ? "flex items-center gap-1.5 rounded-md bg-primary/15 py-1 pl-2 pr-3 text-sm font-medium text-primary"
+                      : "flex items-center gap-1.5 rounded-md bg-secondary py-1 pl-2 pr-3 text-sm"
+                  }
+                >
+                  <RoleIcon role={role} />
+                  {TRANSFER_ROLES[role]}
+                  {index === 0 && roles.length > 1 && (
+                    <span className="sr-only"> (principal)</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {accounts.length === 0 ? (
-          <p className="text-lg text-muted-foreground">Sin cuenta de Riot vinculada</p>
-        ) : (
-          <ul aria-label="Cuentas de Riot" className="grid gap-1 text-lg text-muted-foreground">
-            {accounts.map(({ id, riotId, server, rank }) => (
-              <li key={id}>
-                <span className="font-semibold text-foreground [overflow-wrap:anywhere]">
-                  {riotId}
-                </span>{" "}
-                · {server} · {rank}
-              </li>
-            ))}
-          </ul>
-        )}
-        <SocialLinkList links={links} />
-        {session?.profile?.nombre_usuario === username && (
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button asChild>
-              <Link href="/perfil">Editar perfil</Link>
-            </Button>
-            {isRiotEnabled() && (
-              <Button asChild variant="outline">
-                <Link href="/perfil/riot">Cuentas de Riot</Link>
+        <div className="grid justify-items-start gap-3 sm:justify-items-end">
+          <SocialLinkList links={links} />
+          {isMine && (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href="/perfil">Editar perfil</Link>
               </Button>
-            )}
-          </div>
-        )}
+              {isRiotEnabled() && (
+                <Button asChild variant="outline">
+                  <Link href="/perfil/riot">Cuentas de Riot</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
-      <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
+      <DetailColumns
+        side={
+          <>
+            <Section id="datos" title="Datos">
+              <DetailList>
+                <Detail label="Nacionalidad">
+                  {nationality ? (
+                    <span className="flex items-center gap-2">
+                      <Flag code={nationality} />
+                      {countryName(nationality)}
+                    </span>
+                  ) : (
+                    "Sin indicar"
+                  )}
+                </Detail>
+                <Detail label="Servidor principal">{server ?? "Sin indicar"}</Detail>
+                <Detail label="Idiomas">
+                  {languages.length > 0
+                    ? languages.map(languageName).join(", ")
+                    : "Sin indicar"}
+                </Detail>
+                {availability.length > 0 && (
+                  <Detail label="Disponibilidad">
+                    {availability.map((value) => AVAILABILITY[value]).join(", ")}
+                  </Detail>
+                )}
+              </DetailList>
+            </Section>
+            <Section id="cuentas" title="Cuentas de Riot">
+              {accounts.length === 0 ? (
+                <Empty>Sin cuenta de Riot vinculada</Empty>
+              ) : (
+                <ul className="divide-y rounded-xl border bg-card">
+                  {accounts.map(({ id, riotId, server, rank }) => (
+                    <li
+                      key={id}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                    >
+                      <span className="grid min-w-0">
+                        <span className="font-semibold [overflow-wrap:anywhere]">
+                          {riotId}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {server} · {rank}
+                        </span>
+                      </span>
+                      <CopyButton value={riotId} label={`Copiar ${riotId}`} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          </>
+        }
+      >
+        <Section id="equipos" title="Equipos">
+          {teams.length === 0 ? (
+            <Empty>No está en ningún equipo.</Empty>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {teams.map(({ name, slug, logoUrl, role, titles, membership }) => (
+                <li key={slug}>
+                  <Link
+                    href={`/equipos/${slug}`}
+                    className="flex h-full items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+                  >
+                    <TeamBadge
+                      name={name}
+                      logoUrl={logoUrl}
+                      size={52}
+                      className="rounded-lg"
+                    />
+                    <span className="grid min-w-0 gap-0.5">
+                      <span className="font-semibold [overflow-wrap:anywhere]">
+                        {name}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        {role && <RoleIcon role={role} className="size-4" />}
+                        {[titles, membership].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
         <Section id="podios" title="Podios">
           {achievements.length === 0 ? (
             <Empty>Todavía sin podios en torneos terminados.</Empty>
           ) : (
-            <ol className="grid gap-3">
+            <ol className="divide-y rounded-xl border bg-card">
               {achievements.map(({ place, tournament, slug, team }) => (
-                <li key={slug} className="flex items-center gap-4">
+                <li key={slug} className="flex items-center gap-4 px-4 py-3">
                   <span
                     aria-hidden
                     className={
                       place === 1
-                        ? "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
-                        : "grid size-11 shrink-0 place-items-center rounded-full border-2 border-current text-lg font-bold"
+                        ? "grid size-9 shrink-0 place-items-center rounded-full bg-primary font-bold text-primary-foreground"
+                        : "grid size-9 shrink-0 place-items-center rounded-full bg-secondary font-bold"
                     }
                   >
                     {place}
@@ -151,7 +257,7 @@ async function ProfileContent({ params }: { params: Params }) {
                       {describePlacement(place)} ·{" "}
                       <Link
                         href={`/torneos/${slug}`}
-                        className="underline decoration-primary decoration-2 [overflow-wrap:anywhere] hover:decoration-current"
+                        className="[overflow-wrap:anywhere] hover:underline"
                       >
                         {tournament}
                       </Link>
@@ -167,31 +273,7 @@ async function ProfileContent({ params }: { params: Params }) {
             </ol>
           )}
         </Section>
-
-        <Section id="equipos" title="Equipos">
-          {teams.length === 0 ? (
-            <Empty>No está en ningún equipo.</Empty>
-          ) : (
-            <ul className="divide-y rounded border">
-              {teams.map(({ name, slug, titles, membership }) => (
-                <li key={slug}>
-                  <Link
-                    href={`/equipos/${slug}`}
-                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4 hover:bg-muted"
-                  >
-                    <span className="font-semibold [overflow-wrap:anywhere]">
-                      {name}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {[titles, membership].filter(Boolean).join(" · ")}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-      </div>
+      </DetailColumns>
     </>
   );
 }
@@ -200,7 +282,7 @@ export default function PlayerPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <ProfileContent params={params} />
         </Suspense>
