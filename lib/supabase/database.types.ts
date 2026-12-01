@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "anuncios_equipos": {
+            "anuncios_duo": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"cuenta_riot_id": number,"id": number,"microfono": boolean,"nota": string | null,"perfil_id": string,"retirado_en": string | null,"rol": string,"roles_buscados": (string)[],"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"cuenta_riot_id": number,"id"?: never,"microfono": boolean,"nota"?: string | null,"perfil_id": string,"retirado_en"?: string | null,"rol": string,"roles_buscados": (string)[],"vence_en": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"cuenta_riot_id"?: number,"id"?: never,"microfono"?: boolean,"nota"?: string | null,"perfil_id"?: string,"retirado_en"?: string | null,"rol"?: string,"roles_buscados"?: (string)[],"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anuncios_duo_cuenta_riot_id_fkey"
+      columns: ["cuenta_riot_id"]
+isOneToOne: false
+      referencedRelation: "cuentas_riot"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anuncios_duo_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"anuncios_equipos": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"creado_por": string,"descripcion": string,"equipo_id": number,"id": number,"idiomas": (string)[],"rango_max_id": number | null,"rango_min_id": number | null,"roles": (string)[],"servidores": (string)[]
                   }
@@ -445,14 +471,14 @@ isOneToOne: false
                   ]
                 },"notificaciones": {
                   Row: {
-                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"riot_id": string | null,"scrim_id": number | null,"tipo": string
+                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"postulacion_duo_id": number | null,"riot_id": string | null,"scrim_id": number | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo": string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo": string
                   }
                   Update: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -484,6 +510,12 @@ isOneToOne: false
       columns: ["perfil_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_postulacion_duo_id_fkey"
+      columns: ["postulacion_duo_id"]
+isOneToOne: false
+      referencedRelation: "postulaciones_duo"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notificaciones_scrim_id_fkey"
@@ -693,6 +725,32 @@ isOneToOne: false
       foreignKeyName: "perfiles_privados_perfil_id_fkey"
       columns: ["perfil_id"]
 isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"postulaciones_duo": {
+                  Row: {
+                    "actualizado_en": string,"anuncio_id": number,"creado_en": string,"estado": string,"id": number,"nota": string | null,"perfil_id": string,"respondida_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"anuncio_id": number,"creado_en"?: string,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id": string,"respondida_en"?: string | null
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"anuncio_id"?: number,"creado_en"?: string,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id"?: string,"respondida_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "postulaciones_duo_anuncio_id_fkey"
+      columns: ["anuncio_id"]
+isOneToOne: false
+      referencedRelation: "anuncios_duo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postulaciones_duo_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
@@ -1128,6 +1186,11 @@ isOneToOne: false
 "checkin_cierra_en":
 { Args: { "p": Omit<Database["public"]['Tables']["partidos"]['Row'], Database["public"]['Tables']["partidos"]['ComputedFields']> }; Returns: string
                            },
+"contacto_duo":
+{ Args: { "p_postulacion_id": number }; Returns: {
+              "discord_id": string,"discord_usuario": string,"nombre_usuario": string,"riot_id": string
+            }[]
+                           },
 "contacto_scrim":
 { Args: { "p_scrim_id": number }; Returns: {
               "discord_id": string,"discord_usuario": string,"nombre_usuario": string
@@ -1207,8 +1270,14 @@ isOneToOne: false
 "nombrar_capitan":
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
                            },
+"postular_duo":
+{ Args: { "p_anuncio_id": number,"p_nota"?: string }; Returns: number
+                           },
 "programar_partido":
 { Args: { "p_partido_id": number,"p_programado_en"?: string }; Returns: undefined
+                           },
+"publicar_anuncio_duo":
+{ Args: { "p_cuenta_riot_id": number,"p_microfono": boolean,"p_nota"?: string,"p_rol": string,"p_roles_buscados": (string)[] }; Returns: number
                            },
 "publicar_anuncio_equipo":
 { Args: { "p_descripcion": string,"p_equipo_id": number,"p_idiomas"?: (string)[],"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_roles": (string)[],"p_servidores": (string)[] }; Returns: undefined
@@ -1248,8 +1317,14 @@ isOneToOne: false
 "responder_invitacion":
 { Args: { "p_aceptar": boolean,"p_invitacion_id": number }; Returns: undefined
                            },
+"responder_postulacion_duo":
+{ Args: { "p_aceptar": boolean,"p_postulacion_id": number }; Returns: undefined
+                           },
 "responder_scrim":
 { Args: { "p_aceptar": boolean,"p_scrim_id": number }; Returns: undefined
+                           },
+"retirar_anuncio_duo":
+{ Args: { "p_anuncio_id": number }; Returns: undefined
                            },
 "retirar_anuncio_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
@@ -1259,6 +1334,9 @@ isOneToOne: false
                            },
 "retirar_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"retirar_postulacion_duo":
+{ Args: { "p_postulacion_id": number }; Returns: undefined
                            },
 "revisar_inscripcion":
 { Args: { "p_equipo_id": number,"p_torneo_id": number }; Returns: {

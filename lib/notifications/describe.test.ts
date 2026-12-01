@@ -134,6 +134,22 @@ describe("describeNotification de un partido", () => {
   });
 });
 
+describe("describeNotification del buscador de duo", () => {
+  it.each([
+    ["duo_postulacion", "Ana se postuló a tu anuncio de duo."],
+    ["duo_aceptada", "Ana aceptó tu postulación de duo. Ya puedes ver su contacto."],
+    ["duo_rechazada", "Ana rechazó tu postulación de duo."],
+  ] as const)("%s", (type, text) => {
+    expect(describeNotification({ type, player: "Ana" })).toEqual({ text, status: null });
+  });
+
+  it("sin el jugador, un texto general", () => {
+    expect(describeNotification({ type: "duo_aceptada", player: null }).text).toBe(
+      "Aceptaron una de tus postulaciones de duo.",
+    );
+  });
+});
+
 describe("REF_PATTERN", () => {
   it.each(["copa", "copa-lan-2", "3", "copa/partidos/7"])("acepta %s", (ref) => {
     expect(REF_PATTERN.test(ref)).toBe(true);
@@ -160,6 +176,8 @@ describe("notificationHref", () => {
     ["partido_resuelto", undefined, "/torneos"],
     ["partido_apelado", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["premio_pagado", "copa", "/torneos/copa"],
+    ["duo_postulacion", undefined, "/duo"],
+    ["duo_aceptada", undefined, "/duo"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
   });

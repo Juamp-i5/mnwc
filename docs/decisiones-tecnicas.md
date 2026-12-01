@@ -128,6 +128,16 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin.
 - Apelaciones: el propietario, un manager o el capitán de uno de los dos equipos apela un partido (por el resultado o por otro problema) mientras el torneo está en curso; una abierta a la vez por equipo y partido. Un admin la acepta o la rechaza, siempre con respuesta y auditada. Si aceptarla cambia el resultado, lo corrige con "Corregir resultado". La ven los dos equipos y los admins; se avisa a los admins al abrirla y a quien apeló al resolverla.
 
+## Buscador de duo (1 dic 2026)
+
+- Antes fuera de la v1; Carlos pidió construirlo. Página pública `/duo` con filtros de servidor, rol que juega, rol que busca, rango y micrófono.
+- Un anuncio por cuenta de Riot, así que uno por servidor: rol, roles buscados, micrófono y nota. El rango y el Riot ID salen de la cuenta; el Riot ID se puede copiar.
+- Supuesto: el anuncio vence a los 7 días de publicarlo y volver a publicarlo lo renueva. Así la lista no se llena de anuncios viejos.
+- Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso.
+- Aceptada la postulación, cada uno ve el usuario, el Riot ID en ese servidor y el Discord del otro, como en las scrims confirmadas.
+- Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
+- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
