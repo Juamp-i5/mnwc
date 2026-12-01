@@ -5,6 +5,8 @@ const FORMAT_MESSAGE =
   "Usa solo letras sin acentos, números, punto, guion y guion bajo.";
 
 // Debe coincidir con perfiles_nombre_usuario_ck.
+export const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,30}$/;
+
 export const usernameSchema = z
   .string({ error: "Escribe un nombre de usuario." })
   .trim()

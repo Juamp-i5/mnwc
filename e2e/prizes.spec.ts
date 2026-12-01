@@ -51,6 +51,16 @@ test("el admin paga el premio con comprobante y el capitán lo ve", async ({
     .click();
   await expectStatus(admin.page, "Finalizado");
 
+  // El podio queda en el perfil público de quienes jugaron.
+  await visitor.goto(`/jugadores/${captains[0].username}`);
+  await expect(
+    visitor.getByRole("region", { name: "Podios" }).getByRole("listitem"),
+  ).toContainText([`Campeón · ${tournament.name}con ${teams[0].name}`]);
+  await visitor.goto(`/jugadores/${captains[1].username}`);
+  await expect(
+    visitor.getByRole("region", { name: "Podios" }).getByRole("listitem"),
+  ).toContainText([/2\.º lugar · /]);
+
   const prizes = admin.page.getByRole("region", { name: "Premios" });
   await expect(prizes).toContainText(`1.º lugar: ${teams[0].name}`);
   await expect(prizes).toContainText("Por pagar");

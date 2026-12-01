@@ -16,6 +16,8 @@ describe("isPublicPath", () => {
     "/scrims/12345",
     "/riot.txt",
     "/torneos/copa-lan/partidos/7",
+    "/jugadores/Lobo_1",
+    "/jugadores/lobo.rojo-2",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -56,6 +58,13 @@ describe("isPublicPath", () => {
     "/authx",
     "/admin",
     "//",
+    "/jugadores",
+    "/jugadores/",
+    "/jugadores/ab",
+    "/jugadores/lobo/equipos",
+    "/jugadores/lobo%20rojo",
+    `/jugadores/${"a".repeat(31)}`,
+    "/jugadoresx",
   ])("%s exige sesión", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

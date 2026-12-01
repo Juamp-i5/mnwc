@@ -27,7 +27,7 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 24 | ¿Quién verifica el comprobante del premio? | Un admin |
 | 25 | ¿El rango buscado de un scrim es obligatorio? | No, solo informativo |
 | 26 | Si no se llega al mínimo, ¿la cancelación es automática? | La confirma un admin |
-| 28 | ¿El perfil lleva avatar, país o biografía? | No en la primera migración |
+| 28 | ¿El perfil lleva avatar, país o biografía? | No en la primera migración. Desde el 30 nov 2026 lleva redes; avatar, país y biografía siguen pendientes |
 | 29 | ¿Hay sanciones en la v1? | No |
 | 30 | ¿Hay máximo de staff? | No |
 | 31 | ¿El logo del equipo es obligatorio? ¿Quién lo modera? | Opcional; un admin puede quitarlo |

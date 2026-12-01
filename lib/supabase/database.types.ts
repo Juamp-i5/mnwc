@@ -489,6 +489,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"redes_perfiles": {
+                  Row: {
+                    "creado_en": string,"id": number,"perfil_id": string,"red": string,"usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"id"?: never,"perfil_id": string,"red": string,"usuario": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"id"?: never,"perfil_id"?: string,"red"?: string,"usuario"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "redes_perfiles_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reportes_partido": {
                   Row: {
                     "captura_ruta": string | null,"creado_en": string,"ganador_id": number,"id": number,"juegos_a": number | null,"juegos_b": number | null,"participante_id": number,"partido_id": number,"por_ausencia": boolean,"reportado_por": string
@@ -702,6 +722,9 @@ isOneToOne: false
                            },
 "generar_ronda":
 { Args: { "p_datos": Json,"p_etapa_id": number }; Returns: undefined
+                           },
+"guardar_redes_perfil":
+{ Args: { "p_redes": Json }; Returns: undefined
                            },
 "iniciar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
