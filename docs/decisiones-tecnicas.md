@@ -80,7 +80,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - `/jugadores/<usuario>` es pública y muestra el Riot ID con su rango, los equipos actuales, los podios en torneos finalizados (1.º a 3.º) y las redes del jugador.
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
-- Sin fecha de nacimiento ni celular (no hay edad mínima: serían datos de menores) y sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre capitanes de una scrim confirmada.
+- Foto, nacionalidad, servidor principal e idiomas son públicos. Fecha de nacimiento y celular son opcionales y privados: solo los ve el dueño (tabla `perfiles_privados`), porque sin edad mínima pueden ser datos de menores (decidido con Carlos, 30 nov 2026). Sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre los equipos de una scrim confirmada.
 
 ## Servidores (decidido con Carlos, 30 nov 2026)
 

@@ -16,7 +16,7 @@ import {
   isRiotEnabled,
 } from "@/lib/riot/server";
 
-export const metadata: Metadata = { title: "Cuenta de Riot" };
+export const metadata: Metadata = { title: "Cuentas de Riot" };
 
 // Los íconos 0 a 28 están en todas las versiones de Data Dragon.
 const ICONS_URL =

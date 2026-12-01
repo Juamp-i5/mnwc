@@ -3,6 +3,8 @@ import { cache } from "react";
 import { PODIUM, sortAchievements } from "@/lib/profile/achievements";
 import { SOCIAL_NETWORK_KEYS, type SocialLinks } from "@/lib/profile/social";
 import { getLinkedAccounts } from "@/lib/riot/server";
+import { AVATAR_BUCKET } from "@/lib/profile/avatar";
+import { sortLanguages } from "@/lib/profile/details";
 import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles, type Position } from "@/lib/teams/positions";
@@ -10,6 +12,41 @@ import { type GameRole, type MemberType } from "@/lib/teams/schemas";
 
 function fail(error: unknown): never {
   throw new Error("No se pudo leer el perfil", { cause: error });
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+function avatarUrl(supabase: Client, path: string | null) {
+  return path && supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Lo que el usuario edita de su perfil, incluidos sus datos privados. */
+export async function getProfileDetails(userId: string) {
+  const supabase = await createClient();
+  const [profile, privateData] = await Promise.all([
+    supabase
+      .from("perfiles")
+      .select("avatar_ruta, nacionalidad, servidor_principal, perfiles_idiomas(idioma)")
+      .eq("id", userId)
+      .single(),
+    // RLS solo le muestra los suyos.
+    supabase
+      .from("perfiles_privados")
+      .select("fecha_nacimiento, celular")
+      .eq("perfil_id", userId)
+      .maybeSingle(),
+  ]);
+  if (profile.error) fail(profile.error);
+  if (privateData.error) fail(privateData.error);
+
+  return {
+    avatarUrl: avatarUrl(supabase, profile.data.avatar_ruta),
+    nationality: profile.data.nacionalidad,
+    server: profile.data.servidor_principal,
+    languages: profile.data.perfiles_idiomas.map(({ idioma }) => idioma),
+    birthDate: privateData.data?.fecha_nacimiento ?? null,
+    phone: privateData.data?.celular ?? null,
+  };
 }
 
 /** Redes del usuario; las que no tiene quedan vacías. */
@@ -32,7 +69,9 @@ export const getPublicProfile = cache(async (username: string) => {
   const supabase = await createClient();
   const { data: profile, error } = await supabase
     .from("perfiles")
-    .select("id, nombre_usuario")
+    .select(
+      "id, nombre_usuario, avatar_ruta, nacionalidad, servidor_principal, perfiles_idiomas(idioma)",
+    )
     // Escapa los comodines: _ es válido en un nombre de usuario.
     .ilike("nombre_usuario", username.replace(/[\\%_]/g, "\\$&"))
     .is("anonimizado_en", null)
@@ -66,6 +105,10 @@ export const getPublicProfile = cache(async (username: string) => {
 
   return {
     username: profile.nombre_usuario,
+    avatarUrl: avatarUrl(supabase, profile.avatar_ruta),
+    nationality: profile.nacionalidad,
+    server: profile.servidor_principal,
+    languages: sortLanguages(profile.perfiles_idiomas.map(({ idioma }) => idioma)),
     accounts,
     links,
     teams: teams.data.map((row) => ({

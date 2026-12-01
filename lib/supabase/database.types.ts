@@ -493,17 +493,63 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "actualizado_en": string,"anonimizado_en": string | null,"creado_en": string,"id": string,"nombre_usuario": string
+                    "actualizado_en": string,"anonimizado_en": string | null,"avatar_ruta": string | null,"creado_en": string,"id": string,"nacionalidad": string | null,"nombre_usuario": string,"servidor_principal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"creado_en"?: string,"id": string,"nombre_usuario": string
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"id": string,"nacionalidad"?: string | null,"nombre_usuario": string,"servidor_principal"?: string | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"creado_en"?: string,"id"?: string,"nombre_usuario"?: string
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"id"?: string,"nacionalidad"?: string | null,"nombre_usuario"?: string,"servidor_principal"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "perfiles_servidor_principal_fkey"
+      columns: ["servidor_principal"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
+    }
+                  ]
+                },"perfiles_idiomas": {
+                  Row: {
+                    "idioma": string,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "idioma": string,"perfil_id": string
+                  }
+                  Update: {
+                    "idioma"?: string,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "perfiles_idiomas_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"perfiles_privados": {
+                  Row: {
+                    "actualizado_en": string,"celular": string | null,"fecha_nacimiento": string | null,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"perfil_id": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "perfiles_privados_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"premios_torneo": {
                   Row: {
@@ -812,8 +858,14 @@ isOneToOne: false
             "aceptar_scrim":
 { Args: { "p_equipo_id": number,"p_scrim_id": number,"p_servidor"?: string }; Returns: undefined
                            },
+"actualizar_avatar":
+{ Args: { "p_ruta"?: string }; Returns: undefined
+                           },
 "actualizar_datos_equipo":
 { Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_servidores"?: (string)[],"p_tag": string }; Returns: undefined
+                           },
+"actualizar_datos_perfil":
+{ Args: { "p_celular"?: string,"p_fecha_nacimiento"?: string,"p_idiomas"?: (string)[],"p_nacionalidad"?: string,"p_servidor"?: string }; Returns: undefined
                            },
 "actualizar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined

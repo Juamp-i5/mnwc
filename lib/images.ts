@@ -1,4 +1,5 @@
-// Archivos que suben los usuarios a Storage: logos, capturas y comprobantes.
+// Archivos que suben los usuarios a Storage: logos, fotos de perfil, capturas
+// y comprobantes.
 // Cada uso dice qué tipos acepta, igual que el allowed_mime_types de su bucket.
 
 const EXTENSIONS = new Map([
@@ -38,11 +39,15 @@ export function validateImage(
 }
 
 /** Un nombre nuevo en cada subida, para no servir el anterior desde caché. */
-export function imagePath(folder: number, type: string, uuid: string) {
+export function imagePath(folder: number | string, type: string, uuid: string) {
   return `${folder}/${uuid}.${EXTENSIONS.get(type)}`;
 }
 
-export function isImagePath(folder: number, path: string, types: string[] = IMAGE_TYPES) {
+export function isImagePath(
+  folder: number | string,
+  path: string,
+  types: string[] = IMAGE_TYPES,
+) {
   const [first, file, ...rest] = path.split("/");
   const extensions = types.map((type) => EXTENSIONS.get(type)).join("|");
   return (

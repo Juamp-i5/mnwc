@@ -71,3 +71,82 @@ test("el perfil público es accesible", async ({ newPlayer }) => {
   await createTeam(page);
   await checkAccessibility(page, `/jugadores/${username}`);
 });
+
+test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
+  newPlayer,
+}) => {
+  const { page, username } = await newPlayer();
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: username }).click();
+  await expect(page).toHaveURL(`/jugadores/${username}`);
+  await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
+
+  await page.getByRole("link", { name: "Editar perfil" }).click();
+  await expect(page).toHaveURL("/perfil");
+  const links = page.getByRole("region", { name: "Redes" });
+  await links.getByLabel("Kick").fill("mi_canal");
+  await links.getByRole("button", { name: "Guardar redes" }).click();
+  await expect(links.getByText("Redes guardadas.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Volver a mi perfil" }).click();
+  await expect(page).toHaveURL(`/jugadores/${username}`);
+  await expect(page.getByRole("link", { name: /Kick/ })).toHaveAttribute(
+    "href",
+    "https://kick.com/mi_canal",
+  );
+});
+
+test("en el perfil de otro no aparece editar", async ({ newPlayer }) => {
+  const one = await newPlayer();
+  const other = await newPlayer();
+  await other.page.goto(`/jugadores/${one.username}`);
+  await expect(
+    other.page.getByRole("heading", { level: 1, name: one.username }),
+  ).toBeVisible();
+  await expect(other.page.getByRole("link", { name: "Editar perfil" })).toHaveCount(0);
+});
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("datos y foto: los públicos se ven y los privados no", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const { page, username } = await newPlayer();
+  await page.goto("/perfil");
+  const data = page.getByRole("region", { name: "Datos" });
+  await data.getByLabel("Nacionalidad").selectOption("MX");
+  await data.getByLabel("Servidor principal").selectOption("LAN");
+  await data.getByRole("checkbox", { name: "Español" }).check();
+  await data.getByRole("checkbox", { name: "Inglés" }).check();
+  await data.getByLabel("Fecha de nacimiento").fill("2008-05-20");
+  await data.getByLabel("Celular").fill("5512345678");
+  await data.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(data.getByText("Escribe el celular con lada internacional")).toBeVisible();
+  await data.getByLabel("Celular").fill("+52 55 1234 5678");
+  await data.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(data.getByText("Datos guardados.")).toBeVisible();
+
+  await page.getByLabel("Foto de perfil").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await page.getByRole("button", { name: "Subir foto" }).click();
+  await expect(page.getByText("Foto actualizada.")).toBeVisible();
+
+  // El dueño vuelve a ver lo que guardó.
+  await page.reload();
+  await expect(data.getByLabel("Fecha de nacimiento")).toHaveValue("2008-05-20");
+  await expect(data.getByLabel("Celular")).toHaveValue("+525512345678");
+
+  await visitor.goto(`/jugadores/${username}`);
+  const header = visitor.getByRole("main").locator("header");
+  await expect(header).toContainText("México · Juega en LAN · Español, Inglés");
+  await expect(visitor.getByRole("img", { name: `Foto de ${username}` })).toBeVisible();
+  await expect(visitor.getByRole("main")).not.toContainText("2008");
+  await expect(visitor.getByRole("main")).not.toContainText("1234");
+});
