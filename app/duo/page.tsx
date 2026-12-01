@@ -16,6 +16,8 @@ import { AnswerApplication } from "@/components/duo/answer-application";
 import { DuoContactInfo } from "@/components/duo/duo-contact";
 import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
+import { RoleIcon } from "@/components/role-icon";
+import { RoleTags } from "@/components/role-tags";
 import { SiteHeader } from "@/components/site-header";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { Button } from "@/components/ui/button";
@@ -65,21 +67,6 @@ function readFilters(
     minRankId: rank(firstParam(params.rango_min)),
     maxRankId: rank(firstParam(params.rango_max)),
   };
-}
-
-function Tags({ items }: { items: string[] }) {
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
-        <li
-          key={item}
-          className="rounded-sm border px-2 py-0.5 text-xs font-semibold"
-        >
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 const describeRoles = (roles: DuoRole[]) =>
@@ -134,11 +121,15 @@ function AdCard({
           label={`Copiar el Riot ID ${ad.riotId}`}
         />
       </p>
-      <p className="text-sm">
-        Juega <span className="font-semibold">{DUO_ROLES[ad.role]}</span> ·
-        busca
+      <p className="flex flex-wrap items-center gap-1.5 text-sm">
+        Juega
+        <span className="inline-flex items-center gap-1 font-semibold">
+          <RoleIcon role={ad.role} className="size-4" />
+          {DUO_ROLES[ad.role]}
+        </span>
+        · busca
       </p>
-      <Tags items={ad.wanted.map((role) => DUO_ROLES[role])} />
+      <RoleTags roles={ad.wanted} labels={DUO_ROLES} />
       <p className="text-sm">{ad.hasMic ? "Con micrófono" : "Sin micrófono"}</p>
       {ad.note && (
         <p className="whitespace-pre-line break-words text-muted-foreground">

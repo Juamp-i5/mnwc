@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteFooter } from "@/components/site-footer";
 import { site } from "@/lib/site-content";
+import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 
 function getBaseUrl() {
