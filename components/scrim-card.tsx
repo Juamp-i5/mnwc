@@ -32,7 +32,7 @@ export function ScrimCard({
 }) {
   const summary = describeSummary(hostSummary);
   return (
-    <li className="grid gap-2 rounded-xl border p-4">
+    <li className="grid gap-2 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="min-w-0 break-words font-semibold">
           <Link

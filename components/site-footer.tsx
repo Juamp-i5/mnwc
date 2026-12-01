@@ -2,17 +2,16 @@ import { riotNotice, site } from "@/lib/site-content";
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto grid max-w-6xl gap-3 border-t px-5 py-8 text-sm text-muted-foreground">
-      <p className="flex items-center gap-3">
-        <span aria-hidden className="emblema w-7 text-feria-bermellon" />
-        <span>
+    <footer className="mt-auto border-t">
+      <div className="mx-auto grid max-w-7xl gap-3 px-5 py-8 text-sm text-muted-foreground sm:px-8">
+        <p>
           {site.name}. {site.description}
-        </span>
-      </p>
-      <p className="max-w-[110ch] text-xs">{riotNotice.translation}</p>
-      <p lang="en" className="max-w-[110ch] text-xs">
-        {riotNotice.original}
-      </p>
+        </p>
+        <p className="max-w-[110ch] text-xs">{riotNotice.translation}</p>
+        <p lang="en" className="max-w-[110ch] text-xs">
+          {riotNotice.original}
+        </p>
+      </div>
     </footer>
   );
 }

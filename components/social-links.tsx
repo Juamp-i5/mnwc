@@ -47,7 +47,7 @@ export function SocialLinkList({ links }: { links: SocialLinks }) {
             href={url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-feria-bermellon decoration-2 hover:decoration-current"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-primary decoration-2 hover:decoration-current"
           >
             {label}
             <span className="font-normal text-muted-foreground">{handle}</span>

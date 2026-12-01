@@ -202,7 +202,7 @@ async function MatchContent({ params }: { params: Params }) {
             {tournament.name}
           </Link>
         </p>
-        <h1 className="break-words text-3xl font-bold">{title(match)}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight">{title(match)}</h1>
         <p className="font-medium text-primary">
           {describeMatchState(match.state, match.reviewReason)}
         </p>
@@ -445,7 +445,7 @@ export default function MatchPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <MatchContent params={params} />
         </Suspense>

@@ -85,7 +85,8 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
   await expect(text(page, "Cambios guardados.")).toBeVisible();
   await expect(header).toContainText(`${username}x`);
 
-  await page.getByRole("button", { name: "Salir" }).click();
+  await header.getByRole("button", { name: /Menú de cuenta/ }).click();
+  await page.getByRole("menuitem", { name: "Salir" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/auth\/login/);

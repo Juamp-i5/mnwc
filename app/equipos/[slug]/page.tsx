@@ -79,17 +79,17 @@ async function TeamContent({ params }: { params: Params }) {
           />
         )}
         <div className="grid min-w-0 gap-1">
-          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold">
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold tracking-tight">
             {team.tag && (
               // El tag, como placa pintada junto al nombre.
-              <span className="rounded-sm bg-feria-bermellon px-2 py-0.5 font-display text-xl font-normal text-feria-lona">
+              <span className="rounded-md bg-primary/15 px-2 py-0.5 text-base font-semibold text-primary">
                 <span className="sr-only">Tag </span>
                 {team.tag}
               </span>
             )}
             {team.name}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="max-w-[75ch] text-muted-foreground">
             {team.isDissolved
               ? "Equipo disuelto"
               : `${team.servers.length === 1 ? "Servidor" : "Servidores"} ${team.servers.join(", ")} · ${TEAM_FOCUS[team.focus]}`}
@@ -113,7 +113,7 @@ async function TeamContent({ params }: { params: Params }) {
                 <span className="break-all font-medium">
                   <Link
                     href={`/jugadores/${member.username}`}
-                    className="underline decoration-feria-bermellon decoration-2 hover:decoration-current"
+                    className="underline decoration-primary decoration-2 hover:decoration-current"
                   >
                     {member.username}
                   </Link>
@@ -405,7 +405,7 @@ export default function TeamPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <TeamContent params={params} />
         </Suspense>

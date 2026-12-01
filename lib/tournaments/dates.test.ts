@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDateTime,
+  formatShortDateTime,
   formatTime,
   isTimeZone,
   parseLocalDateTime,
@@ -105,5 +106,16 @@ describe("formatTime", () => {
   it("solo la hora, en la zona de quien mira", () => {
     expect(formatTime("2026-12-06T01:00:00Z")).toBe("19:00");
     expect(formatTime("2026-12-06T01:00:00Z", "Asia/Tokyo")).toBe("10:00");
+  });
+});
+
+describe("formatShortDateTime", () => {
+  it("escribe día de la semana, día, mes y hora en la zona dada", () => {
+    expect(formatShortDateTime("2026-12-13T00:30:00Z", "America/Mexico_City")).toBe(
+      "sáb 12 dic · 18:30",
+    );
+    expect(formatShortDateTime("2026-12-13T00:30:00Z", "America/Bogota")).toBe(
+      "sáb 12 dic · 19:30",
+    );
   });
 });
