@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { invitePlayer } from "@/app/equipos/actions";
@@ -82,7 +83,12 @@ async function TeamContent({ params }: { params: Params }) {
                 className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
               >
                 <span className="break-all font-medium">
-                  {member.username}
+                  <Link
+                    href={`/jugadores/${member.username}`}
+                    className="underline decoration-feria-bermellon decoration-2 hover:decoration-current"
+                  >
+                    {member.username}
+                  </Link>
                   {member.isCaptain && " · Capitán"}
                 </span>
                 <span className="text-sm text-muted-foreground">

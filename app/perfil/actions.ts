@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, requireUser } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
+import { parseSocialLinks } from "@/lib/profile/social";
 import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -71,6 +72,26 @@ export async function updateUsername(
 
   revalidatePath("/", "layout");
   return { username, saved: true };
+}
+
+/** Reemplaza todas las redes; la base solo toca las del usuario de la sesión. */
+export async function updateSocialLinks(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { username } = await requireProfile();
+  const { data: links, error: invalid } = parseSocialLinks(formData);
+  if (!links) return { error: invalid };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("guardar_redes_perfil", {
+    p_redes: links,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/perfil");
+  revalidatePath(`/jugadores/${username}`);
+  return { success: "Redes guardadas." };
 }
 
 /**

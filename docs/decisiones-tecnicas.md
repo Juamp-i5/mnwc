@@ -76,6 +76,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Nadie la marca como jugada: pasa sola a jugada 3 horas después del inicio; hasta entonces se puede cancelar. Si nadie la confirmó antes de la hora, se cancela sola.
 - Se avisa al otro capitán cuando la aceptan, la confirman, la rechazan o la cancelan.
 
+## Perfil público (30 nov 2026)
+
+- `/jugadores/<usuario>` es pública y muestra el Riot ID con su rango, los equipos actuales, los podios en torneos finalizados (1.º a 3.º) y las redes del jugador.
+- Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
+- Sin fecha de nacimiento ni celular (no hay edad mínima: serían datos de menores) y sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre capitanes de una scrim confirmada.
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

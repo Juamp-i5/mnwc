@@ -1,3 +1,4 @@
+import { USERNAME_PATTERN } from "@/lib/profile/username";
 import { ID_PATTERN, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/slug";
 
 /** Rutas que se ven sin sesión; las demás llevan a login. */
@@ -7,6 +8,10 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/auth/")) return true;
 
   const [, section, slug, ...rest] = pathname.split("/");
+  // El perfil público: /jugadores/<nombre de usuario>.
+  if (section === "jugadores") {
+    return rest.length === 0 && USERNAME_PATTERN.test(slug ?? "");
+  }
   if (section === "scrims") {
     return rest.length === 0 && ID_PATTERN.test(slug ?? "");
   }
