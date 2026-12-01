@@ -20,6 +20,7 @@ import {
   publish,
   test,
 } from "./tournaments";
+import { text } from "./fixtures";
 
 async function publishTournament(admin: Player) {
   const tournament = await createDraft(admin.page);
@@ -105,7 +106,7 @@ test("inscrito, ni se repite ni se disuelve ni se desvincula la cuenta", async (
   await registerDirectly(team, tournament);
 
   await openRegistration(page, tournament.path);
-  await expect(page.getByText("Ya está inscrito.")).toBeVisible();
+  await expect(text(page, "Ya está inscrito.")).toBeVisible();
   await page.goto(team.path);
   await page.getByRole("button", { name: "Disolver equipo" }).click();
   const dialog = page.getByRole("dialog", { name: "¿Disolver el equipo?" });
@@ -118,7 +119,7 @@ test("inscrito, ni se repite ni se disuelve ni se desvincula la cuenta", async (
   await page.getByRole("button", { name: "Desvincular" }).click();
   await page.getByRole("button", { name: "Sí, desvincular" }).click();
   await expect(
-    page.getByText("La cuenta está inscrita en un torneo que no ha terminado."),
+    text(page, "La cuenta está inscrita en un torneo que no ha terminado."),
   ).toBeVisible();
 
   await checkAccessibility(page, tournament.path);
@@ -139,24 +140,24 @@ test("sin lo necesario no se puede inscribir", async ({
   await expect(visitor).toHaveURL(/\/auth\/login\?next=.*inscribir$/);
 
   await page.goto(`${draft.path}/inscribir`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(text(page, "This page could not be found.")).toBeVisible();
 
   await openRegistration(page, tournament.path);
   await expect(
-    page.getByText("No eres capitán de ningún equipo."),
+    text(page, "No eres capitán de ningún equipo."),
   ).toBeVisible();
 
   const team = await createTeam(page);
   await openRegistration(page, tournament.path);
   await expect(item(page, username)).toContainText("No entra");
   await expect(
-    page.getByText("Faltan 5 titulares que cumplan los requisitos."),
+    text(page, "Faltan 5 titulares que cumplan los requisitos."),
   ).toBeVisible();
   await linkRiotAccount(username);
   await page.reload();
   await expect(item(page, username)).toContainText("Entra.");
   await expect(
-    page.getByText("Faltan 4 titulares que cumplan los requisitos."),
+    text(page, "Faltan 4 titulares que cumplan los requisitos."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: `Inscribir a ${team.name}` }),
@@ -190,9 +191,9 @@ test("sin lugares no se puede inscribir", async ({ newAdmin, newPlayer }) => {
   ).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("Ya no hay lugares.")).toBeVisible();
+  await expect(text(page, "Ya no hay lugares.")).toBeVisible();
   await page.goto(path);
-  await expect(page.getByText("Ya no hay lugares.")).toBeVisible();
+  await expect(text(page, "Ya no hay lugares.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Inscribir equipo" })).toHaveCount(
     0,
   );
@@ -209,11 +210,11 @@ test("con equipos inscritos se limita la edición", async ({
   await registerDirectly(team, tournament);
 
   await page.goto(`${tournament.path}/editar`);
-  await expect(page.getByText("Ya hay equipos inscritos")).toBeVisible();
+  await expect(text(page, "Ya hay equipos inscritos")).toBeVisible();
   await page.getByLabel("Formato").selectOption("suizo");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(
-    page.getByText("Con equipos inscritos no cambian la cuota"),
+    text(page, "Con equipos inscritos no cambian la cuota"),
   ).toBeVisible();
 
   await checkAccessibility(page, tournament.path);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Archivo, Bungee } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteFooter } from "@/components/site-footer";
 import { site } from "@/lib/site-content";
@@ -28,10 +28,19 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Archivo para leer y operar; Bungee, de letrero, solo para rótulos.
+const archivo = Archivo({
+  variable: "--font-sans",
   display: "swap",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+});
+
+const bungee = Bungee({
+  variable: "--font-display",
+  weight: "400",
+  display: "swap",
+  subsets: ["latin", "latin-ext"],
 });
 
 export default function RootLayout({
@@ -41,10 +50,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body
+        className={`${archivo.variable} ${bungee.variable} font-sans antialiased`}
+      >
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >

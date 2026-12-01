@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 import { checkAccessibility } from "./accessibility";
 import { queryDatabase } from "./database";
-import { expect, test } from "./fixtures";
+import { expect, test, text } from "./fixtures";
 import { createTeam } from "./teams";
 
 async function deleteAccount(page: Page, confirmation: string) {
@@ -23,7 +23,7 @@ test("un jugador elimina su cuenta y su perfil queda anónimo", async ({ newPlay
   await dialog.getByLabel(/^Para confirmar, escribe tu usuario/).fill(username);
   await dialog.getByRole("button", { name: "Eliminar mi cuenta" }).click();
   await expect(page).toHaveURL("/auth/error?motivo=cuenta_eliminada");
-  await expect(page.getByText("Esta cuenta fue eliminada.")).toBeVisible();
+  await expect(text(page, "Esta cuenta fue eliminada.")).toBeVisible();
 
   // La sesión ya no existe y el nombre quedó libre.
   await page.goto("/perfil");

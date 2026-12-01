@@ -17,6 +17,20 @@ type Fixtures = {
   newPlayer: () => Promise<Player>;
 };
 
+/**
+ * Texto visible en la página. Mientras React hace streaming, el contenido de
+ * un Suspense llega en un <div hidden> antes de pasar a su lugar, y getByText
+ * también encuentra esa copia: con el tema oscuro pasa lo bastante seguido
+ * para romper el modo estricto.
+ */
+export function text(
+  page: Page,
+  value: string | RegExp,
+  options?: { exact?: boolean },
+) {
+  return page.getByText(value, options).filter({ visible: true });
+}
+
 export function uniqueName(prefix: string) {
   return `${prefix}${randomUUID().slice(0, 8)}`;
 }

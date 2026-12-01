@@ -1,4 +1,4 @@
-import { expect, test, uniqueName } from "./fixtures";
+import { expect, test, text, uniqueName } from "./fixtures";
 
 test.describe("sin sesión", () => {
   for (const path of ["/perfil", "/equipos", "/equipos/crear", "/torneos/crear"]) {
@@ -71,7 +71,7 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
 
   await field.fill("con espacio");
   await field.press("Enter");
-  await expect(page.getByText("Usa solo letras sin acentos")).toBeVisible();
+  await expect(text(page, "Usa solo letras sin acentos")).toBeVisible();
   await expect(field).toHaveValue("con espacio");
   await expect(field).toBeFocused();
 
@@ -82,7 +82,7 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
 
   await field.fill(`${username}x`);
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+  await expect(text(page, "Cambios guardados.")).toBeVisible();
   await expect(header).toContainText(`${username}x`);
 
   await page.getByRole("button", { name: "Salir" }).click();
@@ -100,7 +100,7 @@ test("el nombre no se repite aunque cambien las mayúsculas", async ({
   await page.goto("/perfil/crear");
   await page.getByLabel("Nombre de usuario").fill(username.toUpperCase());
   await page.getByRole("button", { name: "Crear perfil" }).click();
-  await expect(page.getByText("Ese nombre ya está en uso.")).toBeVisible();
+  await expect(text(page, "Ese nombre ya está en uso.")).toBeVisible();
 });
 
 test("el tema se cambia con teclado y se conserva", async ({ page }) => {

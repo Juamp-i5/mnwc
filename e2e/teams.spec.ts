@@ -1,4 +1,4 @@
-import { expect, test, uniqueName } from "./fixtures";
+import { expect, test, text, uniqueName } from "./fixtures";
 import { expectUnread } from "./notifications";
 import { createTeam, invite, inviteSection } from "./teams";
 
@@ -14,7 +14,7 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
 
   await invite(captain.page, guest.username.toUpperCase());
   await expect(
-    captain.page.getByText(`Invitaste a ${guest.username}.`),
+    text(captain.page, `Invitaste a ${guest.username}.`),
   ).toBeVisible();
   await expect(
     captain.page.getByRole("heading", { name: "Invitaciones pendientes" }),
@@ -23,18 +23,18 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   await guest.page.goto("/");
   await expectUnread(guest.page, 1);
   await guest.page.getByRole("link", { name: "Equipos" }).click();
-  await expect(guest.page.getByText(INVITED)).toBeVisible();
+  await expect(text(guest.page, INVITED)).toBeVisible();
   await guest.page
     .getByRole("button", { name: `Aceptar la invitación de ${team.name}` })
     .click();
-  await expect(guest.page.getByText(INVITED)).toBeHidden();
+  await expect(text(guest.page, INVITED)).toBeHidden();
   await expectUnread(guest.page, 0);
 
   // La página del equipo es pública y no muestra herramientas del capitán.
   await visitor.goto(team.path);
   await expect(visitor.getByRole("main")).toContainText(guest.username);
   await expect(visitor.getByRole("main")).toContainText("Suplente · Top");
-  await expect(visitor.getByText("Invitar a un jugador")).toBeHidden();
+  await expect(text(visitor, "Invitar a un jugador")).toBeHidden();
 });
 
 test("rechazar no agrega al equipo", async ({ newPlayer }) => {
@@ -42,13 +42,13 @@ test("rechazar no agrega al equipo", async ({ newPlayer }) => {
   const guest = await newPlayer();
   const team = await createTeam(captain.page);
   await invite(captain.page, guest.username);
-  await expect(captain.page.getByText("Invitaste a")).toBeVisible();
+  await expect(text(captain.page, "Invitaste a")).toBeVisible();
 
   await guest.page.goto("/equipos");
   await guest.page
     .getByRole("button", { name: `Rechazar la invitación de ${team.name}` })
     .click();
-  await expect(guest.page.getByText(INVITED)).toBeHidden();
+  await expect(text(guest.page, INVITED)).toBeHidden();
 
   await captain.page.reload();
   await expect(captain.page.getByRole("main")).toContainText(captain.username);
@@ -85,7 +85,7 @@ test("un error conserva lo escrito y el foco", async ({ newPlayer }) => {
   await inviteSection(page).getByLabel("Tipo").selectOption("staff");
   await field.press("Enter");
   await expect(
-    page.getByText("No existe un jugador con ese nombre."),
+    text(page, "No existe un jugador con ese nombre."),
   ).toBeVisible();
   await expect(field).toHaveValue(wildcard);
   await expect(field).toBeFocused();
@@ -93,7 +93,7 @@ test("un error conserva lo escrito y el foco", async ({ newPlayer }) => {
 
   await field.fill(username);
   await field.press("Enter");
-  await expect(page.getByText("El jugador ya está en el equipo.")).toBeVisible();
+  await expect(text(page, "El jugador ya está en el equipo.")).toBeVisible();
 });
 
 test("un titular necesita rol de juego", async ({ newPlayer }) => {
@@ -115,7 +115,7 @@ test("el nombre de equipo no se repite y el slug sí se resuelve", async ({
   await page.getByLabel("Rol de juego").selectOption("mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
   await expect(
-    page.getByText("Ya existe un equipo con ese nombre."),
+    text(page, "Ya existe un equipo con ese nombre."),
   ).toBeVisible();
 
   const similar = await createTeam(page, name.replace("Equipo", "Équipo"));
@@ -131,14 +131,14 @@ test("quien no es capitán no invita aunque tenga el formulario", async ({
 
   await other.page.goto(team.path);
   await expect(other.page.getByRole("main")).toContainText(captain.username);
-  await expect(other.page.getByText("Invitar a un jugador")).toBeHidden();
+  await expect(text(other.page, "Invitar a un jugador")).toBeHidden();
 
   // El formulario del capitán, enviado con la sesión de otra persona.
   await captain.context.clearCookies();
   await captain.context.addCookies(await other.context.cookies());
   await invite(captain.page, other.username);
   await expect(
-    captain.page.getByText("No tienes permiso para hacer esto."),
+    text(captain.page, "No tienes permiso para hacer esto."),
   ).toBeVisible();
 });
 

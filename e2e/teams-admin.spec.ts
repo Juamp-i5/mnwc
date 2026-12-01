@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, text } from "./fixtures";
 import { createTeam, invite, type Player } from "./teams";
 
 const PNG = Buffer.from(
@@ -15,10 +15,10 @@ async function teamOfTwo(newPlayer: () => Promise<Player>) {
   const member = await newPlayer();
   const team = await createTeam(captain.page);
   await invite(captain.page, member.username);
-  await expect(captain.page.getByText("Invitaste a")).toBeVisible();
+  await expect(text(captain.page, "Invitaste a")).toBeVisible();
   await member.page.goto("/equipos");
   await member.page.getByRole("button", { name: /^Aceptar/ }).click();
-  await expect(member.page.getByText("Te invitaron")).toBeHidden();
+  await expect(text(member.page, "Te invitaron")).toBeHidden();
   await captain.page.goto(team.path);
   await member.page.goto(team.path);
   return { captain, member, team };
@@ -78,7 +78,7 @@ test("retirar pide confirmar y se puede cancelar", async ({ newPlayer }) => {
   await expect(row(page, member.username)).toBeHidden();
 
   await member.page.goto("/equipos");
-  await expect(member.page.getByText("Todavía no tienes equipos.")).toBeVisible();
+  await expect(text(member.page, "Todavía no tienes equipos.")).toBeVisible();
 });
 
 test("salir del equipo", async ({ newPlayer }) => {
@@ -93,7 +93,7 @@ test("salir del equipo", async ({ newPlayer }) => {
     .getByRole("button", { name: "Salir del equipo" })
     .click();
   await expect(member.page).toHaveURL("/equipos");
-  await expect(member.page.getByText("Todavía no tienes equipos.")).toBeVisible();
+  await expect(text(member.page, "Todavía no tienes equipos.")).toBeVisible();
 
   await captain.page.reload();
   await expect(row(captain.page, captain.username)).toBeVisible();
@@ -112,13 +112,13 @@ test("transferir la capitanía", async ({ newPlayer }) => {
     .click();
 
   await expect(row(captain.page, member.username)).toContainText("Capitán");
-  await expect(captain.page.getByText("Ajustes del equipo")).toBeHidden();
+  await expect(text(captain.page, "Ajustes del equipo")).toBeHidden();
   await expect(
     captain.page.getByRole("button", { name: "Salir del equipo" }),
   ).toBeVisible();
 
   await member.page.reload();
-  await expect(member.page.getByText("Ajustes del equipo")).toBeVisible();
+  await expect(text(member.page, "Ajustes del equipo")).toBeVisible();
 });
 
 test("disolver exige escribir el nombre", async ({ newPlayer }) => {
@@ -137,8 +137,8 @@ test("disolver exige escribir el nombre", async ({ newPlayer }) => {
   await expect(page).toHaveURL("/equipos");
 
   await member.page.reload();
-  await expect(member.page.getByText("Equipo disuelto")).toBeVisible();
-  await expect(member.page.getByText("Roster")).toBeHidden();
+  await expect(text(member.page, "Equipo disuelto")).toBeVisible();
+  await expect(text(member.page, "Roster")).toBeHidden();
 });
 
 test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
@@ -154,7 +154,7 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
 
   await field.setInputFiles(png);
   await page.getByRole("button", { name: "Subir logo" }).click();
-  await expect(page.getByText("Logo actualizado.")).toBeVisible();
+  await expect(text(page, "Logo actualizado.")).toBeVisible();
   await expect(logo).toBeVisible();
   const first = (await logo.getAttribute("src"))!;
   // Visible no es descargada: hay que esperar a que cargue.
@@ -168,7 +168,7 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
   expect(await exists(first)).toBe(false);
 
   await page.getByRole("button", { name: "Quitar logo" }).click();
-  await expect(page.getByText("Logo quitado.")).toBeVisible();
+  await expect(text(page, "Logo quitado.")).toBeVisible();
   await expect(logo).toBeHidden();
   expect(await exists(second)).toBe(false);
 });
@@ -179,17 +179,17 @@ test("el logo rechaza SVG, más de 1 MB y vacío", async ({ newPlayer }) => {
   const submit = page.getByRole("button", { name: "Subir logo" });
 
   await submit.click();
-  await expect(page.getByText("Elige una imagen.")).toBeVisible();
+  await expect(text(page, "Elige una imagen.")).toBeVisible();
 
   const svg = { ...png, name: "x.svg", mimeType: "image/svg+xml" };
   await page.getByLabel("Logo").setInputFiles(svg);
   await submit.click();
-  await expect(page.getByText("Usa una imagen PNG, JPEG o WebP.")).toBeVisible();
+  await expect(text(page, "Usa una imagen PNG, JPEG o WebP.")).toBeVisible();
 
   const large = { ...png, buffer: Buffer.alloc(1_048_577) };
   await page.getByLabel("Logo").setInputFiles(large);
   await submit.click();
-  await expect(page.getByText("debe pesar 1 MB o menos")).toBeVisible();
+  await expect(text(page, "debe pesar 1 MB o menos")).toBeVisible();
 });
 
 test("quien no es capitán no administra aunque tenga los formularios", async ({
@@ -198,8 +198,8 @@ test("quien no es capitán no administra aunque tenga los formularios", async ({
   const { captain, member, team } = await teamOfTwo(newPlayer);
   const { page } = captain;
   const denied = "No tienes permiso para hacer esto.";
-  await expect(member.page.getByText("Ajustes del equipo")).toBeHidden();
-  await expect(member.page.getByText(/^Administrar a/)).toHaveCount(0);
+  await expect(text(member.page, "Ajustes del equipo")).toBeHidden();
+  await expect(text(member.page, /^Administrar a/)).toHaveCount(0);
 
   // Los formularios del capitán, enviados con la sesión del suplente.
   async function useMemberSession() {
@@ -219,7 +219,7 @@ test("quien no es capitán no administra aunque tenga los formularios", async ({
   await row(page, member.username)
     .getByRole("button", { name: "Guardar rol" })
     .click();
-  await expect(page.getByText(denied)).toBeVisible();
+  await expect(text(page, denied)).toBeVisible();
 
   await reopenAsCaptain();
   await openTools(page, member.username);
@@ -228,7 +228,7 @@ test("quien no es capitán no administra aunque tenga los formularios", async ({
     .getByRole("button", { name: `Hacer capitán a ${member.username}` })
     .click();
   await page.getByRole("dialog").getByRole("button", { name: "Transferir" }).click();
-  await expect(page.getByText(denied)).toBeVisible();
+  await expect(text(page, denied)).toBeVisible();
 
   await reopenAsCaptain();
   await useMemberSession();
@@ -238,13 +238,13 @@ test("quien no es capitán no administra aunque tenga los formularios", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Disolver" })
     .click();
-  await expect(page.getByText(denied)).toBeVisible();
+  await expect(text(page, denied)).toBeVisible();
 
   await reopenAsCaptain();
   await useMemberSession();
   await page.getByLabel("Logo").setInputFiles(png);
   await page.getByRole("button", { name: "Subir logo" }).click();
-  await expect(page.getByText("No se pudo subir la imagen")).toBeVisible();
+  await expect(text(page, "No se pudo subir la imagen")).toBeVisible();
 
   await reopenAsCaptain();
   await expect(row(page, captain.username)).toContainText("Capitán");
