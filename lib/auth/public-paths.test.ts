@@ -20,6 +20,7 @@ describe("isPublicPath", () => {
     "/jugadores/lobo.rojo-2",
     "/ranking",
     "/salon-de-la-fama",
+    "/fichajes",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -69,6 +70,7 @@ describe("isPublicPath", () => {
     "/jugadoresx",
     "/ranking/x",
     "/salon-de-la-fama/x",
+    "/fichajes/x",
   ])("%s exige sesión", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

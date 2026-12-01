@@ -13,6 +13,7 @@ import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
 import { SiteHeader } from "@/components/site-header";
+import { AdForm } from "@/components/transfers/ad-form";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,8 @@ import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
 import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { getTeamSummaries } from "@/lib/teams/summary";
+import { getRanks } from "@/lib/tournaments/queries";
+import { getTeamAd } from "@/lib/transfers/queries";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
 import { formatMembership } from "@/lib/teams/format";
@@ -233,9 +236,11 @@ function Coverage({ team }: { team: Team }) {
 
 /** Para el propietario y los managers; la base lo vuelve a comprobar. */
 async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean }) {
-  const [invitations, servers] = await Promise.all([
+  const [invitations, servers, ad, ranks] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
+    getTeamAd(team.id),
+    getRanks(),
   ]);
 
   return (
@@ -283,6 +288,13 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           </>
         )}
       </section>
+      <AdForm
+        teamId={team.id}
+        ad={ad}
+        servers={servers}
+        teamServers={team.servers}
+        ranks={ranks}
+      />
       <section aria-labelledby="datos" className="grid gap-4">
         <h2 id="datos" className="text-xl font-semibold">
           Datos del equipo
