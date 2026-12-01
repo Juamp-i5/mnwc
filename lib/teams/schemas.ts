@@ -61,6 +61,13 @@ export const invitationSchema = z
     equipo_id: idSchema,
     nombre_usuario: usernameSchema,
     ...membership,
+    // Opcional: por ejemplo, al invitar desde su ficha de fichaje.
+    nota: z
+      .string()
+      .trim()
+      .max(500, "La nota debe tener hasta 500 caracteres.")
+      .optional()
+      .transform((value) => value || null),
   })
   .refine(hasRequiredRole, roleError);
 

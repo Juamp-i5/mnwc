@@ -128,6 +128,14 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin.
 - Apelaciones: el propietario, un manager o el capitán de uno de los dos equipos apela un partido (por el resultado o por otro problema) mientras el torneo está en curso; una abierta a la vez por equipo y partido. Un admin la acepta o la rechaza, siempre con respuesta y auditada. Si aceptarla cambia el resultado, lo corrige con "Corregir resultado". La ven los dos equipos y los admins; se avisa a los admins al abrirla y a quien apeló al resolverla.
 
+## Fichajes (30 nov 2026)
+
+- Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
+- Anuncio de equipo (uno por equipo): lo publica o retira el propietario o un manager. Roles buscados (de juego, coach, staff o manager), servidores, rango de SoloQ, idiomas y descripción con enlaces (solo http y https). Muestra el roster y la calificación del equipo. Se borra si el equipo se disuelve.
+- Ficha de jugador (una por jugador): roles en orden de prioridad (hasta tres), servidores, disponibilidad y nota. El rango, las cuentas y los idiomas salen de su perfil; el contacto, de su perfil público. Se borra si elimina su cuenta.
+- Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
+- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

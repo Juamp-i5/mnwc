@@ -42,6 +42,16 @@ describe("invitationSchema", () => {
     expect(invitationSchema.parse(invitation).equipo_id).toBe(7);
   });
 
+  it("lleva una nota opcional", () => {
+    expect(invitationSchema.parse(invitation).nota).toBeNull();
+    expect(invitationSchema.parse({ ...invitation, nota: " Vimos tu ficha " }).nota).toBe(
+      "Vimos tu ficha",
+    );
+    expect(
+      invitationSchema.safeParse({ ...invitation, nota: "a".repeat(501) }).error?.issues[0].message,
+    ).toBe("La nota debe tener hasta 500 caracteres.");
+  });
+
   it.each([
     { equipo_id: "0" },
     { equipo_id: "1.5" },

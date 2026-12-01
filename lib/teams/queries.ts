@@ -36,7 +36,7 @@ export const getMyInvitations = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("invitaciones_equipos")
-    .select("id, tipo, rol_juego, equipos(nombre, slug)")
+    .select("id, tipo, rol_juego, nota, equipos(nombre, slug)")
     .eq("perfil_id", userId)
     .eq("estado", "pendiente")
     .order("creado_en");
@@ -45,6 +45,7 @@ export const getMyInvitations = cache(async (userId: string) => {
   return data.map((row) => ({
     id: row.id,
     team: row.equipos,
+    note: row.nota,
     ...toMembership(row),
   }));
 });

@@ -26,7 +26,7 @@ async function Teams() {
             Te invitaron a un equipo
           </h2>
           <ul className="grid gap-3">
-            {invitations.map(({ id, team, type, role }) => (
+            {invitations.map(({ id, team, type, role, note }) => (
               <li
                 key={id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary p-4"
@@ -41,6 +41,7 @@ async function Teams() {
                   <p className="text-sm text-muted-foreground">
                     {formatMembership(type, role)}
                   </p>
+                  {note && <p className="mt-1 break-words text-sm">«{note}»</p>}
                 </div>
                 <AnswerInvitation id={id} team={team.nombre} />
               </li>

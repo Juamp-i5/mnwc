@@ -15,6 +15,7 @@ import { CenteredCard } from "@/components/centered-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
+import { ListingForm } from "@/components/transfers/listing-form";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
@@ -29,16 +30,18 @@ import {
 import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
 import { getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
+import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers] = await Promise.all([
+  const [links, details, servers, listing] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
+    getMyListing(userId),
   ]);
   return (
     <div className="grid gap-4">
@@ -147,6 +150,7 @@ async function ProfileForm() {
           </div>
         </ActionForm>
       </section>
+      <ListingForm listing={listing} servers={servers} />
       <section aria-labelledby="redes" className="grid gap-3 border-t pt-4">
         <h2 id="redes" className="font-semibold">
           Redes
