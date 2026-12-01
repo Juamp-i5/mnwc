@@ -138,6 +138,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
 - Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
 
+## Calendario (1 dic 2026)
+
+- `/calendario`: la semana (de lunes a domingo) de cada jugador, con los partidos programados, las scrims tomadas o confirmadas y los eventos de todos sus equipos, en la hora de su dispositivo. `/equipos/[slug]/calendario`: lo mismo de un equipo; solo lo ven sus miembros.
+- Eventos de equipo (`eventos_equipos`): de una sola vez (supuesto: sin repetición), con título, inicio, duración de hasta 12 horas y nota. Los crea y borra el propietario o un manager; no se crean eventos que ya terminaron.
+- Los miembros activos ven las scrims de su equipo (fecha, formato, rival) para su calendario; el Discord del rival sigue siendo solo para quien administra.
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
