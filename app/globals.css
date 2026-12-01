@@ -25,6 +25,9 @@
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
     --live: 0 72% 46%;
+    --available: 152 60% 32%;
+    --maybe: 38 92% 40%;
+    --busy: 0 72% 46%;
     --border: 218 17% 88%;
     --input: 217 15% 80%;
     --ring: 228 69% 52%;
@@ -53,6 +56,9 @@
     --destructive: 0 91% 71%;
     --destructive-foreground: 225 17% 7%;
     --live: 0 100% 74%;
+    --available: 152 55% 52%;
+    --maybe: 40 95% 62%;
+    --busy: 0 91% 71%;
     --border: 220 14% 17%;
     --input: 219 14% 24%;
     --ring: 227 100% 71%;

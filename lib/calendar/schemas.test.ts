@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventSchema } from "@/lib/calendar/schemas";
+import { availabilitySchema, eventSchema } from "@/lib/calendar/schemas";
 
 const valid = {
   equipo_id: "7",
@@ -31,6 +31,33 @@ describe("eventSchema", () => {
   ])("rechaza %o", (change, message) => {
     const result = eventSchema.safeParse({ ...valid, ...change });
     expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+});
+
+describe("availabilitySchema", () => {
+  const block = {
+    inicio_en: "2026-12-10T00:00:00.000Z",
+    duracion: "180",
+    estado: "quizas",
+    nota: " Depende de la escuela ",
+  };
+
+  it("calcula el fin y limpia la nota", () => {
+    expect(availabilitySchema.parse(block)).toEqual({
+      inicio_en: "2026-12-10T00:00:00.000Z",
+      fin_en: "2026-12-10T03:00:00.000Z",
+      estado: "quizas",
+      nota: "Depende de la escuela",
+    });
+  });
+
+  it.each([
+    [{ estado: "tal vez" }, "Elige si estás disponible, quizás u ocupado."],
+    [{ duracion: "30" }, "Elige una duración de la lista."],
+    [{ nota: "x".repeat(201) }, "La nota debe tener hasta 200 caracteres."],
+  ])("rechaza %o", (change, message) => {
+    const result = availabilitySchema.safeParse({ ...block, ...change });
     expect(result.error?.issues[0].message).toBe(message);
   });
 });

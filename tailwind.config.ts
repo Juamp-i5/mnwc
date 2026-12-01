@@ -16,6 +16,9 @@ export default {
       },
       colors: {
         live: "hsl(var(--live))",
+        available: "hsl(var(--available))",
+        maybe: "hsl(var(--maybe))",
+        busy: "hsl(var(--busy))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

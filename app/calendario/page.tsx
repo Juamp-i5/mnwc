@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { WeekNav } from "@/components/calendar/week-nav";
+import { MyAvailability } from "@/components/calendar/my-availability";
 import { WeekView } from "@/components/calendar/week-view";
 import { SiteHeader } from "@/components/site-header";
 import { requireProfile } from "@/lib/auth/session";
-import { getCalendarItems } from "@/lib/calendar/queries";
+import {
+  getAvailability,
+  getCalendarItems,
+  type CalendarItem,
+} from "@/lib/calendar/queries";
 import { parseWeek, weekDays, weekRange } from "@/lib/calendar/week";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getMyTeams } from "@/lib/teams/queries";
@@ -17,7 +22,25 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
   const [params, memberships] = await Promise.all([searchParams, getMyTeams(userId)]);
   const week = parseWeek(firstParam(params.semana), new Date());
   const teams = memberships.map(({ team }) => team);
-  const items = await getCalendarItems(teams, weekRange(week));
+  const range = weekRange(week);
+  const [items, blocks] = await Promise.all([
+    getCalendarItems(teams, range),
+    getAvailability([userId], range),
+  ]);
+  const availability = blocks.map(
+    (block): CalendarItem => ({
+      key: `disponibilidad-${block.id}`,
+      kind: "disponibilidad",
+      title: "Tu disponibilidad",
+      detail: block.note,
+      startsAt: block.startsAt,
+      endsAt: block.endsAt,
+      href: null,
+      team: "",
+      state: block.state,
+      blockId: block.id,
+    }),
+  );
 
   return (
     <>
@@ -36,7 +59,11 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
         </p>
       ) : (
         <>
-          <WeekView items={items} days={weekDays(week)} showTeam={teams.length > 1} />
+          <WeekView
+            items={[...items, ...availability]}
+            days={weekDays(week)}
+            showTeam={teams.length > 1}
+          />
           <p className="text-sm text-muted-foreground">
             Calendario de cada equipo:{" "}
             {teams.map(({ slug, nombre }, index) => (
@@ -54,6 +81,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
           </p>
         </>
       )}
+      <MyAvailability blocks={blocks} />
     </>
   );
 }
@@ -66,8 +94,8 @@ export default function CalendarPage({ searchParams }: { searchParams: SearchPar
         <div className="grid gap-2">
           <h1 className="text-3xl font-bold tracking-tight">Calendario</h1>
           <p className="max-w-[75ch] text-muted-foreground">
-            Tus partidos programados, scrims y eventos de equipo de la semana, en tu
-            hora.
+            Tus partidos programados, scrims, eventos de equipo y disponibilidad de la
+            semana, en tu hora.
           </p>
         </div>
         <Suspense fallback={<p>Cargando…</p>}>
