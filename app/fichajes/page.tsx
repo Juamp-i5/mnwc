@@ -9,6 +9,7 @@ import { describeSummary } from "@/components/scrim-card";
 import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { MembershipFields } from "@/components/membership-fields";
+import { RoleTags } from "@/components/role-tags";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -62,18 +63,6 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
   return { view, filters };
 }
 
-function Tags({ items }: { items: string[] }) {
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
-        <li key={item} className="rounded-sm border px-2 py-0.5 text-xs font-semibold">
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 async function TeamAds({ filters }: { filters: TransferFilters }) {
   const ads = await getTeamAds(filters);
   if (ads.length === 0) {
@@ -97,7 +86,7 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
               </h3>
               {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
             </div>
-            <Tags items={ad.roles.map((role) => TRANSFER_ROLES[role])} />
+            <RoleTags roles={ad.roles} labels={TRANSFER_ROLES} />
             <p className="text-sm text-muted-foreground">
               {[
                 ad.servers.join(", "),
@@ -177,11 +166,7 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
               </p>
             </div>
           </div>
-          <Tags
-            items={player.roles.map(
-              (role, index) => `${index + 1}. ${TRANSFER_ROLES[role]}`,
-            )}
-          />
+          <RoleTags roles={player.roles} labels={TRANSFER_ROLES} ranked />
           {player.accounts.length > 0 ? (
             <ul className="grid gap-0.5 text-sm">
               {player.accounts.map(({ riotId, server, rank }) => (

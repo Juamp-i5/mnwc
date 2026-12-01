@@ -76,3 +76,7 @@ Inter en todo el sitio. Títulos de página en 30 px y negrita; títulos de secc
 - `SectionHeading`: título de sección con enlace opcional a la derecha.
 - `TeamBadge`: logo del equipo o sus iniciales.
 - `RoleIcon`: íconos de posición del cliente de LoL (CommunityDragon), pintados con `currentColor`.
+- `Flag`: bandera del país en SVG (paquete `flag-icons`, MIT), siempre con el nombre del país escrito al lado o como etiqueta.
+- `SocialLinkList`: logos oficiales de cada red (paquete `simple-icons`, CC0) en botones de 40 px; el usuario va en el `title` y en texto para lectores.
+- `RoleTags`: roles como etiquetas con su ícono de posición; en Fichajes van numerados por prioridad.
+- `DetailColumns` y `DetailList`: páginas de detalle en dos columnas, con los datos fijos a la derecha.
