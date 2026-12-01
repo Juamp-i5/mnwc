@@ -22,11 +22,11 @@ export const metadata: Metadata = { title: "Publicar scrim" };
 async function PublishForm() {
   const { userId } = await requireProfile();
   const [teams, ranks] = await Promise.all([getMyTeams(userId), getRanks()]);
-  const captained = teams.filter(({ isCaptain }) => isCaptain);
+  const captained = teams.filter(({ canManage }) => canManage);
   if (captained.length === 0) {
     return (
       <div className="grid justify-items-start gap-3">
-        <p>Solo el capitán de un equipo puede publicar una scrim.</p>
+        <p>Solo el propietario o un manager de un equipo pueden publicar una scrim.</p>
         <Button asChild>
           <Link href="/equipos/crear">Crear equipo</Link>
         </Button>

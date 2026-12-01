@@ -1,18 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { PODIUM, sortAchievements } from "@/lib/profile/achievements";
-import {
-  SOCIAL_NETWORKS,
-  socialUrl,
-  type SocialLinks,
-  type SocialNetwork,
-} from "@/lib/profile/social";
+import { SOCIAL_NETWORK_KEYS, type SocialLinks } from "@/lib/profile/social";
 import { getLinkedAccount } from "@/lib/riot/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
+import { describeTitles, type Position } from "@/lib/teams/positions";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
-
-const NETWORKS = Object.keys(SOCIAL_NETWORKS) as SocialNetwork[];
 
 function fail(error: unknown): never {
   throw new Error("No se pudo leer el perfil", { cause: error });
@@ -29,7 +23,7 @@ export async function getSocialLinks(userId: string): Promise<SocialLinks> {
 
   const saved = new Map(data.map(({ red, usuario }) => [red, usuario]));
   return Object.fromEntries(
-    NETWORKS.map((network) => [network, saved.get(network) ?? ""]),
+    SOCIAL_NETWORK_KEYS.map((network) => [network, saved.get(network) ?? ""]),
   ) as SocialLinks;
 }
 
@@ -51,7 +45,7 @@ export const getPublicProfile = cache(async (username: string) => {
     getSocialLinks(profile.id),
     supabase
       .from("jugadores_equipos")
-      .select("tipo, rol_juego, es_capitan, equipos!inner(nombre, slug, disuelto_en)")
+      .select("tipo, rol_juego, es_capitan, cargo, equipos!inner(nombre, slug, disuelto_en)")
       .eq("perfil_id", profile.id)
       .is("salida_en", null)
       .is("equipos.disuelto_en", null)
@@ -73,17 +67,15 @@ export const getPublicProfile = cache(async (username: string) => {
   return {
     username: profile.nombre_usuario,
     riot,
-    links: NETWORKS.filter((network) => links[network]).map((network) => ({
-      network,
-      label: SOCIAL_NETWORKS[network].label,
-      handle: links[network],
-      url: socialUrl(network, links[network]),
-    })),
+    links,
     teams: teams.data.map((row) => ({
       name: row.equipos.nombre,
       slug: row.equipos.slug,
-      isCaptain: row.es_capitan,
       // Los CHECK de la base garantizan estos valores.
+      titles: describeTitles({
+        position: row.cargo as Position | null,
+        isCaptain: row.es_capitan,
+      }),
       membership: formatMembership(
         row.tipo as MemberType,
         row.rol_juego as GameRole | null,

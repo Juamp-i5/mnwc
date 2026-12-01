@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"equipos": {
                   Row: {
-                    "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"id": number,"logo_ruta": string | null,"nombre": string,"region": string,"slug": string
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"enfoque": string,"id": number,"logo_ruta": string | null,"nombre": string,"region": string,"slug": string,"tag": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"disuelto_en"?: string | null,"id"?: never,"logo_ruta"?: string | null,"nombre": string,"region"?: string,"slug": string
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre": string,"region"?: string,"slug": string,"tag"?: string | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"disuelto_en"?: string | null,"id"?: never,"logo_ruta"?: string | null,"nombre"?: string,"region"?: string,"slug"?: string
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre"?: string,"region"?: string,"slug"?: string,"tag"?: string | null
                   }
                   Relationships: [
                     {
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"jugadores_equipos": {
                   Row: {
-                    "creado_en": string,"creado_por": string,"equipo_id": number,"es_capitan": boolean,"id": number,"perfil_id": string,"rol_juego": string | null,"salida_en": string | null,"salida_por": string | null,"tipo": string
+                    "cargo": string | null,"creado_en": string,"creado_por": string,"equipo_id": number,"es_capitan": boolean,"id": number,"perfil_id": string,"rol_juego": string | null,"salida_en": string | null,"salida_por": string | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"creado_por": string,"equipo_id": number,"es_capitan"?: boolean,"id"?: never,"perfil_id": string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo": string
+                    "cargo"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_id": number,"es_capitan"?: boolean,"id"?: never,"perfil_id": string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo": string
                   }
                   Update: {
-                    "creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"es_capitan"?: boolean,"id"?: never,"perfil_id"?: string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo"?: string
+                    "cargo"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"es_capitan"?: boolean,"id"?: never,"perfil_id"?: string,"rol_juego"?: string | null,"salida_en"?: string | null,"salida_por"?: string | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -507,6 +507,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"redes_equipos": {
+                  Row: {
+                    "creado_en": string,"equipo_id": number,"id": number,"red": string,"usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"equipo_id": number,"id"?: never,"red": string,"usuario": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"equipo_id"?: number,"id"?: never,"red"?: string,"usuario"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "redes_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "redes_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    }
+                  ]
                 },"redes_perfiles": {
                   Row: {
                     "creado_en": string,"id": number,"perfil_id": string,"red": string,"usuario": string
@@ -696,6 +722,9 @@ isOneToOne: false
             "aceptar_scrim":
 { Args: { "p_equipo_id": number,"p_scrim_id": number }; Returns: undefined
                            },
+"actualizar_datos_equipo":
+{ Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_tag": string }; Returns: undefined
+                           },
 "actualizar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined
                            },
@@ -704,6 +733,9 @@ isOneToOne: false
                            },
 "anular_premio":
 { Args: { "p_motivo": string,"p_pago_id": number }; Returns: undefined
+                           },
+"asignar_cargo":
+{ Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
                            },
 "cambiar_rol_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: undefined
@@ -793,6 +825,9 @@ isOneToOne: false
 "marcar_premio_pagado":
 { Args: { "p_comprobante_ruta": string,"p_pago_id": number }; Returns: undefined
                            },
+"nombrar_capitan":
+{ Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
+                           },
 "publicar_scrim":
 { Args: { "p_equipo_id": number,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number }; Returns: number
                            },
@@ -836,7 +871,7 @@ isOneToOne: false
 "salir_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
                            },
-"transferir_capitania":
+"transferir_propiedad":
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
                            },
 "verificar_premio":

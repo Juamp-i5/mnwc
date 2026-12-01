@@ -234,29 +234,29 @@ select is((select count(*)::int from public.jugadores_equipos
 select throws_ok(format('select public.retirar_jugador(%s, %L)',
   pg_temp.equipo('lobos'), pg_temp.u(1)), 'P0001', null, 'El capitán no se retira a sí mismo');
 select throws_ok(format('select public.salir_equipo(%s)', pg_temp.equipo('lobos')),
-  'P0001', 'Transfiere la capitanía antes de salir', 'El capitán no sale sin transferir');
+  'P0001', 'Pasa la propiedad antes de salir', 'El propietario no sale sin pasar la propiedad');
 select lives_ok(format('select public.retirar_jugador(%s, %L)',
   pg_temp.equipo('lobos'), pg_temp.u(4)), 'El capitán retira a 4');
-select throws_ok(format('select public.transferir_capitania(%s, %L)',
+select throws_ok(format('select public.transferir_propiedad(%s, %L)',
   pg_temp.equipo('lobos'), pg_temp.u(9)), 'P0001', 'El jugador no está en el equipo',
-  'No se transfiere a alguien de fuera');
-select lives_ok(format('select public.transferir_capitania(%s, %L)',
-  pg_temp.equipo('lobos'), pg_temp.u(5)), 'Transfiere a 5');
+  'No se pasa a alguien de fuera');
+select lives_ok(format('select public.transferir_propiedad(%s, %L)',
+  pg_temp.equipo('lobos'), pg_temp.u(5)), 'Pasa la propiedad a 5');
 select throws_ok(format('select public.invitar_jugador(%s, %L, %L, %L)',
   pg_temp.equipo('lobos'), pg_temp.u(9), 'staff', null), '42501', null,
-  'El excapitán ya no invita');
+  'El expropietario ya no invita');
 select lives_ok(format('select public.salir_equipo(%s)', pg_temp.equipo('lobos')),
-  'El excapitán ya puede salir');
+  'El expropietario ya puede salir');
 reset role;
 
 select is((select array_agg(perfil_id) from public.jugadores_equipos
-  where equipo_id = pg_temp.equipo('lobos') and es_capitan and salida_en is null),
-  array[pg_temp.u(5)], 'Hay un solo capitán');
+  where equipo_id = pg_temp.equipo('lobos') and cargo = 'propietario' and salida_en is null),
+  array[pg_temp.u(5)], 'Hay un solo propietario');
 select throws_ok(format(
-  'insert into public.jugadores_equipos (equipo_id, perfil_id, tipo, es_capitan, creado_por)
-   values (%s, %L, %L, true, %L)',
-  pg_temp.equipo('lobos'), pg_temp.u(9), 'staff', pg_temp.u(9)), '23505', null,
-  'La base impide un segundo capitán');
+  'insert into public.jugadores_equipos (equipo_id, perfil_id, tipo, cargo, creado_por)
+   values (%s, %L, %L, %L, %L)',
+  pg_temp.equipo('lobos'), pg_temp.u(9), 'staff', 'propietario', pg_temp.u(9)), '23505', null,
+  'La base impide un segundo propietario');
 
 -- Varios equipos por jugador.
 select pg_temp.como(6);
@@ -391,7 +391,7 @@ grant select on inv2 to authenticated;
 
 set local role service_role;
 select throws_ok(format('select public.anonimizar_perfil(%L)', pg_temp.u(5)), 'P0001',
-  'Transfiere la capitanía o disuelve tus equipos antes', 'Un capitán no se anonimiza');
+  'Pasa la propiedad o disuelve tus equipos antes', 'Un propietario no se anonimiza');
 select lives_ok(format('select public.anonimizar_perfil(%L)', pg_temp.u(11)), 'Anonimiza a 11');
 select lives_ok(format('select public.anonimizar_perfil(%L)', pg_temp.u(2)),
   'Anonimiza al admin');

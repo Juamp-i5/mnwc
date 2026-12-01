@@ -1,6 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import {
+  SOCIAL_NETWORK_KEYS,
+  type SocialLinks,
+} from "@/lib/profile/social";
+import { type TeamFocus } from "@/lib/teams/details";
+import { permissionsFor, type Position } from "@/lib/teams/positions";
 import { LOGO_BUCKET } from "@/lib/teams/logo";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
 
@@ -10,6 +16,15 @@ function toMembership(row: { tipo: string; rol_juego: string | null }) {
     type: row.tipo as MemberType,
     role: row.rol_juego as GameRole | null,
   };
+}
+
+/** Cargo, etiqueta de capitán y lo que permiten. */
+function toPosition(row: { cargo: string | null; es_capitan: boolean }) {
+  const member = {
+    position: row.cargo as Position | null,
+    isCaptain: row.es_capitan,
+  };
+  return { ...member, ...permissionsFor(member) };
 }
 
 function fail(error: unknown): never {
@@ -38,7 +53,7 @@ export async function getMyTeams(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("jugadores_equipos")
-    .select("tipo, rol_juego, es_capitan, equipos(id, nombre, slug)")
+    .select("tipo, rol_juego, es_capitan, cargo, equipos(id, nombre, slug)")
     .eq("perfil_id", userId)
     .is("salida_en", null)
     .order("creado_en");
@@ -46,7 +61,7 @@ export async function getMyTeams(userId: string) {
 
   return data.map((row) => ({
     team: row.equipos,
-    isCaptain: row.es_capitan,
+    ...toPosition(row),
     ...toMembership(row),
   }));
 }
@@ -56,7 +71,7 @@ export const getTeam = cache(async (slug: string) => {
   const supabase = await createClient();
   const { data: team, error } = await supabase
     .from("equipos")
-    .select("id, nombre, region, logo_ruta, disuelto_en")
+    .select("id, nombre, region, logo_ruta, disuelto_en, tag, enfoque, redes_equipos(red, usuario)")
     .eq("slug", slug)
     .maybeSingle();
   if (error) fail(error);
@@ -65,7 +80,7 @@ export const getTeam = cache(async (slug: string) => {
   const { data: members, error: membersError } = await supabase
     .from("jugadores_equipos")
     .select(
-      "perfil_id, tipo, rol_juego, es_capitan, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario)",
+      "perfil_id, tipo, rol_juego, es_capitan, cargo, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario)",
     )
     .eq("equipo_id", team.id)
     .is("salida_en", null)
@@ -81,10 +96,19 @@ export const getTeam = cache(async (slug: string) => {
       supabase.storage.from(LOGO_BUCKET).getPublicUrl(team.logo_ruta).data
         .publicUrl,
     isDissolved: team.disuelto_en !== null,
+    tag: team.tag,
+    // Los CHECK de la base garantizan estos valores.
+    focus: team.enfoque as TeamFocus,
+    links: Object.fromEntries(
+      SOCIAL_NETWORK_KEYS.map((network) => [
+        network,
+        team.redes_equipos.find(({ red }) => red === network)?.usuario ?? "",
+      ]),
+    ) as SocialLinks,
     members: members.map((row) => ({
       userId: row.perfil_id,
       username: row.perfiles.nombre_usuario,
-      isCaptain: row.es_capitan,
+      ...toPosition(row),
       ...toMembership(row),
     })),
   };

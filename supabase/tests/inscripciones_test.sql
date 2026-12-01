@@ -60,8 +60,9 @@ select 'Prueba inscrito ' || l, 'prueba-inscrito-' || l, pg_temp.u(i::int * 10 +
 from unnest(array['a', 'b', 'c', 'd', 'e']) with ordinality x (l, i);
 
 insert into public.jugadores_equipos
-  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, creado_por)
+  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, cargo, creado_por)
 select pg_temp.equipo(l), pg_temp.u(i::int * 10 + r::int), 'titular', rol, r = 1,
+  case when r = 1 then 'propietario' end,
   pg_temp.u(i::int * 10 + 1)
 from unnest(array['a', 'b', 'c', 'd', 'e']) with ordinality x (l, i)
 cross join unnest(array['top', 'jungla', 'mid', 'adc', 'support']) with ordinality y (rol, r);
@@ -416,8 +417,8 @@ select is((select count(*) from public.inscripciones_jugadores
   where inscripcion_id = pg_temp.inscripcion('copa', 'a') and retirado_en is null), 6::bigint,
   'La foto del roster se conserva');
 select pg_temp.como(11);
-select lives_ok($$select public.transferir_capitania(pg_temp.equipo('a'), pg_temp.u(13))$$,
-  'La capitanía se puede transferir');
+select lives_ok($$select public.transferir_propiedad(pg_temp.equipo('a'), pg_temp.u(13))$$,
+  'La propiedad se puede pasar');
 reset role;
 select is((select capitan_id from public.inscripciones where id = pg_temp.inscripcion('copa', 'a')),
   pg_temp.u(11), 'La inscripción conserva al capitán que inscribió');
@@ -589,13 +590,13 @@ select is(pg_temp.ve_cancelada(), '0 0', 'El capitán de otro equipo tampoco');
 reset role;
 select pg_temp.como(51);
 select is(pg_temp.ve_cancelada(), '1 5', 'El capitán del equipo sí');
-select lives_ok($$select public.transferir_capitania(pg_temp.equipo('e'), pg_temp.u(4))$$,
-  'La capitanía pasa a alguien del staff');
+select lives_ok($$select public.transferir_propiedad(pg_temp.equipo('e'), pg_temp.u(4))$$,
+  'La propiedad pasa a alguien del staff');
 reset role;
 select pg_temp.como(4);
 select is(pg_temp.ve_cancelada(), '1 5', 'El capitán la ve aunque no juegue');
-select lives_ok($$select public.transferir_capitania(pg_temp.equipo('e'), pg_temp.u(51))$$,
-  'La capitanía vuelve');
+select lives_ok($$select public.transferir_propiedad(pg_temp.equipo('e'), pg_temp.u(51))$$,
+  'La propiedad vuelve');
 reset role;
 select pg_temp.como(52);
 select is(pg_temp.ve_cancelada(), '1 5', 'Un jugador incluido sí');

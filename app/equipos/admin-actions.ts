@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { isLogoPath, LOGO_BUCKET } from "@/lib/teams/logo";
 import { idSchema, memberRoleSchema, memberSchema } from "@/lib/teams/schemas";
 
-// La base comprueba en cada función que quien llama sea el capitán.
+// La base comprueba en cada función que quien llama sea el propietario o un
+// manager, y que nadie más que el propietario toque al propietario.
 
 const INVALID: FormState = { error: "Los datos no son válidos." };
 
@@ -54,7 +55,8 @@ export async function removeMember(
   return {};
 }
 
-export async function transferCaptaincy(
+/** Solo el propietario; el nuevo conserva su rol y el anterior se queda sin cargo. */
+export async function transferOwnership(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -63,7 +65,7 @@ export async function transferCaptaincy(
   if (!parsed.success) return INVALID;
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("transferir_capitania", {
+  const { error } = await supabase.rpc("transferir_propiedad", {
     p_equipo_id: parsed.data.equipo_id,
     p_perfil_id: parsed.data.perfil_id,
   });
@@ -71,6 +73,51 @@ export async function transferCaptaincy(
 
   revalidatePath("/", "layout");
   return {};
+}
+
+/** cargo "manager" lo nombra; vacío se lo quita. */
+export async function setManager(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = memberSchema.safeParse(Object.fromEntries(formData));
+  const position = formData.get("cargo");
+  if (!parsed.success || (position !== "manager" && position !== "")) {
+    return INVALID;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("asignar_cargo", {
+    p_equipo_id: parsed.data.equipo_id,
+    p_perfil_id: parsed.data.perfil_id,
+    p_cargo: position === "manager" ? "manager" : undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: position ? "Ahora es manager." : "Ya no es manager." };
+}
+
+/** La etiqueta de capitán pasa a este jugador; con quitar="1", se le quita. */
+export async function setCaptain(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = memberSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return INVALID;
+  const remove = formData.get("quitar") === "1";
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("nombrar_capitan", {
+    p_equipo_id: parsed.data.equipo_id,
+    p_perfil_id: remove ? undefined : parsed.data.perfil_id,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: remove ? "Sin capitán." : "Ahora es el capitán." };
 }
 
 export async function leaveTeam(

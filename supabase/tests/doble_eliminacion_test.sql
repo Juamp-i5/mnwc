@@ -114,8 +114,8 @@ insert into privado.roles_plataforma (perfil_id, rol) values (pg_temp.u(2), 'adm
 insert into public.equipos (nombre, slug, creado_por)
 select 'Prueba doble ' || n, 'prueba-doble-' || n, pg_temp.u(n * 10 + 1) from generate_series(1, 4) n;
 insert into public.jugadores_equipos
-  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, creado_por)
-select pg_temp.equipo(n), pg_temp.u(n * 10 + 1), 'titular', 'mid', true, pg_temp.u(n * 10 + 1)
+  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, cargo, creado_por)
+select pg_temp.equipo(n), pg_temp.u(n * 10 + 1), 'titular', 'mid', true, 'propietario', pg_temp.u(n * 10 + 1)
 from generate_series(1, 4) n;
 
 insert into public.torneos (nombre, slug, formato, tipo_horario, inscripcion_abre_en,

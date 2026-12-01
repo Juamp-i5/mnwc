@@ -19,7 +19,7 @@ async function getCaptainedIds() {
   const session = await getSession();
   if (!session?.profile) return null;
   const teams = await getMyTeams(session.userId);
-  return teams.filter(({ isCaptain }) => isCaptain).map(({ team }) => team.id);
+  return teams.filter(({ canManage }) => canManage).map(({ team }) => team.id);
 }
 
 async function TeamScrims() {
@@ -38,7 +38,7 @@ async function TeamScrims() {
     return (
       <div className="grid justify-items-start gap-3">
         <p className="text-muted-foreground">
-          Para publicar o aceptar scrims necesitas ser capitán de un equipo.
+          Para publicar o aceptar scrims necesitas ser propietario o manager de un equipo.
         </p>
         <Button asChild variant="outline">
           <Link href="/equipos/crear">Crear equipo</Link>
@@ -106,7 +106,7 @@ export default function ScrimsPage() {
         <div className="grid gap-2">
           <h1 className="text-3xl font-bold">Scrims</h1>
           <p className="text-muted-foreground">
-            Partidas de práctica entre equipos. Un capitán publica la fecha y
+            Partidas de práctica entre equipos. El propietario o un manager publican la fecha y
             otro la acepta; cuando el anfitrión confirma, cada uno ve el
             Discord del otro para organizarse.
           </p>

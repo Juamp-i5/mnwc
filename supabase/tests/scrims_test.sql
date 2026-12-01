@@ -64,8 +64,8 @@ insert into public.equipos (nombre, slug, creado_por)
 select 'Prueba scrim ' || l, 'prueba-scrim-' || l, pg_temp.u(i::int * 10 + 1)
 from unnest(array['a', 'b', 'c']) with ordinality x (l, i);
 insert into public.jugadores_equipos
-  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, creado_por)
-select pg_temp.equipo(l), pg_temp.u(i::int * 10 + 1), 'titular', 'mid', true,
+  (equipo_id, perfil_id, tipo, rol_juego, es_capitan, cargo, creado_por)
+select pg_temp.equipo(l), pg_temp.u(i::int * 10 + 1), 'titular', 'mid', true, 'propietario',
   pg_temp.u(i::int * 10 + 1)
 from unnest(array['a', 'b', 'c']) with ordinality x (l, i);
 insert into public.jugadores_equipos (equipo_id, perfil_id, tipo, rol_juego, creado_por)

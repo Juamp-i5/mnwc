@@ -32,7 +32,7 @@ Actúa como diseñador senior. Responde en español y explica cada decisión par
 
 ## Seguridad
 
-- RLS en todas las tablas de `public`, con políticas por rol (anónimo, usuario, capitán, admin) y GRANT explícitos.
+- RLS en todas las tablas de `public`, con políticas por rol (anónimo, usuario, propietario o manager del equipo, admin) y GRANT explícitos.
 - El rol de plataforma (jugador, admin) **no** va en `perfiles`: quien edita su perfil podría hacerse admin. Va en una tabla de `privado` que el usuario no puede escribir y se consulta con `privado.es_admin()`. Nunca uses `user_metadata` para autorizar.
 - `privado.es_admin()` es `SECURITY DEFINER` y `STABLE`, sin parámetros, y solo mira a `auth.uid()`. Da a `authenticated` `USAGE` en `privado` y `EXECUTE` en la función, pero ningún permiso sobre la tabla de roles. Llámala como `(select privado.es_admin())` y solo en políticas `TO authenticated`: `anon` no puede ejecutarla, así que la lectura pública va en políticas separadas `TO anon` que no la usan.
 - UPDATE lleva `USING` y `WITH CHECK`, además de una política de SELECT. `TO authenticated` sin condición de dueño no autoriza nada.
@@ -44,16 +44,16 @@ Actúa como diseñador senior. Responde en español y explica cada decisión par
 
 ## Patrones de MNWC
 
-- **Equipos:** roster principal de hasta 10 (5 titulares + 5 suplentes) más staff. El máximo se valida en una función que bloquea la fila del equipo, porque un CHECK no cuenta filas. Roles de juego: top, jungla, mid, adc, support, coach, fill. Un capitán por equipo (índice único parcial).
+- **Equipos:** roster principal de hasta 10 (5 titulares + 5 suplentes) más staff. El máximo se valida en una función que bloquea la fila del equipo, porque un CHECK no cuenta filas. Roles de juego: top, jungla, mid, adc, support, coach, fill. Un propietario por equipo (índice único parcial sobre `cargo`); managers sin límite; `es_capitan` es solo la etiqueta de quién dirige en partida y reporta resultados.
 - **Un jugador, un equipo por torneo:** `inscripciones_jugadores` con `torneo_id` y FK compuesta `(inscripcion_id, torneo_id)` hacia `inscripciones`, e índice único parcial `(torneo_id, jugador_id)` sobre filas activas.
 - **Regiones:** CHECK; hoy solo LAN, ampliable a NA, BR y LAS.
 - **Cuentas de Riot:** tabla aparte del perfil (puuid único, riot_id, región, rango, verificada, método).
 - **Torneos:** formato (eliminación directa, doble, suizo, round robin, grupos, play-ins), categoría de elo, rango mínimo y máximo, horario fijo o flexible, cupo, mínimo de equipos, fechas de inscripción y estado con transiciones válidas. Solo los admins crean.
 - **Bolsa:** fija o variable; en variable, porcentaje configurable. Reparto en `premios_torneo` (lugar, porcentaje o monto), aunque hoy el 1.º gane todo.
 - **Dinero:** centavos en `bigint` (`monto_centavos`) y moneda `USD`. Nunca float. Guarda por separado cuota, comisión y total.
-- **Inscripción y pago:** paga el capitán; inscrito solo con pago confirmado (los gratis se confirman sin pasarela). Al pagar se aparta el lugar con vencimiento y la confirmación bloquea la fila del torneo para no exceder el cupo. Guarda el id de la pasarela y los eventos de webhook con UNIQUE `(pasarela, evento_id)`.
+- **Inscripción y pago:** paga el propietario o un manager; inscrito solo con pago confirmado (los gratis se confirman sin pasarela). Al pagar se aparta el lugar con vencimiento y la confirmación bloquea la fila del torneo para no exceder el cupo. Guarda el id de la pasarela y los eventos de webhook con UNIQUE `(pasarela, evento_id)`.
 - **Reembolsos:** registros nuevos; nunca se borra ni edita el pago. Sin bajas voluntarias; completo si el torneo se cancela o ya no hay cupo. Las correcciones de un admin quedan auditadas.
-- **Premios:** pago manual al capitán, comprobante y estado verificado.
+- **Premios:** pago manual al propietario, comprobante y estado verificado.
 - **Partidos:** resultado reportado por ambos capitanes; disputa resuelta por admin, con captura. No diseñes brackets hasta decidir sobre brackets-manager.js.
 - **Scrims:** anfitrión, rival distinto del anfitrión, fecha y hora, formato (BO1/BO3/BO5), servidor, rango buscado, estado (disponible, tomada, confirmada, cancelada, jugada). `aceptar_scrim` debe impedir que dos equipos la tomen a la vez.
 
@@ -73,7 +73,7 @@ Prueba como mínimo, con pgTAP y por rol:
 - Un usuario normal no crea torneos ni se hace admin.
 - No se supera el cupo.
 - Un webhook repetido no duplica.
-- Un capitán no ve pagos de otro equipo.
+- Un propietario no ve pagos de otro equipo.
 - Anónimo solo lee lo público.
 
 ## Entregables

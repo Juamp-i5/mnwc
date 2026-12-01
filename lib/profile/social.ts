@@ -13,9 +13,9 @@ export const SOCIAL_NETWORKS = {
 export type SocialNetwork = keyof typeof SOCIAL_NETWORKS;
 export type SocialLinks = Record<SocialNetwork, string>;
 
-const NETWORKS = Object.keys(SOCIAL_NETWORKS) as SocialNetwork[];
+export const SOCIAL_NETWORK_KEYS = Object.keys(SOCIAL_NETWORKS) as SocialNetwork[];
 
-// Debe coincidir con redes_perfiles_usuario_ck.
+// Debe coincidir con redes_perfiles_usuario_ck y redes_equipos_usuario_ck.
 function handleSchema(label: string) {
   return z
     .string()
@@ -34,7 +34,7 @@ function handleSchema(label: string) {
 
 const linksSchema = z.object(
   Object.fromEntries(
-    NETWORKS.map((network) => [
+    SOCIAL_NETWORK_KEYS.map((network) => [
       network,
       handleSchema(SOCIAL_NETWORKS[network].label),
     ]),
@@ -46,7 +46,7 @@ export function parseSocialLinks(
   formData: FormData,
 ): { data: SocialLinks; error?: never } | { error: string; data?: never } {
   const raw = Object.fromEntries(
-    NETWORKS.map((network) => {
+    SOCIAL_NETWORK_KEYS.map((network) => {
       const value = formData.get(network);
       return [network, typeof value === "string" ? value : ""];
     }),
@@ -58,4 +58,16 @@ export function parseSocialLinks(
 
 export function socialUrl(network: SocialNetwork, handle: string): string {
   return `${SOCIAL_NETWORKS[network].url}${encodeURIComponent(handle)}`;
+}
+
+/** Las redes con usuario, en orden y con su enlace. */
+export function socialLinkList(links: SocialLinks) {
+  return SOCIAL_NETWORK_KEYS.filter((network) => links[network]).map(
+    (network) => ({
+      network,
+      label: SOCIAL_NETWORKS[network].label,
+      handle: links[network],
+      url: socialUrl(network, links[network]),
+    }),
+  );
 }

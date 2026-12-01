@@ -8,6 +8,7 @@ import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
 import { insertWithSlug } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
+import { parseTeamDetails } from "@/lib/teams/details";
 import { idSchema, invitationSchema, teamSchema } from "@/lib/teams/schemas";
 
 export async function createTeam(
@@ -105,4 +106,26 @@ export async function cancelInvitation(
   });
   revalidatePath("/", "layout");
   return error ? { error: databaseErrorMessage(error) } : {};
+}
+
+/** Tag, enfoque y redes; la base comprueba que sea el capitán. */
+export async function updateTeamDetails(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const { data, error: invalid } = parseTeamDetails(formData);
+  if (!data) return { error: invalid };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("actualizar_datos_equipo", {
+    p_equipo_id: data.teamId,
+    p_tag: data.tag,
+    p_enfoque: data.focus,
+    p_redes: data.links,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Datos guardados." };
 }

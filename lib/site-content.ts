@@ -32,7 +32,7 @@ export const home = {
     steps: [
       {
         title: "Inscribe",
-        text: "El capitán inscribe a cinco titulares con su cuenta de Riot verificada. Si hay cuota, la paga él y el lugar queda apartado.",
+        text: "El propietario o un manager inscriben a cinco titulares con su cuenta de Riot verificada. Si hay cuota, la pagan y el lugar queda apartado.",
       },
       {
         title: "Juega",
@@ -40,17 +40,17 @@ export const home = {
       },
       {
         title: "Reporta",
-        text: "Reportan los dos capitanes. Si coinciden, se confirma; si no, decide un admin. Nada se confirma solo ni al azar.",
+        text: "Reportan los dos equipos. Si coinciden, se confirma; si no, decide un admin. Nada se confirma solo ni al azar.",
       },
       {
         title: "Cobra",
-        text: "Al menos el 70 % de las inscripciones va a la bolsa. El premio se paga al capitán y queda su comprobante.",
+        text: "Al menos el 70 % de las inscripciones va a la bolsa. El premio se paga al propietario del equipo y queda su comprobante.",
       },
     ],
   },
   scrims: {
     title: "¿Sin torneo esta semana?",
-    text: "Publica el horario de tu equipo o acepta una scrim de otro. Cuando el anfitrión confirma, cada capitán ve el Discord del otro.",
+    text: "Publica el horario de tu equipo o acepta una scrim de otro. Cuando el anfitrión confirma, cada propietario ve el Discord del otro.",
     action: "Buscar scrims",
   },
 };
