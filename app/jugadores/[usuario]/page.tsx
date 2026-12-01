@@ -38,7 +38,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="grid content-start gap-3">
-      <h2 id={id} className="font-display text-xl uppercase">
+      <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>
       {children}
@@ -91,8 +91,7 @@ async function ProfileContent({ params }: { params: Params }) {
             className="size-20 text-4xl sm:size-24"
           />
           <div className="grid min-w-0 gap-1">
-            {/* Archivo y no Bungee: Bungee solo tiene mayúsculas y el nombre se escribe tal cual. */}
-            <h1 className="text-4xl font-black leading-[1.1] tracking-tight [font-stretch:112%] [overflow-wrap:anywhere] sm:text-5xl">
+            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
               {username}
             </h1>
             {facts.length > 0 && (
@@ -141,8 +140,8 @@ async function ProfileContent({ params }: { params: Params }) {
                     aria-hidden
                     className={
                       place === 1
-                        ? "grid size-11 shrink-0 place-items-center rounded-full bg-feria-bermellon font-display text-xl text-feria-lona"
-                        : "grid size-11 shrink-0 place-items-center rounded-full border-2 border-current font-display text-xl"
+                        ? "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
+                        : "grid size-11 shrink-0 place-items-center rounded-full border-2 border-current text-lg font-bold"
                     }
                   >
                     {place}
@@ -152,7 +151,7 @@ async function ProfileContent({ params }: { params: Params }) {
                       {describePlacement(place)} ·{" "}
                       <Link
                         href={`/torneos/${slug}`}
-                        className="underline decoration-feria-bermellon decoration-2 [overflow-wrap:anywhere] hover:decoration-current"
+                        className="underline decoration-primary decoration-2 [overflow-wrap:anywhere] hover:decoration-current"
                       >
                         {tournament}
                       </Link>
@@ -201,7 +200,7 @@ export default function PlayerPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-4xl gap-10 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <ProfileContent params={params} />
         </Suspense>

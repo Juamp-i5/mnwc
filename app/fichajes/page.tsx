@@ -80,11 +80,11 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
     return <p className="text-muted-foreground">Ningún equipo busca con estos filtros.</p>;
   }
   return (
-    <ul className="grid gap-4">
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {ads.map((ad) => {
         const summary = describeSummary(ad.summary);
         return (
-          <li key={ad.id} className="grid gap-3 rounded-xl border p-4">
+          <li key={ad.id} className="grid gap-3 rounded-xl border bg-card p-4">
             <div className="grid gap-1">
               <h3 className="break-words text-lg font-semibold">
                 <Link
@@ -148,9 +148,9 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
     return <p className="text-muted-foreground">Ningún jugador busca con estos filtros.</p>;
   }
   return (
-    <ul className="grid gap-4">
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {players.map((player) => (
-        <li key={player.userId} className="grid gap-3 rounded-xl border p-4">
+        <li key={player.userId} className="grid gap-3 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-3">
             <Avatar
               url={player.avatarUrl}
@@ -277,7 +277,7 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
         key={JSON.stringify([view, filters])}
         action="/fichajes"
         aria-label="Filtrar fichajes"
-        className="grid gap-3 sm:grid-cols-2"
+        className="filtros"
       >
         <input type="hidden" name="ver" value={view} />
         <div className="grid gap-2">
@@ -336,7 +336,7 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
             </div>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="outline">
             Filtrar
           </Button>
@@ -363,9 +363,9 @@ export default function TransfersPage({ searchParams }: { searchParams: SearchPa
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-3xl gap-6 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="grid gap-2">
-          <h1 className="font-display text-4xl uppercase">Fichajes</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Fichajes</h1>
           <p className="max-w-[60ch] text-muted-foreground">
             Equipos que buscan jugadores y jugadores que buscan equipo. Los equipos
             publican su anuncio desde su página; los jugadores, su ficha desde

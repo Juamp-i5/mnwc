@@ -54,7 +54,7 @@ async function AdminTools() {
       {drafts.length === 0 && (
         <p className="text-muted-foreground">No hay borradores.</p>
       )}
-      <ul className="grid gap-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {drafts.map((draft) => (
           <TournamentCard key={draft.slug} tournament={draft} now={now} />
         ))}
@@ -78,7 +78,7 @@ async function Tournaments({ searchParams }: { searchParams: SearchParams }) {
         key={`${filters.view}-${filters.format}`}
         action="/torneos"
         aria-label="Filtrar torneos"
-        className="flex flex-wrap items-end gap-3"
+        className="filtros"
       >
         <div className="grid gap-2">
           <Label htmlFor="estado">Estado</Label>
@@ -108,7 +108,7 @@ async function Tournaments({ searchParams }: { searchParams: SearchParams }) {
       {tournaments.length === 0 && (
         <p className="text-muted-foreground">No hay torneos con estos filtros.</p>
       )}
-      <ul className="grid gap-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {tournaments.map((tournament) => (
           <TournamentCard
             key={tournament.slug}
@@ -129,8 +129,8 @@ export default function TournamentsPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
-        <h1 className="text-3xl font-bold">Torneos</h1>
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+        <h1 className="text-3xl font-bold tracking-tight">Torneos</h1>
         <Suspense>
           <AdminTools />
         </Suspense>

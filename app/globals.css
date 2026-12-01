@@ -3,63 +3,64 @@
 @tailwind utilities;
 
 /*
-  Mundo visual: un puesto de destreza de feria de noche. Ver DESIGN.md.
-  La noche es el tema principal; el día es la misma feria con luz.
+  Identidad: sobria y oscura, un solo acento azul. Ver DESIGN.md.
+  El oscuro es el tema principal; el claro usa los mismos papeles.
 */
 @layer base {
   :root {
-    --background: 39 41% 93%;
-    --foreground: 231 49% 14%;
-    --card: 40 50% 97%;
-    --card-foreground: 231 49% 14%;
-    --popover: 40 50% 97%;
-    --popover-foreground: 231 49% 14%;
-    /* De día la acción es una tabla índigo con letra amarilla. */
-    --primary: 231 49% 14%;
-    --primary-foreground: 45 100% 54%;
-    --secondary: 38 30% 86%;
-    --secondary-foreground: 231 49% 14%;
-    --muted: 38 30% 86%;
-    --muted-foreground: 231 22% 33%;
-    --accent: 38 32% 84%;
-    --accent-foreground: 231 49% 14%;
-    --destructive: 4 75% 41%;
-    --destructive-foreground: 39 41% 96%;
-    --border: 36 24% 76%;
-    --input: 36 24% 70%;
-    --ring: 4 75% 41%;
-    --chart-1: 4 75% 47%;
-    --chart-2: 231 49% 30%;
-    --chart-3: 45 100% 40%;
-    --chart-4: 150 55% 32%;
-    --chart-5: 42 100% 60%;
-    --radius: 0.25rem;
+    --background: 220 20% 97%;
+    --foreground: 225 17% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 225 17% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 225 17% 7%;
+    --primary: 228 69% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 17% 94%;
+    --secondary-foreground: 225 17% 7%;
+    --muted: 220 17% 94%;
+    --muted-foreground: 219 11% 36%;
+    --accent: 220 17% 92%;
+    --accent-foreground: 225 17% 7%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --live: 0 72% 46%;
+    --border: 218 17% 88%;
+    --input: 217 15% 80%;
+    --ring: 228 69% 52%;
+    --chart-1: 228 69% 52%;
+    --chart-2: 173 58% 36%;
+    --chart-3: 38 92% 44%;
+    --chart-4: 280 50% 50%;
+    --chart-5: 0 72% 46%;
+    --radius: 0.5rem;
   }
   .dark {
-    --background: 231 49% 14%;
-    --foreground: 39 41% 93%;
-    --card: 231 50% 19%;
-    --card-foreground: 39 41% 93%;
-    --popover: 231 50% 19%;
-    --popover-foreground: 39 41% 93%;
-    --primary: 45 100% 54%;
-    --primary-foreground: 231 49% 14%;
-    --secondary: 231 45% 23%;
-    --secondary-foreground: 39 41% 93%;
-    --muted: 231 45% 23%;
-    --muted-foreground: 232 22% 76%;
-    --accent: 231 42% 26%;
-    --accent-foreground: 39 41% 96%;
-    --destructive: 6 85% 60%;
-    --destructive-foreground: 231 49% 12%;
-    --border: 231 36% 29%;
-    --input: 231 36% 34%;
-    --ring: 45 100% 54%;
-    --chart-1: 6 85% 60%;
-    --chart-2: 45 100% 54%;
-    --chart-3: 42 100% 82%;
-    --chart-4: 150 50% 50%;
-    --chart-5: 39 41% 93%;
+    --background: 225 17% 7%;
+    --foreground: 220 13% 93%;
+    --card: 222 16% 11%;
+    --card-foreground: 220 13% 93%;
+    --popover: 222 16% 11%;
+    --popover-foreground: 220 13% 93%;
+    --primary: 227 100% 71%;
+    --primary-foreground: 225 17% 7%;
+    --secondary: 218 16% 14%;
+    --secondary-foreground: 220 13% 93%;
+    --muted: 218 16% 14%;
+    --muted-foreground: 218 9% 67%;
+    --accent: 218 16% 16%;
+    --accent-foreground: 220 13% 96%;
+    --destructive: 0 91% 71%;
+    --destructive-foreground: 225 17% 7%;
+    --live: 0 100% 74%;
+    --border: 220 14% 17%;
+    --input: 219 14% 24%;
+    --ring: 227 100% 71%;
+    --chart-1: 227 100% 71%;
+    --chart-2: 173 58% 50%;
+    --chart-3: 38 92% 60%;
+    --chart-4: 280 60% 72%;
+    --chart-5: 0 91% 71%;
   }
 }
 
@@ -75,8 +76,7 @@
     caret-color: hsl(var(--ring));
   }
   ::selection {
-    background: #ffc414;
-    color: #121735;
+    background: hsl(var(--primary) / 0.35);
   }
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
@@ -93,155 +93,9 @@
 }
 
 @layer components {
-  /* Letra de rotulista: sombra pintada a mano, no un resplandor. */
-  .rotulo {
-    @apply font-display uppercase;
-    letter-spacing: 0.01em;
-    text-shadow:
-      0.035em 0.035em 0 #d42a1e,
-      0.07em 0.07em 0 #7d1610;
-  }
-
-  /* Toldo a rayas con borde festoneado. */
-  .toldo {
-    --franja: 3.5rem;
-    --feston: 1.25rem;
-    --alto: 4.5rem;
-    height: calc(var(--alto) + var(--feston));
-    background:
-      linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 40%, rgb(0 0 0 / 0.12)),
-      repeating-linear-gradient(
-        90deg,
-        #d42a1e 0 var(--franja),
-        #f4efe6 var(--franja) calc(var(--franja) * 2)
-      );
-    -webkit-mask:
-      linear-gradient(#000 0 0) top / 100% calc(100% - var(--feston)) no-repeat,
-      radial-gradient(
-          circle at 50% 0,
-          #000 calc(var(--franja) / 2 - 0.5px),
-          transparent calc(var(--franja) / 2)
-        )
-        bottom left / var(--franja) var(--feston) repeat-x;
-    mask:
-      linear-gradient(#000 0 0) top / 100% calc(100% - var(--feston)) no-repeat,
-      radial-gradient(
-          circle at 50% 0,
-          #000 calc(var(--franja) / 2 - 0.5px),
-          transparent calc(var(--franja) / 2)
-        )
-        bottom left / var(--franja) var(--feston) repeat-x;
-  }
-
-  /* Ribete del toldo para el resto de las páginas. */
-  .ribete {
-    height: 0.5rem;
-    background: repeating-linear-gradient(
-      90deg,
-      #d42a1e 0 1.75rem,
-      #f4efe6 1.75rem 3.5rem
-    );
-  }
-
-  /* Hilera de foquitos: apagados abajo, encendidos encima. */
-  .foquitos {
-    --paso: 1.75rem;
-    position: relative;
-    height: 1.25rem;
-  }
-  .foquitos::before,
-  .foquitos::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-size: var(--paso) 100%;
-    background-repeat: repeat-x;
-    background-position: left center;
-  }
-  .foquitos::before {
-    /* Casquillo oscuro: el foco se lee también sobre la lona. */
-    background-image: radial-gradient(circle, #6b6552 0 0.2rem, #2b2418 0.22rem 0.32rem, transparent 0.34rem);
-  }
-  .foquitos::after {
-    background-image: radial-gradient(
-      circle,
-      #fffaf0 0 0.12rem,
-      #ffd46e 0.14rem 0.24rem,
-      #f2a93b 0.26rem 0.33rem,
-      rgb(255 196 90 / 0.45) 0.36rem,
-      transparent 0.7rem
-    );
-    -webkit-mask: linear-gradient(90deg, #000 45%, transparent 55%) 0 0 / 240% 100% no-repeat;
-    mask: linear-gradient(90deg, #000 45%, transparent 55%) 0 0 / 240% 100% no-repeat;
-    -webkit-mask-position: 0 0;
-    mask-position: 0 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .foquitos-encender::after {
-      animation: encender 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-    }
-  }
-
-  /* Tablero perforado de la pared de premios. */
-  .tablero {
-    background-color: #2a1a14;
-    background-image:
-      radial-gradient(circle, #120b08 0 0.16rem, transparent 0.2rem),
-      linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 30%, rgb(0 0 0 / 0.25));
-    background-size: 1.5rem 1.5rem, 100% 100%;
-  }
-
-  /* Mostrador de madera esmaltada: canto claro, frente rojo y faldón en picos
-     al ángulo del chevrón del logo. */
-  .mostrador {
-    position: relative;
-    background:
-      linear-gradient(180deg, #f0604f 0 0.75rem, #a81f15 0.75rem 0.875rem, rgb(0 0 0 / 0.22) 0.875rem, transparent 1.75rem),
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 7rem),
-      #d42a1e;
-  }
-  .mostrador::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: 100%;
-    height: 0.875rem;
-    /* Cada pico abre 50° desde la vertical: los brazos quedan a 40°, como el emblema. */
-    background: conic-gradient(from -50deg at 50% 100%, #9e1d14 100deg, transparent 0) 0 0 / 2.1rem 100% repeat-x;
-    filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
-  }
-
-  /* Un foco suelto: encendido o fundido. */
-  .foco {
-    display: inline-block;
-    width: 0.875rem;
-    height: 0.875rem;
-    border-radius: 9999px;
-    border: 0.15rem solid #2b2418;
-    background: #6b6552;
-  }
-  .foco-encendido {
-    background: radial-gradient(circle, #fffaf0 0 30%, #ffe3a1 45%);
-    box-shadow: 0 0 0.75rem 0.25rem rgb(255 227 161 / 0.45);
-  }
-
-  /* El emblema del logo, coloreado con currentColor. */
-  .emblema {
-    display: inline-block;
-    aspect-ratio: 1797 / 971;
-    background-color: currentColor;
-    -webkit-mask: url("/images/logo.png") center / contain no-repeat;
-    mask: url("/images/logo.png") center / contain no-repeat;
-  }
-}
-
-@keyframes encender {
-  from {
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
-  }
-  to {
-    -webkit-mask-position: 0 0;
-    mask-position: 0 0;
+  /* Barra de filtros de las listas: columnas que caben en el ancho. */
+  .filtros {
+    @apply grid items-end gap-3 rounded-xl border bg-card p-4;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   }
 }

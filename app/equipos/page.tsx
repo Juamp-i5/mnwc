@@ -25,7 +25,7 @@ async function Teams() {
           <h2 id="invitaciones" className="text-xl font-semibold">
             Te invitaron a un equipo
           </h2>
-          <ul className="grid gap-3">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {invitations.map(({ id, team, type, role, note }) => (
               <li
                 key={id}
@@ -56,9 +56,9 @@ async function Teams() {
         {teams.length === 0 && (
           <p className="text-muted-foreground">Todavía no tienes equipos.</p>
         )}
-        <ul className="grid gap-3">
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {teams.map(({ team, type, role, position, isCaptain }) => (
-            <li key={team.slug} className="rounded-xl border p-4">
+            <li key={team.slug} className="rounded-xl border bg-card p-4">
               <Link
                 href={`/equipos/${team.slug}`}
                 className="break-words font-medium underline-offset-4 hover:underline"
@@ -82,9 +82,9 @@ export default function TeamsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Mis equipos</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Mis equipos</h1>
           <Button asChild>
             <Link href="/equipos/crear">Crear equipo</Link>
           </Button>
