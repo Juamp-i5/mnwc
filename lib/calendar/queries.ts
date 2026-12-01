@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { type AvailabilityState } from "@/lib/calendar/options";
 import { SCRIM_FORMATS, type ScrimFormat } from "@/lib/scrims/status";
 
 function fail(error: unknown): never {
@@ -10,7 +11,7 @@ export type CalendarTeam = { id: number; nombre: string; slug: string };
 
 export type CalendarItem = {
   key: string;
-  kind: "partido" | "scrim" | "evento";
+  kind: "partido" | "scrim" | "evento" | "disponibilidad";
   title: string;
   /** Torneo, formato o nota, en una línea. */
   detail: string | null;
@@ -20,6 +21,9 @@ export type CalendarItem = {
   team: string;
   /** Solo los eventos: para borrarlos. */
   eventId?: number;
+  /** Solo la disponibilidad. */
+  state?: AvailabilityState;
+  blockId?: number;
 };
 
 type Range = { from: string; to: string };
@@ -136,4 +140,38 @@ export async function getCalendarItems(teams: CalendarTeam[], range: Range) {
     events(teams, range),
   ]);
   return lists.flat();
+}
+
+export type AvailabilityBlock = {
+  id: number;
+  userId: string;
+  startsAt: string;
+  endsAt: string;
+  state: AvailabilityState;
+  note: string | null;
+};
+
+/** Bloques que empiezan en el rango; la RLS solo deja ver los propios y los de compañeros. */
+export async function getAvailability(userIds: string[], { from, to }: Range) {
+  if (userIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bloques_disponibilidad")
+    .select("id, perfil_id, inicio_en, fin_en, estado, nota")
+    .in("perfil_id", userIds)
+    .gte("inicio_en", from)
+    .lt("inicio_en", to)
+    .order("inicio_en");
+  if (error) fail(error);
+  return data.map(
+    (row): AvailabilityBlock => ({
+      id: row.id,
+      userId: row.perfil_id,
+      startsAt: row.inicio_en,
+      endsAt: row.fin_en,
+      // Los CHECK de la base garantizan el estado.
+      state: row.estado as AvailabilityState,
+      note: row.nota,
+    }),
+  );
 }
