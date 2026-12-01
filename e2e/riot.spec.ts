@@ -1,6 +1,6 @@
 import { checkAccessibility } from "./accessibility";
 import { runInDatabase } from "./database";
-import { expect, test, uniqueName } from "./fixtures";
+import { expect, test, text, uniqueName } from "./fixtures";
 import {
   expectUnread,
   notification,
@@ -113,7 +113,7 @@ test("con la página abierta se vincula sola a los 6 minutos", async ({
   await page.clock.install();
   const icon = await startVerification(player, account);
   expect(icon).toBeLessThanOrEqual(28);
-  await expect(page.getByText("Déjalo puesto")).toBeVisible();
+  await expect(text(page, "Déjalo puesto")).toBeVisible();
   await expect(page.getByRole("timer")).toContainText(
     /^Comprobaremos en (6:00|5:5\d)$/,
   );
@@ -156,7 +156,7 @@ test("si a los 6 minutos no está, reintenta y se vincula", async ({
   await pass(player, 60);
   await page.clock.fastForward("01:00");
   await expect(status(player)).toHaveText(LINKED);
-  await expect(page.getByText("Sin clasificar")).toBeVisible();
+  await expect(text(page, "Sin clasificar")).toBeVisible();
 });
 
 test("si el reintento falla, avisa y deja buscar otra vez", async ({
@@ -205,7 +205,7 @@ test("se comprueba desde otra página sin perder lo escrito", async ({
   await page.getByLabel("Nombre del equipo").fill(team.name);
   await page.getByLabel("Rol de juego").selectOption("mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
-  const error = page.getByText("Ya existe un equipo con ese nombre.");
+  const error = text(page, "Ya existe un equipo con ese nombre.");
   await expect(error).toBeVisible();
   await page.getByLabel("Nombre del equipo").fill("A medias");
   await pass(player, 360);
@@ -282,7 +282,7 @@ test("una cuenta vinculada no la puede pedir otro perfil", async ({
   await other.page.goto("/perfil/riot");
   await search(other, riotId(account));
   await expect(
-    other.page.getByText("ya está vinculada a otro perfil"),
+    text(other.page, "ya está vinculada a otro perfil"),
   ).toBeVisible();
 });
 
@@ -304,7 +304,7 @@ test("explica por qué no encuentra la cuenta", async ({ newPlayer }) => {
   for (const [value, message] of cases) {
     await pass(player, 30);
     await search(player, value);
-    await expect(page.getByText(message)).toBeVisible();
+    await expect(text(page, message)).toBeVisible();
     await expect(page.getByLabel("Riot ID")).toHaveValue(value);
   }
 });
@@ -315,11 +315,11 @@ test("hay que esperar 30 segundos entre búsquedas", async ({ newPlayer }) => {
   const account = await setAccount();
   await page.goto("/perfil/riot");
   await search(player, `${uniqueName("Nadie ")}#LAN`);
-  await expect(page.getByText("No existe una cuenta")).toBeVisible();
+  await expect(text(page, "No existe una cuenta")).toBeVisible();
 
   await search(player, riotId(account));
   await expect(
-    page.getByText(/Espera \d+ s antes de intentar otra vez\./),
+    text(page, /Espera \d+ s antes de intentar otra vez\./),
   ).toBeVisible();
 
   await pass(player, 30);

@@ -9,6 +9,7 @@ import {
   publish,
   test,
 } from "./tournaments";
+import { text } from "./fixtures";
 
 const NOT_FOUND = "This page could not be found.";
 
@@ -40,11 +41,11 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
   await expect(detail(page, "Empieza")).toContainText(
     "18:00 (hora del centro de México)",
   );
-  await expect(page.getByText("la primera")).toBeVisible();
+  await expect(text(page, "la primera")).toBeVisible();
 
   // Nadie más lo ve todavía.
   await visitor.goto(path);
-  await expect(visitor.getByText(NOT_FOUND)).toBeVisible();
+  await expect(text(visitor, NOT_FOUND)).toBeVisible();
 
   await page.getByRole("link", { name: "Editar" }).click();
   await expect(page.getByLabel("Formato")).toHaveValue("suizo");
@@ -70,12 +71,14 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
     .getByRole("banner")
     .getByRole("link", { name: "Torneos" })
     .click();
+  // El inicio también cuelga el torneo en la pared de premios.
+  await expect(visitor).toHaveURL("/torneos");
   await visitor.getByRole("link", { name: `${name} B` }).click();
   await expect(
     visitor.getByRole("heading", { level: 1, name: `${name} B` }),
   ).toBeVisible();
   await expectStatus(visitor, "Inscripciones abiertas");
-  await expect(visitor.getByText("Administrar")).toBeHidden();
+  await expect(text(visitor, "Administrar")).toBeHidden();
 
   await page.getByRole("button", { name: "Cancelar torneo" }).click();
   const dialog = page.getByRole("dialog", { name: "¿Cancelar el torneo?" });
@@ -85,11 +88,11 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
   await dialog.getByLabel("Motivo").fill("Sin sede");
   await dialog.getByRole("button", { name: "Cancelar torneo" }).click();
   await expectStatus(page, "Cancelado");
-  await expect(page.getByText("Administrar")).toBeHidden();
+  await expect(text(page, "Administrar")).toBeHidden();
 
   await visitor.reload();
   await expectStatus(visitor, "Cancelado");
-  await expect(visitor.getByText("Sin sede")).toBeHidden();
+  await expect(text(visitor, "Sin sede")).toBeHidden();
 });
 
 test("el formulario conserva lo escrito y explica el error", async ({
@@ -104,7 +107,7 @@ test("el formulario conserva lo escrito y explica el error", async ({
   await page.getByRole("button", { name: "Guardar borrador" }).click();
 
   await expect(
-    page.getByText("La bolsa fija debe ser al menos el 70 %"),
+    text(page, "La bolsa fija debe ser al menos el 70 %"),
   ).toBeVisible();
   await expect(page.getByLabel("Nombre")).toHaveValue(name);
   await expect(page.getByLabel("Formato")).toHaveValue("grupos");
@@ -131,7 +134,7 @@ test("un torneo con cuota se guarda pero no se publica", async ({
 
   await publish(page);
   await expect(
-    page.getByText("Todavía no se pueden publicar torneos con cuota."),
+    text(page, "Todavía no se pueden publicar torneos con cuota."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Volver" }).click();
   await expectStatus(page, "Borrador");
@@ -189,7 +192,7 @@ test("los filtros muestran solo lo que corresponde", async ({
 
   await visitor.goto("/torneos");
   await expect(link).toBeVisible();
-  await expect(visitor.getByText("Borradores")).toBeHidden();
+  await expect(text(visitor, "Borradores")).toBeHidden();
 
   await visitor.getByLabel("Formato").selectOption("round_robin");
   await filter.click();
@@ -220,7 +223,7 @@ test("quien no es admin no administra aunque tenga los formularios", async ({
   const admin = await newAdmin();
   const player = await newPlayer();
   const { path } = await createDraft(admin.page);
-  const denied = admin.page.getByText("No tienes permiso para hacer esto.");
+  const denied = text(admin.page, "No tienes permiso para hacer esto.");
 
   await player.page.goto("/torneos");
   await expect(
@@ -228,7 +231,7 @@ test("quien no es admin no administra aunque tenga los formularios", async ({
   ).toHaveText("Próximos y en curso");
   for (const hidden of ["/torneos/crear", path, `${path}/editar`]) {
     await player.page.goto(hidden);
-    await expect(player.page.getByText(NOT_FOUND)).toBeVisible();
+    await expect(text(player.page, NOT_FOUND)).toBeVisible();
   }
 
   // Los formularios del admin, enviados con la sesión del jugador.
@@ -273,7 +276,7 @@ test("quien no es admin no administra aunque tenga los formularios", async ({
   await useSession(adminCookies);
   await admin.page.goto(path);
   await expectStatus(admin.page, "Borrador");
-  await expect(admin.page.getByText("Robado")).toBeHidden();
+  await expect(text(admin.page, "Robado")).toBeHidden();
 });
 
 test("las páginas de torneos son accesibles", async ({ newAdmin }) => {
