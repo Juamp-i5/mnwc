@@ -7,8 +7,10 @@ import { AVATAR_BUCKET } from "@/lib/profile/avatar";
 import { sortLanguages } from "@/lib/profile/details";
 import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
+import { LOGO_BUCKET } from "@/lib/teams/logo";
 import { describeTitles, type Position } from "@/lib/teams/positions";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
+import { type Availability, type TransferRole } from "@/lib/transfers/options";
 
 function fail(error: unknown): never {
   throw new Error("No se pudo leer el perfil", { cause: error });
@@ -79,12 +81,12 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [accounts, links, teams, podiums] = await Promise.all([
+  const [accounts, links, teams, podiums, listing] = await Promise.all([
     getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
       .from("jugadores_equipos")
-      .select("tipo, rol_juego, es_capitan, cargo, equipos!inner(nombre, slug, disuelto_en)")
+      .select("tipo, rol_juego, es_capitan, cargo, equipos!inner(nombre, slug, logo_ruta, disuelto_en)")
       .eq("perfil_id", profile.id)
       .is("salida_en", null)
       .is("equipos.disuelto_en", null)
@@ -99,9 +101,16 @@ export const getPublicProfile = cache(async (username: string) => {
       .eq("inscripciones.estado", "confirmada")
       .lte("inscripciones.lugar", PODIUM)
       .eq("inscripciones.torneos.estado", "finalizado"),
+    // Su ficha de fichajes, si publicó una: de ahí salen sus roles.
+    supabase
+      .from("fichas_jugadores")
+      .select("roles, disponibilidad")
+      .eq("perfil_id", profile.id)
+      .maybeSingle(),
   ]);
   if (teams.error) fail(teams.error);
   if (podiums.error) fail(podiums.error);
+  if (listing.error) fail(listing.error);
 
   return {
     username: profile.nombre_usuario,
@@ -111,9 +120,16 @@ export const getPublicProfile = cache(async (username: string) => {
     languages: sortLanguages(profile.perfiles_idiomas.map(({ idioma }) => idioma)),
     accounts,
     links,
+    roles: (listing.data?.roles ?? []) as TransferRole[],
+    availability: (listing.data?.disponibilidad ?? []) as Availability[],
     teams: teams.data.map((row) => ({
       name: row.equipos.nombre,
       slug: row.equipos.slug,
+      logoUrl:
+        row.equipos.logo_ruta &&
+        supabase.storage.from(LOGO_BUCKET).getPublicUrl(row.equipos.logo_ruta).data
+          .publicUrl,
+      role: row.rol_juego as GameRole | null,
       // Los CHECK de la base garantizan estos valores.
       titles: describeTitles({
         position: row.cargo as Position | null,
