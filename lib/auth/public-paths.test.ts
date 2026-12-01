@@ -21,6 +21,7 @@ describe("isPublicPath", () => {
     "/ranking",
     "/salon-de-la-fama",
     "/fichajes",
+    "/duo",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -71,6 +72,7 @@ describe("isPublicPath", () => {
     "/ranking/x",
     "/salon-de-la-fama/x",
     "/fichajes/x",
+    "/duo/x",
   ])("%s exige sesión", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

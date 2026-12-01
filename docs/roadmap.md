@@ -8,7 +8,7 @@ Resolver antes de construir la función correspondiente.
 
 | Pide el roadmap | Decidido hoy | Dónde |
 |---|---|---|
-| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fichajes hecho (30 nov 2026); lo demás sigue fuera de la v1 | Alcance |
+| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fichajes (30 nov 2026) y buscador de duo (1 dic 2026) hechos; lo demás sigue fuera de la v1 | Alcance |
 | Varios servidores; lema "la mejor liga amateur del continente" | Resuelto: torneos solo en LAN; la plataforma, para todos los servidores. El lema es aspiración de marca (30 nov 2026) | Alcance |
 | Hora local de cada jugador | Resuelto: cada quien ve y captura las fechas en la zona de su dispositivo (30 nov 2026) | Torneos |
 | Español, inglés y portugués de Brasil | Interfaz en español | `CLAUDE.md` |
@@ -68,6 +68,9 @@ Resolver antes de construir la función correspondiente.
 - Filtros; los equipos solicitan al jugador con nota opcional y el jugador acepta o no.
 
 ### Buscador de duo
+
+> Hecho el 1 dic 2026, salvo campeones recientes y winrate (clave de producción de Riot). Ver `decisiones-tecnicas.md`.
+
 - Publicación con: nombre, rol, región, cuenta de esa región, rango, roles buscados en el duo, campeones recientes, winrate, nota, antigüedad del anuncio, micrófono.
 - Filtros; aplicar con nota opcional y editar la postulación.
 - Copiar Riot ID o usuario de Discord.

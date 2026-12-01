@@ -17,6 +17,9 @@ const HREFS = {
   partido_apelado: "/torneos",
   partido_apelacion_resuelta: "/torneos",
   premio_pagado: "/torneos",
+  duo_postulacion: "/duo",
+  duo_aceptada: "/duo",
+  duo_rechazada: "/duo",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
@@ -68,6 +71,32 @@ const SCRIM_TEXTS = {
   { text: (host: string, date: string) => string; fallback: string }
 >;
 
+export type DuoNotificationType = Extract<NotificationType, `duo_${string}`>;
+
+/** player: el otro jugador; null si ya no se puede ver. */
+const DUO_TEXTS = {
+  duo_postulacion: {
+    text: (player: string) => `${player} se postuló a tu anuncio de duo.`,
+    fallback: "Alguien se postuló a tu anuncio de duo.",
+  },
+  duo_aceptada: {
+    text: (player: string) =>
+      `${player} aceptó tu postulación de duo. Ya puedes ver su contacto.`,
+    fallback: "Aceptaron una de tus postulaciones de duo.",
+  },
+  duo_rechazada: {
+    text: (player: string) => `${player} rechazó tu postulación de duo.`,
+    fallback: "Rechazaron una de tus postulaciones de duo.",
+  },
+} satisfies Record<
+  DuoNotificationType,
+  { text: (player: string) => string; fallback: string }
+>;
+
+export function isDuoNotification(type: NotificationType): type is DuoNotificationType {
+  return type.startsWith("duo_");
+}
+
 export type MatchNotificationType = Exclude<
   NotificationType,
   | ScrimNotificationType
@@ -76,6 +105,7 @@ export type MatchNotificationType = Exclude<
   | "invitacion_equipo"
   | "inscripcion_torneo"
   | "premio_pagado"
+  | DuoNotificationType
 >;
 
 const MATCH_TEXTS = {
@@ -157,6 +187,7 @@ export type NotificationContent =
       } | null;
       ref?: string;
     }
+  | { type: DuoNotificationType; player: string | null }
   // prize es null si ya no puede ver el pago.
   | {
       type: "premio_pagado";
@@ -200,6 +231,12 @@ export function describeNotification(
           : "Se pagó uno de tus premios.",
         status: null,
       };
+    case "duo_postulacion":
+    case "duo_aceptada":
+    case "duo_rechazada": {
+      const { text, fallback } = DUO_TEXTS[content.type];
+      return { text: content.player ? text(content.player) : fallback, status: null };
+    }
     case "partido_listo":
     case "resultado_reportado":
     case "partido_en_revision":
