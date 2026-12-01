@@ -137,6 +137,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bloques_disponibilidad": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"estado": string,"fin_en": string,"id": number,"inicio_en": string,"nota": string | null,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"estado": string,"fin_en": string,"id"?: never,"inicio_en": string,"nota"?: string | null,"perfil_id": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"estado"?: string,"fin_en"?: string,"id"?: never,"inicio_en"?: string,"nota"?: string | null,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bloques_disponibilidad_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"checkins_partido": {
                   Row: {
                     "creado_en": string,"participante_id": number,"partido_id": number,"perfil_id": string
@@ -1191,6 +1211,9 @@ isOneToOne: false
 "asignar_cargo":
 { Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
                            },
+"borrar_disponibilidad":
+{ Args: { "p_bloque_id": number }; Returns: undefined
+                           },
 "borrar_evento_equipo":
 { Args: { "p_evento_id": number }; Returns: undefined
                            },
@@ -1298,6 +1321,9 @@ isOneToOne: false
                            },
 "liberar_jugador":
 { Args: { "p_inscripcion_id": number,"p_jugador_id": string,"p_motivo": string }; Returns: undefined
+                           },
+"marcar_disponibilidad":
+{ Args: { "p_estado": string,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string }; Returns: number
                            },
 "marcar_notificacion_leida":
 { Args: { "p_notificacion_id": number }; Returns: undefined
