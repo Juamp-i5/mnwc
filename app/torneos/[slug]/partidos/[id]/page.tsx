@@ -2,7 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { correctMatch, resolveMatch } from "@/app/torneos/match-actions";
+import {
+  appealMatch,
+  checkIn,
+  correctMatch,
+  resolveAppeal,
+  resolveMatch,
+  scheduleMatch,
+} from "@/app/torneos/match-actions";
+import { SelectField } from "@/components/form-fields";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { DateTimeField, LocalDateTime } from "@/components/local-time";
 import { ActionForm } from "@/components/action-form";
 import { ReasonField } from "@/components/reason-field";
 import { ReportForm } from "@/components/report-form";
@@ -16,10 +27,13 @@ import {
   describeMatchState,
   formatScore,
   stageRoundName,
+  checkInWindow,
 } from "@/lib/tournaments/match";
 import {
   getBracket,
   getCaptureUrls,
+  getAppeals,
+  getCheckIns,
   getMatch,
   getMatchReports,
   type Match,
@@ -57,6 +71,13 @@ export async function generateMetadata({
     description: `Partido del torneo ${found.tournament.name}.`,
   };
 }
+
+const APPEAL_TYPES = { resultado: "El resultado", otro: "Otro problema" } as const;
+const APPEAL_STATES = {
+  abierta: "Abierta",
+  aceptada: "Aceptada",
+  rechazada: "Rechazada",
+} as const;
 
 function Detail({
   label,
@@ -145,6 +166,19 @@ async function MatchContent({ params }: { params: Params }) {
       .filter(({ stageId, bracket: side }) => stageId === match.stageId && side === match.bracket)
       .map(({ round }) => round),
   );
+  const [checkIns, appeals] = await Promise.all([
+    getCheckIns(match.id),
+    mySide || canManage ? getAppeals(match.id) : [],
+  ]);
+  const canAppeal =
+    mySide != null &&
+    tournament.state === "en_curso" &&
+    match.state !== "bye" &&
+    !appeals.some(
+      ({ participantId, state }) =>
+        participantId === mySide.participantId && state === "abierta",
+    );
+  const checkInMoment = checkInWindow(match, new Date());
   const showReports = (mySide !== undefined || canManage) && match.state !== "bye";
   const reports = showReports ? await getMatchReports(match.id) : [];
   const captures = await getCaptureUrls(
@@ -180,6 +214,11 @@ async function MatchContent({ params }: { params: Params }) {
         <dl className="divide-y rounded-xl border">
           <Detail label="Ronda">{stageRoundName(match, totalRounds)}</Detail>
           <Detail label="Formato">{BEST_OF(match.bestOf)}</Detail>
+          {match.scheduledAt && (
+            <Detail label="Programado">
+              <TournamentDate iso={match.scheduledAt} />
+            </Detail>
+          )}
           {score && <Detail label="Marcador">{score}</Detail>}
           {match.winnerId && (
             <Detail label="Ganador">{sideName(match, match.winnerId)}</Detail>
@@ -198,6 +237,57 @@ async function MatchContent({ params }: { params: Params }) {
           </p>
         )}
       </section>
+      {match.state === "listo" && match.a && match.b && (
+        <section aria-labelledby="checkin" className="grid gap-3">
+          <h2 id="checkin" className="text-xl font-semibold">
+            Check-in
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Cada equipo hace check-in para el partido. Si uno no lo hace a tiempo,
+            pierde por ausencia; si ninguno, lo decide un admin. Reportar el
+            resultado también cuenta como check-in.
+          </p>
+          {match.checkInOpensAt && match.checkInClosesAt && (
+            <p className="text-sm">
+              Abre: <LocalDateTime iso={match.checkInOpensAt} />. Cierra:{" "}
+              <LocalDateTime iso={match.checkInClosesAt} />.
+            </p>
+          )}
+          <ul className="divide-y rounded-xl border">
+            {[match.a, match.b].map((side) => (
+              <li
+                key={side.participantId}
+                className="flex flex-wrap justify-between gap-x-4 gap-y-1 p-4"
+              >
+                <span className="break-words font-medium">{side.team.nombre}</span>
+                <span
+                  className={
+                    checkIns.has(side.participantId)
+                      ? "text-sm font-semibold"
+                      : "text-sm text-muted-foreground"
+                  }
+                >
+                  {checkIns.has(side.participantId) ? "Hizo check-in" : "Pendiente"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {mySide && !checkIns.has(mySide.participantId) && checkInMoment === "abierto" && (
+            <ActionForm action={checkIn} submitLabel="Hacer check-in">
+              <input type="hidden" name="partido_id" value={match.id} />
+            </ActionForm>
+          )}
+          {mySide &&
+            !checkIns.has(mySide.participantId) &&
+            checkInMoment === "antes" &&
+            match.checkInOpensAt && (
+              <p className="text-sm">
+                Podrás hacer check-in desde el{" "}
+                <LocalDateTime iso={match.checkInOpensAt} />.
+              </p>
+            )}
+        </section>
+      )}
       {mySide && isOpen && !hasReported && (
         <section aria-labelledby="reportar" className="grid gap-3">
           <h2 id="reportar" className="text-xl font-semibold">
@@ -212,6 +302,115 @@ async function MatchContent({ params }: { params: Params }) {
         <p>Tu equipo ya reportó. Falta el reporte del rival o la revisión de un admin.</p>
       )}
       <Reports match={match} reports={reports} captures={captures} />
+      {(appeals.length > 0 || canAppeal) && (
+        <section aria-labelledby="apelaciones" className="grid gap-3">
+          <h2 id="apelaciones" className="text-xl font-semibold">
+            Apelaciones
+          </h2>
+          {appeals.length > 0 && (
+            <ul className="divide-y rounded-xl border">
+              {appeals.map((appeal) => (
+                <li key={appeal.id} className="grid gap-2 p-4">
+                  <p className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+                    <span className="font-semibold">
+                      {sideName(match, appeal.participantId)} ·{" "}
+                      {APPEAL_TYPES[appeal.type]}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {APPEAL_STATES[appeal.state]}
+                    </span>
+                  </p>
+                  <p className="whitespace-pre-line break-words">{appeal.description}</p>
+                  {appeal.answer && (
+                    <p className="break-words rounded-md bg-muted p-3 text-sm">
+                      <span className="font-semibold">Respuesta del admin:</span>{" "}
+                      {appeal.answer}
+                    </p>
+                  )}
+                  {canManage && appeal.state === "abierta" && (
+                    <ActionForm action={resolveAppeal} submitLabel="Resolver apelación">
+                      <input type="hidden" name="apelacion_id" value={appeal.id} />
+                      <SelectField
+                        name="aceptar"
+                        id={`aceptar-${appeal.id}`}
+                        label="Decisión"
+                        options={[
+                          ["false", "Rechazar"],
+                          ["true", "Aceptar"],
+                        ]}
+                      />
+                      <div className="grid gap-2">
+                        <Label htmlFor={`respuesta-${appeal.id}`}>Respuesta</Label>
+                        <Textarea
+                          id={`respuesta-${appeal.id}`}
+                          name="respuesta"
+                          rows={3}
+                          maxLength={2000}
+                          required
+                        />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Si aceptarla cambia el resultado, corrígelo con «Corregir
+                        resultado».
+                      </p>
+                    </ActionForm>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {canAppeal && (
+            <ActionForm action={appealMatch} submitLabel="Enviar apelación">
+              <input type="hidden" name="partido_id" value={match.id} />
+              <SelectField
+                name="tipo"
+                id="tipo-apelacion"
+                label="¿De qué es?"
+                options={Object.entries(APPEAL_TYPES)}
+              />
+              <div className="grid gap-2">
+                <Label htmlFor="descripcion-apelacion">Qué pasó</Label>
+                <Textarea
+                  id="descripcion-apelacion"
+                  name="descripcion"
+                  rows={4}
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                La ven tu rival y los admins. Un admin la acepta o la rechaza con
+                una respuesta.
+              </p>
+            </ActionForm>
+          )}
+        </section>
+      )}
+      {canManage &&
+        tournament.state === "en_curso" &&
+        match.state !== "confirmado" &&
+        match.state !== "bye" && (
+          <section aria-labelledby="programar" className="grid gap-3">
+            <h2 id="programar" className="text-xl font-semibold">
+              Programar partido
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Sale en el calendario del torneo. Si el partido ya está listo, el
+              plazo para jugarlo y reportarlo cuenta desde esta hora. Vacío, se
+              quita.
+            </p>
+            <ActionForm action={scheduleMatch} submitLabel="Guardar hora">
+              <input type="hidden" name="partido_id" value={match.id} />
+              <DateTimeField
+                name="programado_en"
+                label="Fecha y hora"
+                defaultIso={match.scheduledAt ?? undefined}
+                optional
+              />
+            </ActionForm>
+          </section>
+        )}
       {canManage && isOpen && (
         <section aria-labelledby="resolver" className="grid gap-3">
           <h2 id="resolver" className="text-xl font-semibold">

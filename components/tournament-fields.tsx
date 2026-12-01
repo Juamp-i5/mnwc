@@ -111,6 +111,12 @@ export async function TournamentFields({
             label="Empieza el torneo"
             defaultIso={tournament?.startsAt}
           />
+          <DateTimeField
+            name="fin_en"
+            label="Termina el torneo (opcional)"
+            defaultIso={tournament?.endsAt ?? undefined}
+            optional
+          />
         </div>
       </Group>
       <Group title="Equipos">

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   deleteAccount,
+  updateAvatar,
   updateProfileDetails,
   updateSocialLinks,
   updateUsername,
 } from "@/app/perfil/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
-import { AvatarForm } from "@/components/avatar-form";
+import { ImageUploadForm } from "@/components/image-upload-form";
 import { CenteredCard } from "@/components/centered-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
@@ -25,6 +26,7 @@ import {
   LANGUAGE_CODES,
   languageName,
 } from "@/lib/profile/details";
+import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
 import { getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
 import { isRiotEnabled } from "@/lib/riot/server";
@@ -47,7 +49,18 @@ async function ProfileForm() {
           size={64}
           className="size-16 text-2xl"
         />
-        <AvatarForm userId={userId} hasAvatar={details.avatarUrl !== null} />
+        <ImageUploadForm
+          action={updateAvatar}
+          bucket={AVATAR_BUCKET}
+          folder={userId}
+          pathField="avatar_ruta"
+          maxBytes={AVATAR_MAX_BYTES}
+          id="avatar"
+          label="Foto de perfil"
+          help="PNG, JPEG o WebP de hasta 1 MB. Es pública."
+          noun="foto"
+          hasImage={details.avatarUrl !== null}
+        />
       </div>
       <UsernameForm
         action={updateUsername}

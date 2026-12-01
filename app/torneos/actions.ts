@@ -6,6 +6,7 @@ import { isAdmin, requireProfile } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
 import { insertWithSlug } from "@/lib/slug";
+import { COVER_BUCKET, isCoverPath } from "@/lib/tournaments/cover";
 import { createClient } from "@/lib/supabase/server";
 import {
   cancelRegistrationSchema,
@@ -173,4 +174,41 @@ export async function cancelRegistration(
 
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Sin portada_ruta, quita la portada. El archivo ya lo subió el navegador. */
+export async function updateCover(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const id = tournamentIdSchema.safeParse(Object.fromEntries(formData));
+  if (!id.success) return INVALID;
+  const tournamentId = id.data.torneo_id;
+
+  const path = formData.get("portada_ruta");
+  const isValidPath = typeof path === "string" && isCoverPath(tournamentId, path);
+  if (path !== null && !isValidPath) return INVALID;
+
+  const supabase = await createClient();
+  const { data: tournament } = await supabase
+    .from("torneos")
+    .select("portada_ruta")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  const { error } = await supabase.rpc("actualizar_portada_torneo", {
+    p_torneo_id: tournamentId,
+    p_ruta: isValidPath ? path : undefined,
+  });
+
+  // Sobra la nueva si falló y la anterior si funcionó.
+  const current = tournament?.portada_ruta;
+  const unused = error ? path : current;
+  if (typeof unused === "string" && path !== current) {
+    await supabase.storage.from(COVER_BUCKET).remove([unused]);
+  }
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: isValidPath ? "Portada actualizada." : "Portada quitada." };
 }

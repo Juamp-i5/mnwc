@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,6 +17,9 @@ import {
   formatRankRange,
   hasPrizePool,
 } from "@/lib/tournaments/format";
+import { createClient } from "@/lib/supabase/server";
+import { COVER_BUCKET } from "@/lib/tournaments/cover";
+import { getOpenAppeals } from "@/lib/tournaments/match-queries";
 import { getTournament } from "@/lib/tournaments/queries";
 import { FORMATS, SCHEDULES } from "@/lib/tournaments/options";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
@@ -51,6 +55,37 @@ function Detail({
   );
 }
 
+/** Para el admin: las apelaciones que esperan respuesta, de la más vieja a la más nueva. */
+async function OpenAppeals({ tournamentId, slug }: { tournamentId: number; slug: string }) {
+  const appeals = await getOpenAppeals(tournamentId);
+  return (
+    <section aria-labelledby="apelaciones-abiertas" className="grid gap-3">
+      <h2 id="apelaciones-abiertas" className="text-xl font-semibold">
+        Apelaciones abiertas ({appeals.length})
+      </h2>
+      {appeals.length === 0 ? (
+        <p className="text-muted-foreground">No hay apelaciones por resolver.</p>
+      ) : (
+        <ul className="divide-y rounded-xl border">
+          {appeals.map(({ id, matchId, type, createdAt }) => (
+            <li key={id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 p-4">
+              <Link
+                href={`/torneos/${slug}/partidos/${matchId}`}
+                className="font-semibold underline-offset-4 hover:underline"
+              >
+                {type === "resultado" ? "Por el resultado" : "Por otro problema"}
+              </Link>
+              <span className="text-sm text-muted-foreground">
+                <TournamentDate iso={createdAt} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 async function TournamentContent({ params }: { params: Params }) {
   const [tournament, canManage] = await Promise.all([
     params.then(({ slug }) => getTournament(slug)),
@@ -58,9 +93,25 @@ async function TournamentContent({ params }: { params: Params }) {
   ]);
   if (!tournament) notFound();
   const now = new Date();
+  const coverUrl =
+    tournament.coverPath &&
+    (await createClient()).storage.from(COVER_BUCKET).getPublicUrl(tournament.coverPath)
+      .data.publicUrl;
 
   return (
     <>
+      {coverUrl && (
+        // Sin optimizar: viene de Storage, ya limitada a 2 MB.
+        <Image
+          src={coverUrl}
+          alt={`Portada de ${tournament.name}`}
+          width={1200}
+          height={400}
+          unoptimized
+          priority
+          className="aspect-[3/1] w-full rounded-xl border object-cover"
+        />
+      )}
       <div className="grid gap-1">
         <h1 className="break-words text-3xl font-bold">{tournament.name}</h1>
         <p className="font-medium text-primary">
@@ -113,6 +164,11 @@ async function TournamentContent({ params }: { params: Params }) {
           <Detail label="Empieza">
             <TournamentDate iso={tournament.startsAt} />
           </Detail>
+          {tournament.endsAt && (
+            <Detail label="Termina">
+              <TournamentDate iso={tournament.endsAt} />
+            </Detail>
+          )}
           <Detail label="Horario">{SCHEDULES[tournament.schedule]}</Detail>
           <Detail label="Bolsa">
             {formatPrizePool(tournament.pool)}
@@ -131,6 +187,9 @@ async function TournamentContent({ params }: { params: Params }) {
       <TournamentProgress tournament={tournament} canManage={canManage} />
       {tournament.isPublished && (
         <RegistrationList tournament={tournament} isAdmin={canManage} />
+      )}
+      {canManage && tournament.state === "en_curso" && (
+        <OpenAppeals tournamentId={tournament.id} slug={tournament.slug} />
       )}
       {canManage && <TournamentAdmin {...tournament} />}
     </>

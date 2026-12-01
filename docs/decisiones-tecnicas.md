@@ -119,6 +119,15 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Rango promedio de un equipo: el de sus titulares, con la cuenta de cada uno en el servidor de la scrim o, si no tiene, su mejor rango. Se calcula, no se guarda.
 - La lista de scrims se filtra por servidor, día (en la zona de quien busca) y rango promedio del anfitrión.
 
+## Torneos completos, parte 1 (30 nov 2026)
+
+- Portada: imagen pública que sube un admin (bucket `portadas`, hasta 2 MB).
+- Fecha de fin opcional, solo informativa.
+- Calendario: un admin pone fecha y hora a cada partido (`programado_en`, auditado). Sale en el calendario del torneo, en la llave y en el partido. Si un partido está programado, el plazo para empezar y reportar cuenta desde esa hora y no desde que quedó listo.
+- En la llave, cada equipo lleva a su página.
+- Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin.
+- Apelaciones: el propietario, un manager o el capitán de uno de los dos equipos apela un partido (por el resultado o por otro problema) mientras el torneo está en curso; una abierta a la vez por equipo y partido. Un admin la acepta o la rechaza, siempre con respuesta y auditada. Si aceptarla cambia el resultado, lo corrige con "Corregir resultado". La ven los dos equipos y los admins; se avisa a los admins al abrirla y a quien apeló al resolverla.
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

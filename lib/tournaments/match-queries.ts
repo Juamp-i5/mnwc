@@ -14,7 +14,7 @@ function fail(error: unknown): never {
 }
 
 const SIDE = "id, inscripciones(equipos(id, nombre, slug))";
-const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), llave, ronda, posicion, mejor_de, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
+const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), llave, ronda, posicion, mejor_de, programado_en, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
 
 type Side = {
   id: number;
@@ -31,6 +31,7 @@ type Row = {
   ronda: number;
   posicion: number;
   mejor_de: number;
+  programado_en: string | null;
   estado: string;
   motivo_revision: string | null;
   juegos_a: number | null;
@@ -57,6 +58,8 @@ function toMatch(row: Row) {
     round: row.ronda,
     position: row.posicion,
     bestOf: row.mejor_de,
+    /** Fecha y hora que puso el admin; nula si no tiene. */
+    scheduledAt: row.programado_en,
     state: row.estado as MatchState,
     reviewReason: row.motivo_revision as ReviewReason | null,
     juegos_a: row.juegos_a,
@@ -144,14 +147,38 @@ export const getMatch = cache(async (id: number, withDeadline: boolean) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("partidos")
-    .select(withDeadline ? `${COLUMNS}, reportar_antes_de` : COLUMNS)
+    .select(
+      withDeadline
+        ? `${COLUMNS}, reportar_antes_de, checkin_abre_en, checkin_cierra_en`
+        : COLUMNS,
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) fail(error);
   if (!data) return null;
-  const row = data as unknown as Row & { reportar_antes_de?: string | null };
-  return { ...toMatch(row), deadline: row.reportar_antes_de ?? null };
+  const row = data as unknown as Row & {
+    reportar_antes_de?: string | null;
+    checkin_abre_en?: string | null;
+    checkin_cierra_en?: string | null;
+  };
+  return {
+    ...toMatch(row),
+    deadline: row.reportar_antes_de ?? null,
+    checkInOpensAt: row.checkin_abre_en ?? null,
+    checkInClosesAt: row.checkin_cierra_en ?? null,
+  };
 });
+
+/** Los lados del partido que ya hicieron check-in. */
+export async function getCheckIns(matchId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("checkins_partido")
+    .select("participante_id")
+    .eq("partido_id", matchId);
+  if (error) fail(error);
+  return new Set(data.map(({ participante_id }) => participante_id));
+}
 
 /** Reportes del partido; RLS solo los muestra a sus capitanes y al admin. */
 export async function getMatchReports(matchId: number) {
@@ -300,4 +327,46 @@ export async function getStandings(tournamentId: number) {
     .order("id");
   if (error) fail(error);
   return data.map((row) => ({ place: row.lugar!, team: row.equipos }));
+}
+
+export type AppealType = "resultado" | "otro";
+export type AppealState = "abierta" | "aceptada" | "rechazada";
+
+/** Apelaciones de un partido; RLS solo las muestra a sus equipos y al admin. */
+export async function getAppeals(matchId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("apelaciones")
+    .select("id, participante_id, tipo, descripcion, estado, respuesta, creado_en")
+    .eq("partido_id", matchId)
+    .order("creado_en");
+  if (error) fail(error);
+  // Los CHECK de la base garantizan estos valores.
+  return data.map((row) => ({
+    id: row.id,
+    participantId: row.participante_id,
+    type: row.tipo as AppealType,
+    description: row.descripcion,
+    state: row.estado as AppealState,
+    answer: row.respuesta,
+    createdAt: row.creado_en,
+  }));
+}
+
+/** Las abiertas del torneo, para el admin: de la más vieja a la más nueva. */
+export async function getOpenAppeals(tournamentId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("apelaciones")
+    .select("id, partido_id, tipo, creado_en, partidos!inner(torneo_id)")
+    .eq("estado", "abierta")
+    .eq("partidos.torneo_id", tournamentId)
+    .order("creado_en");
+  if (error) fail(error);
+  return data.map((row) => ({
+    id: row.id,
+    matchId: row.partido_id,
+    type: row.tipo as AppealType,
+    createdAt: row.creado_en,
+  }));
 }

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { invitePlayer, updateTeamDetails } from "@/app/equipos/actions";
-import { dissolveTeam, leaveTeam } from "@/app/equipos/admin-actions";
+import { dissolveTeam, leaveTeam, updateLogo } from "@/app/equipos/admin-actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CancelInvitation } from "@/components/invitation-actions";
-import { LogoForm } from "@/components/logo-form";
+import { ImageUploadForm } from "@/components/image-upload-form";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
@@ -21,6 +21,7 @@ import { getSession } from "@/lib/auth/session";
 import { getServers } from "@/lib/servers";
 import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
+import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { getTeamSummaries } from "@/lib/teams/summary";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
@@ -345,7 +346,19 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
         <h2 id="ajustes" className="text-xl font-semibold">
           Ajustes del equipo
         </h2>
-        <LogoForm teamId={team.id} hasLogo={Boolean(team.logoUrl)} />
+        <ImageUploadForm
+          action={updateLogo}
+          bucket={LOGO_BUCKET}
+          folder={team.id}
+          pathField="logo_ruta"
+          fields={{ equipo_id: team.id }}
+          maxBytes={LOGO_MAX_BYTES}
+          id="logo"
+          label="Logo"
+          help="PNG, JPEG o WebP de hasta 1 MB. Es público."
+          noun="logo"
+          hasImage={Boolean(team.logoUrl)}
+        />
         {/* Solo el propietario disuelve. */}
         {isOwner && (
           <div>

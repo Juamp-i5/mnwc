@@ -115,6 +115,11 @@ describe("describeNotification de un partido", () => {
     ["resultado_reportado", "Tu rival reportó Lobos contra Osos en Copa. Reporta tu resultado."],
     ["partido_en_revision", "Lobos contra Osos en Copa necesita que un admin lo revise."],
     ["partido_resuelto", "Un admin resolvió Lobos contra Osos en Copa."],
+    ["partido_apelado", "Apelaron Lobos contra Osos en Copa. Revisa la apelación."],
+    [
+      "partido_apelacion_resuelta",
+      "Un admin respondió tu apelación de Lobos contra Osos en Copa.",
+    ],
   ] as const)("%s", (type, text) => {
     expect(
       describeNotification({ type, match, ref: "copa/partidos/7" }),
@@ -153,6 +158,7 @@ describe("notificationHref", () => {
     ["scrim_cancelada", undefined, "/scrims"],
     ["partido_listo", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["partido_resuelto", undefined, "/torneos"],
+    ["partido_apelado", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["premio_pagado", "copa", "/torneos/copa"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);

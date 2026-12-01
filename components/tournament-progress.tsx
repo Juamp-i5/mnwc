@@ -8,6 +8,7 @@ import {
 } from "@/app/torneos/match-actions";
 import { ActionForm } from "@/components/action-form";
 import { Bracket, MatchItem } from "@/components/bracket";
+import { LocalDateTime } from "@/components/local-time";
 import { GroupStage } from "@/components/group-stage";
 import { PrizePayments } from "@/components/prize-payments";
 import { ReasonField } from "@/components/reason-field";
@@ -294,6 +295,45 @@ function PlayInStage({ matches, slug }: { matches: Match[]; slug: string }) {
   );
 }
 
+/** Los partidos con fecha y hora que faltan por jugarse, del más próximo al último. */
+function Calendar({ matches, slug }: { matches: Match[]; slug: string }) {
+  const upcoming = matches
+    .filter(
+      ({ scheduledAt, state }) =>
+        scheduledAt && state !== "confirmado" && state !== "bye",
+    )
+    .toSorted((a, b) => a.scheduledAt!.localeCompare(b.scheduledAt!));
+  if (upcoming.length === 0) return null;
+  return (
+    <section aria-labelledby="calendario" className="grid gap-3">
+      <h2 id="calendario" className="text-xl font-semibold">
+        Calendario
+      </h2>
+      <ol className="divide-y rounded-xl border">
+        {upcoming.map((match) => (
+          <li key={match.id} className="grid gap-1 p-4">
+            <p className="font-semibold">
+              <LocalDateTime iso={match.scheduledAt!} />
+            </p>
+            <p className="break-words">
+              {match.a?.team.nombre ?? "Por definir"} contra{" "}
+              {match.b?.team.nombre ?? "Por definir"} · Mejor de {match.bestOf}
+            </p>
+            {match.a && match.b && (
+              <Link
+                href={`/torneos/${slug}/partidos/${match.id}`}
+                className="w-fit text-sm underline underline-offset-4"
+              >
+                Ver partido
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** Llave, posiciones y, para el admin, iniciar y finalizar. */
 export async function TournamentProgress({
   tournament,
@@ -315,6 +355,7 @@ export async function TournamentProgress({
 
   return (
     <>
+      <Calendar matches={matches} slug={tournament.slug} />
       {tournament.state === "finalizado" && (
         <>
           <Standings tournamentId={tournament.id} />

@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { cancelTournament, publishTournament } from "@/app/torneos/actions";
+import { cancelTournament, publishTournament, updateCover } from "@/app/torneos/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ImageUploadForm } from "@/components/image-upload-form";
 import { ReasonField } from "@/components/reason-field";
 import { Button } from "@/components/ui/button";
+import { COVER_BUCKET, COVER_MAX_BYTES } from "@/lib/tournaments/cover";
 import { type Tournament } from "@/lib/tournaments/queries";
 import { isCancelable, isEditable } from "@/lib/tournaments/status";
 
@@ -12,7 +14,8 @@ export function TournamentAdmin({
   slug,
   name,
   state,
-}: Pick<Tournament, "id" | "slug" | "name" | "state">) {
+  coverPath,
+}: Pick<Tournament, "id" | "slug" | "name" | "state" | "coverPath">) {
   if (!isCancelable(state)) return null;
   const fields = { torneo_id: id };
 
@@ -53,6 +56,19 @@ export function TournamentAdmin({
           <ReasonField id="motivo" />
         </ConfirmDialog>
       </div>
+      <ImageUploadForm
+        action={updateCover}
+        bucket={COVER_BUCKET}
+        folder={id}
+        pathField="portada_ruta"
+        fields={fields}
+        maxBytes={COVER_MAX_BYTES}
+        id="portada"
+        label="Portada"
+        help="PNG, JPEG o WebP de hasta 2 MB, idealmente de 1200 × 400. Es pública."
+        noun="portada"
+        hasImage={coverPath !== null}
+      />
     </section>
   );
 }

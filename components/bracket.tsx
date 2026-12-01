@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LocalDateTime } from "@/components/local-time";
 import {
   describeMatchState,
   formatScore,
@@ -22,7 +23,16 @@ function Side({
         isWinner ? "font-semibold" : "text-muted-foreground",
       )}
     >
-      {side?.team.nombre ?? "Por definir"}
+      {side ? (
+        <Link
+          href={`/equipos/${side.team.slug}`}
+          className="underline-offset-4 hover:underline"
+        >
+          {side.team.nombre}
+        </Link>
+      ) : (
+        "Por definir"
+      )}
       {isWinner && <span className="sr-only"> (ganador)</span>}
     </span>
   );
@@ -55,6 +65,11 @@ export function MatchItem({
           .filter(Boolean)
           .join(" · ")}
       </p>
+      {match.scheduledAt && !isBye && (
+        <p className="text-muted-foreground">
+          <LocalDateTime iso={match.scheduledAt} />
+        </p>
+      )}
       {!isBye && match.a && match.b && (
         <Link
           href={`/torneos/${slug}/partidos/${match.id}`}

@@ -14,6 +14,8 @@ const HREFS = {
   resultado_reportado: "/torneos",
   partido_en_revision: "/torneos",
   partido_resuelto: "/torneos",
+  partido_apelado: "/torneos",
+  partido_apelacion_resuelta: "/torneos",
   premio_pagado: "/torneos",
 } as const;
 
@@ -92,6 +94,14 @@ const MATCH_TEXTS = {
   partido_resuelto: {
     text: (match: string) => `Un admin resolvió ${match}.`,
     fallback: "Un admin resolvió uno de tus partidos.",
+  },
+  partido_apelado: {
+    text: (match: string) => `Apelaron ${match}. Revisa la apelación.`,
+    fallback: "Apelaron un partido. Revisa la apelación.",
+  },
+  partido_apelacion_resuelta: {
+    text: (match: string) => `Un admin respondió tu apelación de ${match}.`,
+    fallback: "Un admin respondió una de tus apelaciones.",
   },
 } satisfies Record<
   MatchNotificationType,
@@ -193,7 +203,9 @@ export function describeNotification(
     case "partido_listo":
     case "resultado_reportado":
     case "partido_en_revision":
-    case "partido_resuelto": {
+    case "partido_resuelto":
+    case "partido_apelado":
+    case "partido_apelacion_resuelta": {
       const { text, fallback } = MATCH_TEXTS[content.type];
       const { match } = content;
       if (!match) return { text: fallback, status: null };

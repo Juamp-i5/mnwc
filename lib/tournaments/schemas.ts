@@ -74,6 +74,11 @@ const base = z
     inscripcion_abre_en: localDateTime("Escribe la fecha de apertura."),
     inscripcion_cierra_en: localDateTime("Escribe la fecha de cierre."),
     inicio_en: localDateTime("Escribe la fecha de inicio."),
+    // Opcional y solo informativa.
+    fin_en: z.preprocess(
+      (value) => value || null,
+      localDateTime("Escribe la fecha de fin.").nullable(),
+    ),
     minimo_equipos: z.coerce
       .number({ error: MINIMUM_MESSAGE })
       .int(MINIMUM_MESSAGE)
@@ -96,6 +101,10 @@ const base = z
   .refine((t) => t.inscripcion_cierra_en <= t.inicio_en, {
     error: "El torneo no puede empezar antes del cierre de inscripciones.",
     path: ["inicio_en"],
+  })
+  .refine((t) => !t.fin_en || t.fin_en > t.inicio_en, {
+    error: "El torneo termina después de empezar.",
+    path: ["fin_en"],
   })
   .refine((t) => t.minimo_equipos <= t.cupo_equipos, {
     error: "El mínimo no puede ser mayor que el cupo.",
@@ -192,6 +201,39 @@ export const tournamentSchema = base.transform(
 );
 
 export const tournamentIdSchema = z.object({ torneo_id: idSchema });
+
+export const matchIdSchema = z.object({ partido_id: idSchema });
+
+/** Una apelación: por el resultado o por otro problema, con qué pasó. */
+export const appealSchema = z.object({
+  partido_id: idSchema,
+  tipo: z.enum(["resultado", "otro"], { error: "Elige de qué es la apelación." }),
+  descripcion: z
+    .string({ error: "Cuenta qué pasó en al menos 10 caracteres." })
+    .trim()
+    .min(10, "Cuenta qué pasó en al menos 10 caracteres.")
+    .max(2000, "La descripción debe tener hasta 2000 caracteres."),
+});
+
+/** El admin acepta o rechaza, siempre con respuesta. */
+export const resolveAppealSchema = z.object({
+  apelacion_id: idSchema,
+  aceptar: z.enum(["true", "false"]).transform((value) => value === "true"),
+  respuesta: z
+    .string({ error: "Escribe la respuesta." })
+    .trim()
+    .min(1, "Escribe la respuesta.")
+    .max(2000, "La respuesta debe tener hasta 2000 caracteres."),
+});
+
+/** Fecha y hora de un partido; vacía, se le quita. */
+export const scheduleSchema = z.object({
+  partido_id: idSchema,
+  programado_en: z.preprocess(
+    (value) => value || null,
+    localDateTime("Escribe la fecha y hora del partido.").nullable(),
+  ),
+});
 
 const reason = {
   motivo: z

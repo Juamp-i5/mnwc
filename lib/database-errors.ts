@@ -2,6 +2,7 @@ const CONSTRAINT_MESSAGES = {
   equipos_nombre_uk: "Ya existe un equipo con ese nombre.",
   equipos_tag_uk: "Ese tag ya lo usa otro equipo.",
   resenas_scrims_scrim_equipo_uk: "Tu equipo ya calificó esta scrim.",
+  apelaciones_abierta_uk: "Tu equipo ya tiene una apelación abierta en este partido.",
   invitaciones_equipos_pendiente_uk: "Ya tiene una invitación pendiente.",
   jugadores_equipos_miembro_uk: "El jugador ya está en el equipo.",
   cuentas_riot_perfil_region_uk: "Ya tienes una cuenta vinculada en ese servidor.",
