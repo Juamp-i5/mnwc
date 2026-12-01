@@ -12,7 +12,9 @@ import { ImageUploadForm } from "@/components/image-upload-form";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
+import { DetailColumns } from "@/components/detail-columns";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { AdForm } from "@/components/transfers/ad-form";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
 import { Input } from "@/components/ui/input";
@@ -67,7 +69,7 @@ async function TeamContent({ params }: { params: Params }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-4">
-        {team.logoUrl && (
+        {team.logoUrl ? (
           // Sin optimizar: viene de Storage, ya limitado a 1 MB.
           <Image
             src={team.logoUrl}
@@ -77,6 +79,8 @@ async function TeamContent({ params }: { params: Params }) {
             unoptimized
             className="size-24 rounded-xl border object-contain"
           />
+        ) : (
+          <TeamBadge name={team.name} size={96} className="rounded-xl text-3xl" />
         )}
         <div className="grid min-w-0 gap-1">
           <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold tracking-tight">
@@ -97,57 +101,64 @@ async function TeamContent({ params }: { params: Params }) {
         </div>
       </div>
       {!team.isDissolved && <SocialLinkList links={team.links} />}
-      {!team.isDissolved && <Coverage team={team} />}
-      <Reviews teamId={team.id} />
-      {!team.isDissolved && (
-        <section aria-labelledby="roster" className="grid gap-3">
-          <h2 id="roster" className="text-xl font-semibold">
-            Roster
-          </h2>
-          <ul className="divide-y rounded-xl border">
-            {members.map((member) => (
-              <li
-                key={member.userId}
-                className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
-              >
-                <span className="break-all font-medium">
-                  <Link
-                    href={`/jugadores/${member.username}`}
-                    className="underline decoration-primary decoration-2 hover:decoration-current"
-                  >
-                    {member.username}
-                  </Link>
-                  {describeTitles(member) && ` · ${describeTitles(member)}`}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {formatMembership(member.type, member.role)}
-                </span>
-                {/* Al propietario solo lo administra él mismo. */}
-                {me?.canManage && (!member.isOwner || me.isOwner) && (
-                  <MemberTools
-                    teamId={team.id}
-                    viewerIsOwner={me.isOwner}
-                    {...member}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-          {me && !me.isOwner && (
-            <div>
-              <ConfirmDialog
-                action={leaveTeam}
-                fields={{ equipo_id: team.id }}
-                label="Salir del equipo"
-                title="¿Salir del equipo?"
-                description={`Dejarás ${team.name}. Para volver, el propietario o un manager tendrán que invitarte.`}
-                confirmLabel="Salir del equipo"
-              />
-            </div>
-          )}
-        </section>
-      )}
-      {me?.canManage && <ManagerTools team={team} isOwner={me.isOwner} />}
+      <DetailColumns
+        side={
+          <>
+          {!team.isDissolved && <Coverage team={team} />}
+          <Reviews teamId={team.id} />
+          </>
+        }
+      >
+        {!team.isDissolved && (
+          <section aria-labelledby="roster" className="grid gap-3">
+            <h2 id="roster" className="text-xl font-semibold">
+              Roster
+            </h2>
+            <ul className="divide-y rounded-xl border">
+              {members.map((member) => (
+                <li
+                  key={member.userId}
+                  className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
+                >
+                  <span className="break-all font-medium">
+                    <Link
+                      href={`/jugadores/${member.username}`}
+                      className="underline decoration-primary decoration-2 hover:decoration-current"
+                    >
+                      {member.username}
+                    </Link>
+                    {describeTitles(member) && ` · ${describeTitles(member)}`}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatMembership(member.type, member.role)}
+                  </span>
+                  {/* Al propietario solo lo administra él mismo. */}
+                  {me?.canManage && (!member.isOwner || me.isOwner) && (
+                    <MemberTools
+                      teamId={team.id}
+                      viewerIsOwner={me.isOwner}
+                      {...member}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+            {me && !me.isOwner && (
+              <div>
+                <ConfirmDialog
+                  action={leaveTeam}
+                  fields={{ equipo_id: team.id }}
+                  label="Salir del equipo"
+                  title="¿Salir del equipo?"
+                  description={`Dejarás ${team.name}. Para volver, el propietario o un manager tendrán que invitarte.`}
+                  confirmLabel="Salir del equipo"
+                />
+              </div>
+            )}
+          </section>
+        )}
+        {me?.canManage && <ManagerTools team={team} isOwner={me.isOwner} />}
+      </DetailColumns>
     </>
   );
 }
@@ -405,7 +416,7 @@ export default function TeamPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <TeamContent params={params} />
         </Suspense>
