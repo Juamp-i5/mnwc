@@ -1,5 +1,5 @@
 import { checkAccessibility } from "./accessibility";
-import { expect, test } from "./fixtures";
+import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
 import { createTeam } from "./teams";
 
@@ -32,7 +32,7 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   await expect(
     visitor.getByRole("heading", { level: 1, name: username }),
   ).toBeVisible();
-  await expect(visitor.getByText("Prueba#LAN")).toBeVisible();
+  await expect(text(visitor, "Prueba#LAN")).toBeVisible();
   await expect(visitor.getByRole("link", { name: /Twitch/ })).toHaveAttribute(
     "href",
     "https://www.twitch.tv/lobo_rojo",
@@ -45,7 +45,7 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
     visitor.getByRole("region", { name: "Equipos" }).getByRole("link"),
   ).toContainText([`${team.name}Capitán · Titular · Mid`]);
   await expect(
-    visitor.getByText("Todavía sin podios en torneos terminados."),
+    text(visitor, "Todavía sin podios en torneos terminados."),
   ).toBeVisible();
 
   // Quitar una red la saca del perfil.
@@ -63,7 +63,7 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
 
 test("un jugador que no existe da 404", async ({ page }) => {
   await page.goto("/jugadores/nadie_existe_x");
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(text(page, "This page could not be found.")).toBeVisible();
 });
 
 test("el perfil público es accesible", async ({ newPlayer }) => {
