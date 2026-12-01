@@ -59,6 +59,9 @@ export function AccountMenu({
                   <Link href="/equipos">Mis equipos</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
+                  <Link href="/calendario">Calendario</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
                   <Link href="/notificaciones">Notificaciones</Link>
                 </DropdownMenuItem>
               </>

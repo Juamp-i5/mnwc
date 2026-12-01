@@ -80,6 +80,9 @@ Resolver antes de construir la función correspondiente.
 - Franja horizontal de partidas programadas; punto rojo en las que se transmiten mientras están en vivo.
 
 ### Organización
+
+> Hecho el 1 dic 2026: calendario de equipos y jugadores con eventos de equipo (ver `decisiones-tecnicas.md`). Falta la disponibilidad.
+
 - Calendario de equipos y jugadores, conectado con partidos, scrims y eventos del equipo.
 - Disponibilidad por bloques de hora (disponible, quizá, ocupado) con notas; zona horaria.
 - Herramientas del manager o propietario (después).
