@@ -20,7 +20,7 @@ export const home = {
   text: "Torneos y scrims de League of Legends para equipos de LAN. El premio a la vista, las reglas claras y gana quien juega mejor.",
   wall: {
     title: "Próximos torneos",
-    empty: "Todavía no hay torneos colgados. El primero se anuncia aquí.",
+    empty: "Todavía no hay torneos. El primero se anuncia aquí.",
     error: "No se pudieron cargar los torneos. Vuelve a intentarlo en un momento.",
   },
   counter: {

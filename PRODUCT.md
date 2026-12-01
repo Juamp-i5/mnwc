@@ -43,7 +43,7 @@ MNWC no es una plataforma genérica de torneos: es la plataforma de una comunida
 
 - Nombre: **Mythical Northwest Carnaval**, abreviado **MNWC**.
 - Logo: emblema angular blanco sobre transparente, en `public/images/logo.png` (1797 × 971).
-- Logotipo: `public/images/identidad.png` (450 × 150): el nombre en letras recortadas sobre negro rayado, con el emblema. Se usa como logotipo, no como guía del resto del sitio (decidido 30 nov 2026: el mundo visual del sitio es otro y vive en DESIGN.md).
+- Sin logotipo aparte: el sitio usa solo el logo junto a «MNWC». El banner de letras recortadas fue un ejemplo y no se usa (decidido 1 dic 2026). La identidad visual vive en DESIGN.md.
 - Lema: **"la mejor liga amateur del continente"**. Es aspiración de marca, no un hecho: los torneos son solo de LAN y la comunidad aún no existe, así que el lema nunca va acompañado de cifras, rankings ni comparaciones que lo presenten como logrado.
 - Idioma de la interfaz: español. El roadmap (`docs/roadmap.md`) pide inglés y portugués de Brasil después; los textos ya viven en `lib/site-content.ts` y no se escriben a mano en los componentes.
 - Identidad visual propia; no copiar la de otras plataformas ni la de Riot.

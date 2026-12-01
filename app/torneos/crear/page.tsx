@@ -21,8 +21,8 @@ export default function CreateTournamentPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
-        <h1 className="text-3xl font-bold">Crear torneo</h1>
+      <main className="mx-auto grid w-full max-w-3xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+        <h1 className="text-3xl font-bold tracking-tight">Crear torneo</h1>
         <Suspense fallback={<p>Cargando…</p>}>
           <CreateForm />
         </Suspense>

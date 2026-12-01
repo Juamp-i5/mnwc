@@ -27,7 +27,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="grid gap-4 rounded-xl border p-4">
+    <fieldset className="grid gap-4 rounded-xl border bg-card p-4">
       <legend className="px-1 font-semibold">{title}</legend>
       {children}
     </fieldset>

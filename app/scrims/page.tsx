@@ -75,7 +75,7 @@ async function TeamScrims() {
           Tus equipos no tienen scrims pendientes.
         </p>
       )}
-      <ul className="grid gap-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {scrims.map((scrim) => (
           <ScrimCard
             key={scrim.id}
@@ -130,7 +130,7 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
         key={JSON.stringify([server, filters])}
         action="/scrims"
         aria-label="Filtrar scrims"
-        className="grid gap-3 sm:grid-cols-2"
+        className="filtros"
       >
         <TimeZoneInput />
         <div className="grid gap-2">
@@ -168,7 +168,7 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
             {rankOptions}
           </Select>
         </div>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="outline">
             Filtrar
           </Button>
@@ -186,7 +186,7 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
             : "No hay scrims disponibles por ahora."}
         </p>
       )}
-      <ul className="grid gap-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {scrims.map((scrim) => (
           <ScrimCard
             key={scrim.id}
@@ -208,10 +208,10 @@ export default function ScrimsPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="grid gap-2">
-          <h1 className="text-3xl font-bold">Scrims</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold tracking-tight">Scrims</h1>
+          <p className="max-w-[75ch] text-muted-foreground">
             Partidas de práctica entre equipos. El propietario o un manager
             publican el horario y otro equipo la acepta, tal cual o proponiendo
             cambios; cuando el anfitrión confirma, cada uno ve el Discord del

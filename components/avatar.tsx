@@ -14,7 +14,7 @@ export function Avatar({
   size: number;
   className?: string;
 }) {
-  const shared = cn("shrink-0 rounded-full border-2 border-feria-bermellon", className);
+  const shared = cn("shrink-0 rounded-full", className);
   if (url) {
     return (
       // Sin optimizar: viene de Storage, ya limitada a 1 MB.
@@ -33,7 +33,7 @@ export function Avatar({
       aria-hidden
       className={cn(
         shared,
-        "grid place-items-center bg-feria-tablero font-display text-feria-lona",
+        "grid place-items-center bg-primary/20 font-semibold text-foreground",
       )}
     >
       {username.charAt(0).toUpperCase()}
