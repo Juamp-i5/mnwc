@@ -26,6 +26,8 @@ Resolver antes de construir la función correspondiente.
 
 ### Perfil
 
+> Hecho el 30 nov 2026: perfil público con equipos, podios y redes (ver `decisiones-tecnicas.md`). Falta lo demás.
+
 - Personalizar: foto, nick, fecha de nacimiento, celular, cuentas de Riot, usuario de Discord, nacionalidad, región de juego, idiomas.
 - Perfiles públicos: equipos a los que pertenece y logros en torneos (podio, campeonato, MVP).
 - Conectar redes sociales.
