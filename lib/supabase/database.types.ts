@@ -291,6 +291,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"eventos_equipos": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"equipo_id": number,"fin_en": string,"id": number,"inicio_en": string,"nota": string | null,"titulo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"equipo_id": number,"fin_en": string,"id"?: never,"inicio_en": string,"nota"?: string | null,"titulo": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"fin_en"?: string,"id"?: never,"inicio_en"?: string,"nota"?: string | null,"titulo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "eventos_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventos_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventos_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    }
+                  ]
                 },"fichas_jugadores": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"disponibilidad": (string)[],"nota": string | null,"perfil_id": string,"roles": (string)[],"servidores": (string)[]
@@ -1159,6 +1191,9 @@ isOneToOne: false
 "asignar_cargo":
 { Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
                            },
+"borrar_evento_equipo":
+{ Args: { "p_evento_id": number }; Returns: undefined
+                           },
 "calificar_scrim":
 { Args: { "p_comentario"?: string,"p_equipo_id": number,"p_puntaje": number,"p_scrim_id": number }; Returns: undefined
                            },
@@ -1202,6 +1237,9 @@ isOneToOne: false
 "crear_equipo":
 { Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
                            },
+"crear_evento_equipo":
+{ Args: { "p_equipo_id": number,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string,"p_titulo": string }; Returns: number
+                           },
 "crear_torneo":
 { Args: { "p_datos": Json,"p_slug": string }; Returns: number
                            },
@@ -1213,6 +1251,9 @@ isOneToOne: false
                            },
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
+                           },
+"editar_evento_equipo":
+{ Args: { "p_evento_id": number,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string,"p_titulo": string }; Returns: undefined
                            },
 "editar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined

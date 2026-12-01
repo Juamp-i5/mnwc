@@ -18,6 +18,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { AdForm } from "@/components/transfers/ad-form";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -56,10 +57,8 @@ export async function generateMetadata({
 const TYPE_ORDER = Object.keys(MEMBER_TYPES);
 
 async function TeamContent({ params }: { params: Params }) {
-  const [team, session] = await Promise.all([
-    params.then(({ slug }) => getTeam(slug)),
-    getSession(),
-  ]);
+  const { slug } = await params;
+  const [team, session] = await Promise.all([getTeam(slug), getSession()]);
   if (!team) notFound();
 
   const members = team.members.toSorted(
@@ -101,7 +100,16 @@ async function TeamContent({ params }: { params: Params }) {
           </p>
         </div>
       </div>
-      {!team.isDissolved && <SocialLinkList links={team.links} />}
+      {!team.isDissolved && (
+        <div className="flex flex-wrap items-center gap-3">
+          <SocialLinkList links={team.links} />
+          {me && (
+            <Button asChild variant="outline">
+              <Link href={`/equipos/${slug}/calendario`}>Calendario del equipo</Link>
+            </Button>
+          )}
+        </div>
+      )}
       <DetailColumns
         side={
           <>
