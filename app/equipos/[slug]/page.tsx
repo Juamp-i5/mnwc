@@ -13,6 +13,7 @@ import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
 import { DetailColumns } from "@/components/detail-columns";
+import { RoleIcon } from "@/components/role-icon";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { AdForm } from "@/components/transfers/ad-form";
@@ -129,7 +130,8 @@ async function TeamContent({ params }: { params: Params }) {
                     </Link>
                     {describeTitles(member) && ` · ${describeTitles(member)}`}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    {member.role && <RoleIcon role={member.role} className="size-4" />}
                     {formatMembership(member.type, member.role)}
                   </span>
                   {/* Al propietario solo lo administra él mismo. */}
