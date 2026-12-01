@@ -82,6 +82,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
 - Sin fecha de nacimiento ni celular (no hay edad mínima: serían datos de menores) y sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre capitanes de una scrim confirmada.
 
+## Ranking y salón de la fama (30 nov 2026)
+
+- `/ranking` (series jugadas, ganadas y perdidas, % de victorias y podios; se ordena por columna y se busca por nombre) y `/salon-de-la-fama` (equipos con podio, por campeonatos; filtrable por torneo) son públicas.
+- Salen de la vista `estadisticas_equipos`, que lo calcula de partidos e inscripciones: no se guarda nada aparte.
+- Supuestos: una serie es un partido confirmado (el bye no cuenta; el ganado por ausencia sí). Cuentan los torneos en curso y finalizados; los cancelados no. Los podios salen solo de torneos finalizados.
+- Sin filtro por región mientras solo exista LAN.
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

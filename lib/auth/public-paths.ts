@@ -4,7 +4,8 @@ import { ID_PATTERN, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/slug";
 /** Rutas que se ven sin sesión; las demás llevan a login. */
 export function isPublicPath(pathname: string): boolean {
   // /riot.txt: Riot lo lee para verificar que el sitio es nuestro.
-  if (["/", "/torneos", "/scrims", "/riot.txt"].includes(pathname)) return true;
+  const pages = ["/", "/torneos", "/scrims", "/ranking", "/salon-de-la-fama", "/riot.txt"];
+  if (pages.includes(pathname)) return true;
   if (pathname.startsWith("/auth/")) return true;
 
   const [, section, slug, ...rest] = pathname.split("/");
