@@ -49,7 +49,7 @@ export function ScrimActions({
             }
             ariaLabel={`Aceptar la scrim con ${team}`}
             title={`¿Aceptar con ${team}?`}
-            description={`Se avisará al capitán de ${scrim.host.nombre}. La scrim queda apartada para ${team} hasta que la confirme o la rechace.`}
+            description={`Se avisará al propietario de ${scrim.host.nombre}. La scrim queda apartada para ${team} hasta que la confirme o la rechace.`}
             confirmLabel="Aceptar scrim"
             variant="default"
           />
@@ -62,7 +62,7 @@ export function ScrimActions({
             fields={{ ...fields, aceptar: "true" }}
             label="Confirmar"
             title={`¿Confirmar contra ${scrim.rival?.nombre}?`}
-            description="Se avisará a su capitán y cada uno verá el Discord del otro."
+            description="Se avisará a su propietario y cada uno verá el Discord del otro."
             confirmLabel="Confirmar scrim"
             variant="default"
           />
@@ -82,7 +82,7 @@ export function ScrimActions({
           fields={fields}
           label="Cancelar scrim"
           title="¿Cancelar la scrim?"
-          description="Se avisará al otro capitán, si lo hay. No se puede deshacer."
+          description="Se avisará al propietario del otro equipo, si lo hay. No se puede deshacer."
           confirmLabel="Cancelar scrim"
         />
       )}

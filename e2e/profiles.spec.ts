@@ -43,7 +43,7 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   );
   await expect(
     visitor.getByRole("region", { name: "Equipos" }).getByRole("link"),
-  ).toContainText([`${team.name}Capitán · Titular · Mid`]);
+  ).toContainText([`${team.name}Propietario · Capitán · Titular · Mid`]);
   await expect(
     text(visitor, "Todavía sin podios en torneos terminados."),
   ).toBeVisible();

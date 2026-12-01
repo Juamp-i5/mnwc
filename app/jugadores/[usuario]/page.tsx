@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
 import { getPublicProfile } from "@/lib/profile/queries";
 
@@ -75,27 +75,7 @@ async function ProfileContent({ params }: { params: Params }) {
             "Sin cuenta de Riot vinculada"
           )}
         </p>
-        {links.length > 0 && (
-          <ul aria-label="Redes" className="flex flex-wrap gap-x-5 gap-y-2 pt-2">
-            {links.map(({ network, label, handle, url }) => (
-              <li key={network}>
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-feria-bermellon decoration-2 hover:decoration-current"
-                >
-                  {label}
-                  <span className="font-normal text-muted-foreground">
-                    {handle}
-                  </span>
-                  <ExternalLink aria-hidden className="size-3.5" />
-                  <span className="sr-only">(se abre en otra pestaña)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <SocialLinkList links={links} />
       </header>
 
       <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
@@ -143,7 +123,7 @@ async function ProfileContent({ params }: { params: Params }) {
             <Empty>No está en ningún equipo.</Empty>
           ) : (
             <ul className="divide-y rounded border">
-              {teams.map(({ name, slug, isCaptain, membership }) => (
+              {teams.map(({ name, slug, titles, membership }) => (
                 <li key={slug}>
                   <Link
                     href={`/equipos/${slug}`}
@@ -153,7 +133,7 @@ async function ProfileContent({ params }: { params: Params }) {
                       {name}
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      {isCaptain ? `Capitán · ${membership}` : membership}
+                      {[titles, membership].filter(Boolean).join(" · ")}
                     </span>
                   </Link>
                 </li>

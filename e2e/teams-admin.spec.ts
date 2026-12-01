@@ -9,7 +9,7 @@ const PNG = Buffer.from(
 );
 const png = { name: "logo.png", mimeType: "image/png", buffer: PNG };
 
-/** Equipo con un capitán y un suplente, ambos en la página del equipo. */
+/** Equipo con su propietario y un suplente, ambos en la página del equipo. */
 async function teamOfTwo(newPlayer: () => Promise<Player>) {
   const captain = await newPlayer();
   const member = await newPlayer();
@@ -100,25 +100,44 @@ test("salir del equipo", async ({ newPlayer }) => {
   await expect(row(captain.page, member.username)).toBeHidden();
 });
 
-test("transferir la capitanía", async ({ newPlayer }) => {
+test("nombrar manager y pasar la propiedad", async ({ newPlayer }) => {
   const { captain, member } = await teamOfTwo(newPlayer);
   await openTools(captain.page, member.username);
+  await row(captain.page, member.username)
+    .getByRole("button", { name: "Hacer manager" })
+    .click();
+  await expect(row(captain.page, member.username)).toContainText("Manager");
+
+  // El manager administra, pero no al propietario ni el equipo entero.
+  await member.page.reload();
+  await expect(
+    member.page.getByRole("region", { name: "Invitar a un jugador" }),
+  ).toBeVisible();
+  await expect(text(member.page, `Administrar a ${captain.username}`)).toHaveCount(0);
+  await expect(
+    member.page.getByRole("button", { name: "Disolver equipo" }),
+  ).toHaveCount(0);
+
+  await captain.page.reload();
+  await openTools(captain.page, member.username);
   await captain.page
-    .getByRole("button", { name: `Hacer capitán a ${member.username}` })
+    .getByRole("button", { name: `Pasar la propiedad a ${member.username}` })
     .click();
   await captain.page
     .getByRole("dialog")
-    .getByRole("button", { name: "Transferir" })
+    .getByRole("button", { name: "Pasar la propiedad" })
     .click();
 
-  await expect(row(captain.page, member.username)).toContainText("Capitán");
+  await expect(row(captain.page, member.username)).toContainText("Propietario");
   await expect(text(captain.page, "Ajustes del equipo")).toBeHidden();
   await expect(
     captain.page.getByRole("button", { name: "Salir del equipo" }),
   ).toBeVisible();
 
   await member.page.reload();
-  await expect(text(member.page, "Ajustes del equipo")).toBeVisible();
+  await expect(
+    member.page.getByRole("button", { name: "Disolver equipo" }),
+  ).toBeVisible();
 });
 
 test("disolver exige escribir el nombre", async ({ newPlayer }) => {
@@ -192,7 +211,7 @@ test("el logo rechaza SVG, más de 1 MB y vacío", async ({ newPlayer }) => {
   await expect(text(page, "debe pesar 1 MB o menos")).toBeVisible();
 });
 
-test("quien no es capitán no administra aunque tenga los formularios", async ({
+test("quien no administra no lo hace aunque tenga los formularios", async ({
   newPlayer,
 }) => {
   const { captain, member, team } = await teamOfTwo(newPlayer);
@@ -225,9 +244,12 @@ test("quien no es capitán no administra aunque tenga los formularios", async ({
   await openTools(page, member.username);
   await useMemberSession();
   await page
-    .getByRole("button", { name: `Hacer capitán a ${member.username}` })
+    .getByRole("button", { name: `Pasar la propiedad a ${member.username}` })
     .click();
-  await page.getByRole("dialog").getByRole("button", { name: "Transferir" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Pasar la propiedad" })
+    .click();
   await expect(text(page, denied)).toBeVisible();
 
   await reopenAsCaptain();

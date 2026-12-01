@@ -73,7 +73,7 @@ async function Contact({
         Contacto
       </h2>
       <p className="break-words">
-        Capitán de <TeamLink team={other} />: {contact.username}.
+        Propietario de <TeamLink team={other} />: {contact.username}.
       </p>
       {contact.discordUsername && contact.discordId ? (
         <p className="break-words">
@@ -107,7 +107,7 @@ async function ScrimContent({ params }: { params: Params }) {
   if (!scrim) notFound();
 
   const teams = session?.profile ? await getMyTeams(session.userId) : [];
-  const captained = teams.filter(({ isCaptain }) => isCaptain);
+  const captained = teams.filter(({ canManage }) => canManage);
   const view = scrimView(
     scrim,
     captained.map(({ team }) => team.id),

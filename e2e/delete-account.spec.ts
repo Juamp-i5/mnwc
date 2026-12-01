@@ -36,12 +36,12 @@ test("un jugador elimina su cuenta y su perfil queda anónimo", async ({ newPlay
   ).toBe("0");
 });
 
-test("un capitán no elimina su cuenta sin soltar su equipo", async ({ newPlayer }) => {
+test("un propietario no elimina su cuenta sin soltar su equipo", async ({ newPlayer }) => {
   const { page, username } = await newPlayer();
   await createTeam(page);
   const dialog = await deleteAccount(page, username);
   await expect(
-    dialog.getByText("Transfiere la capitanía o disuelve tus equipos antes."),
+    dialog.getByText("Pasa la propiedad o disuelve tus equipos antes."),
   ).toBeVisible();
   await page.goto("/perfil");
   await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();

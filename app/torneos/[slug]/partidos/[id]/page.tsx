@@ -136,7 +136,7 @@ async function MatchContent({ params }: { params: Params }) {
   ]);
 
   const captained = new Set(
-    teams.filter(({ isCaptain }) => isCaptain).map(({ team }) => team.id),
+    teams.filter(({ canReport }) => canReport).map(({ team }) => team.id),
   );
   const mySide = [match.a, match.b].find((side) => side && captained.has(side.team.id));
   const isOpen = match.state === "listo" || match.state === "en_revision";
@@ -193,7 +193,7 @@ async function MatchContent({ params }: { params: Params }) {
         {match.state === "listo" && (
           <p className="text-sm text-muted-foreground">
             Tienen 15 minutos para empezar y 1 hora por partida. Después, cada
-            capitán reporta el resultado en 10 minutos. Si los dos reportes
+            equipo reporta el resultado en 10 minutos. Si los dos reportes
             coinciden se confirma; si no, lo revisa un admin.
           </p>
         )}

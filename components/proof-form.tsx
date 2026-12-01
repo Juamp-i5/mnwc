@@ -58,7 +58,7 @@ export function ProofForm({ paymentId }: { paymentId: number }) {
           className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-foreground"
         />
         <p id={`${id}-ayuda`} className="text-xs text-muted-foreground">
-          PDF, PNG, JPEG o WebP de hasta 5 MB. Lo ven los admins y el capitán
+          PDF, PNG, JPEG o WebP de hasta 5 MB. Lo ven los admins y el propietario
           que cobra.
         </p>
       </div>

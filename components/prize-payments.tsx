@@ -43,8 +43,8 @@ export async function PrizePayments({
                 </Link>
               </p>
               <p className="break-words text-sm">
-                {formatMoney(payment.amount)} para {payment.beneficiary}, capitán al
-                inscribirse
+                {formatMoney(payment.amount)} para {payment.beneficiary}, propietario
+                del equipo
               </p>
               <p className="text-sm text-muted-foreground">
                 {describePrizeState(payment.state)}
@@ -73,7 +73,7 @@ export async function PrizePayments({
                     label="Verificar"
                     ariaLabel={`Verificar el premio del ${payment.place}.º lugar`}
                     title="¿Verificar el pago?"
-                    description="Confirma que el comprobante corresponde al monto y al capitán. No se puede deshacer."
+                    description="Confirma que el comprobante corresponde al monto y al propietario. No se puede deshacer."
                     confirmLabel="Verificar"
                     variant="default"
                   />

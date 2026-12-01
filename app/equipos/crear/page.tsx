@@ -28,7 +28,7 @@ async function CreateForm() {
       </div>
       <fieldset className="grid gap-3">
         <legend className="mb-3 text-sm text-muted-foreground">
-          Tu lugar en el equipo. También serás capitán.
+          Tu lugar en el equipo. Serás su propietario y su capitán.
         </legend>
         <MembershipFields />
       </fieldset>

@@ -6,13 +6,13 @@
 
 - Incluye: cuentas y perfiles, equipos, torneos y scrims.
 - Fuera de la v1: fichajes, inhouse, ladder SoloQ, buscar duo, mensajes (salvo lo mínimo para torneos/scrims).
-- Región inicial: solo LAN.
+- Región inicial: solo LAN para los torneos. La plataforma (perfiles, equipos, scrims) es para toda la comunidad de LoL, de cualquier servidor (30 nov 2026).
 - Moneda: USD para inscripciones y premios.
 - Pagos: inscripciones cobradas dentro de la plataforma desde la v1 (pasarela integrada).
 
 ## Reglas de negocio decididas (doc "Dudas de negocio para Carlos", 23 nov 2026)
 
-- El capitán paga la inscripción de todo el equipo.
+- El propietario o un manager pagan la inscripción de todo el equipo (antes, "el capitán"; ver "Roles del equipo").
 - Monto de inscripción: depende de cada torneo.
 - La comisión de la pasarela la pagan los equipos (se suma a la cuota).
 - Un equipo solo queda inscrito cuando paga (pago al inscribirse).
@@ -20,7 +20,7 @@
 - Bolsa: cada torneo elige fija o variable. % bolsa/org en bolsa variable: por ver.
 - Bolsa fija: el torneo tiene mínimo de equipos; si no se llega, se cancela.
 - Reparto: por ahora el 1.º lugar se lleva todo; puede cambiar después (dejar configurable).
-- Premio: pago manual por fuera, al capitán; se sube comprobante.
+- Premio: pago manual por fuera, al propietario del equipo; se sube comprobante. Cuando haya pagos, irá a la cuenta de cobro que registre el equipo.
 - Torneos: los crean solo los admins por ahora.
 - Un jugador puede estar en varios equipos, pero solo en uno por torneo.
 - No hay edad mínima.
@@ -82,12 +82,26 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
 - Sin fecha de nacimiento ni celular (no hay edad mínima: serían datos de menores) y sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre capitanes de una scrim confirmada.
 
+## Roles del equipo (decidido con Carlos, 30 nov 2026)
+
+- **Propietario:** uno por equipo; al crearlo, quien lo crea. Hace todo y es el único que disuelve el equipo o pasa la propiedad. Puede jugar (titular o suplente) o no (staff).
+- **Manager:** los que nombre el propietario o otro manager. Invita, expulsa, cambia roles, inscribe, reporta, publica y acepta scrims, edita los datos y nombra o quita managers. Nunca toca al propietario.
+- **Capitán:** etiqueta de quién dirige en partida, sin poderes de administración; sí reporta resultados.
+- Donde este documento dice "el capitán" para administrar, inscribir o scrims, desde ahora es el propietario o un manager. Avisos y contacto de scrims y partidos van al propietario.
+- Un jugador sigue entrando a un torneo con un solo equipo. Quien administra varios equipos puede inscribirlos todos en el mismo torneo, siempre que no juegue en más de uno (por ejemplo, como staff).
+- Los capitanes que había se volvieron propietarios.
+
 ## Ranking y salón de la fama (30 nov 2026)
 
 - `/ranking` (series jugadas, ganadas y perdidas, % de victorias y podios; se ordena por columna y se busca por nombre) y `/salon-de-la-fama` (equipos con podio, por campeonatos; filtrable por torneo) son públicas.
 - Salen de la vista `estadisticas_equipos`, que lo calcula de partidos e inscripciones: no se guarda nada aparte.
 - Supuestos: una serie es un partido confirmado (el bye no cuenta; el ganado por ausencia sí). Cuentan los torneos en curso y finalizados; los cancelados no. Los podios salen solo de torneos finalizados.
 - Sin filtro por región mientras solo exista LAN.
+
+## Datos del equipo (30 nov 2026)
+
+- El capitán pone un tag de 2 a 4 letras o números (se guarda en mayúsculas y no se repite entre equipos activos), el enfoque (competitivo, academia o colegial) y las redes del equipo, igual que las del perfil.
+- Pendiente: servidores además de LAN (ver "Alcance").
 
 ## Brackets (decidido 26 nov 2026)
 

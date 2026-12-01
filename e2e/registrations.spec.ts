@@ -144,7 +144,7 @@ test("sin lo necesario no se puede inscribir", async ({
 
   await openRegistration(page, tournament.path);
   await expect(
-    text(page, "No eres capitán de ningún equipo."),
+    text(page, "No eres propietario ni manager de ningún equipo."),
   ).toBeVisible();
 
   const team = await createTeam(page);

@@ -9,18 +9,18 @@ Resolver antes de construir la función correspondiente.
 | Pide el roadmap | Decidido hoy | Dónde |
 |---|---|---|
 | Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fuera de la v1 | Alcance |
-| Varios servidores; lema "la mejor liga amateur del continente" | Solo LAN. El lema queda como aspiración de marca (30 nov 2026) | Alcance |
+| Varios servidores; lema "la mejor liga amateur del continente" | Resuelto: torneos solo en LAN; la plataforma, para todos los servidores. El lema es aspiración de marca (30 nov 2026) | Alcance |
 | Hora local de cada jugador | Fechas en hora del centro de México | Torneos |
 | Español, inglés y portugués de Brasil | Interfaz en español | `CLAUDE.md` |
 | Sistema de apuestas o predicciones | Riot prohíbe apuestas y azar | Reglas de Riot |
-| Un usuario inscribe más de un equipo al mismo torneo | Un jugador, un equipo por torneo | Reglas de negocio |
+| Un usuario inscribe más de un equipo al mismo torneo | Resuelto: quien administra varios equipos los inscribe, pero juega en uno solo (30 nov 2026) | Reglas de negocio |
 | Torneos de low, high o free elo | Sin categorías: solo rango mínimo y máximo | Pregunta 17 |
 | Limpiar la caja de notificaciones | Sin borrado manual; 50 más recientes, 90 días | Notificaciones |
 | Avatar, nacionalidad, región, idiomas en el perfil | No en la primera migración | Pregunta 28 |
 | Fecha de nacimiento y celular | Sin edad mínima: serían datos personales de menores | Pregunta 2 |
 | Check-in y apelaciones de partidos | 15 min para empezar; un admin decide si los reportes no coinciden | Partidos |
 | Scrims con contrapropuesta y calificación 0–10 | Publica, acepta otro capitán, confirma el anfitrión | Scrims |
-| Roles de juego (top, jungla…) y de organización (propietario, manager) | Tipos: titular, suplente, staff | Base de datos |
+| Roles de juego (top, jungla…) y de organización (propietario, manager) | Resuelto: propietario, manager y la etiqueta de capitán (30 nov 2026) | Base de datos |
 
 ## Funciones
 

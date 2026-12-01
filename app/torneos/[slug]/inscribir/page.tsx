@@ -27,11 +27,11 @@ async function CaptainTeams({
     getMyTeams(userId),
     getRegistrations(tournament.id),
   ]);
-  const captained = teams.filter(({ isCaptain }) => isCaptain);
+  const captained = teams.filter(({ canManage }) => canManage);
   if (captained.length === 0) {
     return (
       <div className="grid justify-items-start gap-3">
-        <p>No eres capitán de ningún equipo.</p>
+        <p>No eres propietario ni manager de ningún equipo.</p>
         <Button asChild>
           <Link href="/equipos/crear">Crear equipo</Link>
         </Button>

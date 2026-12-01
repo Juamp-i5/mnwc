@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
 import { formatMembership } from "@/lib/teams/format";
+import { describeTitles } from "@/lib/teams/positions";
 import { getMyInvitations, getMyTeams } from "@/lib/teams/queries";
 
 export const metadata: Metadata = { title: "Mis equipos" };
@@ -55,7 +56,7 @@ async function Teams() {
           <p className="text-muted-foreground">Todavía no tienes equipos.</p>
         )}
         <ul className="grid gap-3">
-          {teams.map(({ team, type, role, isCaptain }) => (
+          {teams.map(({ team, type, role, position, isCaptain }) => (
             <li key={team.slug} className="rounded-xl border p-4">
               <Link
                 href={`/equipos/${team.slug}`}
@@ -64,8 +65,9 @@ async function Teams() {
                 {team.nombre}
               </Link>
               <p className="text-sm text-muted-foreground">
-                {formatMembership(type, role)}
-                {isCaptain && " · Capitán"}
+                {[formatMembership(type, role), describeTitles({ position, isCaptain })]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </li>
           ))}

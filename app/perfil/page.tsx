@@ -10,13 +10,13 @@ import { ActionForm } from "@/components/action-form";
 import { CenteredCard } from "@/components/centered-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SiteHeader } from "@/components/site-header";
+import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth/session";
 import { getSocialLinks } from "@/lib/profile/queries";
-import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/profile/social";
 import { isRiotEnabled } from "@/lib/riot/server";
 
 export const metadata: Metadata = { title: "Mi perfil" };
@@ -44,26 +44,10 @@ async function ProfileForm() {
           Redes
         </h2>
         <p className="text-sm text-muted-foreground">
-          Se muestran en tu perfil público. Escribe solo el usuario; deja vacía
-          la que no quieras mostrar.
+          Se muestran en tu perfil público.
         </p>
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
-          {(Object.keys(SOCIAL_NETWORKS) as SocialNetwork[]).map((network) => (
-            <div key={network} className="grid gap-2">
-              <Label htmlFor={`red-${network}`}>
-                {SOCIAL_NETWORKS[network].label}
-              </Label>
-              <Input
-                id={`red-${network}`}
-                name={network}
-                defaultValue={links[network]}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={41}
-              />
-            </div>
-          ))}
+          <SocialLinkFields values={links} />
         </ActionForm>
       </section>
       <section aria-labelledby="eliminar" className="grid gap-2 border-t pt-4">
@@ -73,7 +57,7 @@ async function ProfileForm() {
         <p className="text-sm text-muted-foreground">
           Tu nombre de usuario se borra y queda libre; los torneos y partidos en
           los que jugaste se conservan sin tu nombre. Antes transfiere la
-          capitanía o disuelve tus equipos. No se puede deshacer.
+          propiedad o disuelve tus equipos. No se puede deshacer.
         </p>
         <div>
           <ConfirmDialog
