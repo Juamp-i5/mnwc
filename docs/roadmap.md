@@ -81,7 +81,7 @@ Resolver antes de construir la función correspondiente.
 
 ### Organización
 
-> Hecho el 1 dic 2026: calendario de equipos y jugadores con eventos de equipo (ver `decisiones-tecnicas.md`). Falta la disponibilidad.
+> Hecho el 1 dic 2026: calendario de equipos y jugadores con eventos de equipo y disponibilidad por bloques (ver `decisiones-tecnicas.md`). Faltan las herramientas del manager.
 
 - Calendario de equipos y jugadores, conectado con partidos, scrims y eventos del equipo.
 - Disponibilidad por bloques de hora (disponible, quizá, ocupado) con notas; zona horaria.

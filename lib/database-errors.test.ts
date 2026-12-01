@@ -21,6 +21,14 @@ describe("databaseErrorMessage", () => {
     ).toBe("La invitación ya no está pendiente.");
   });
 
+  it("explica que un bloque de disponibilidad se encima con otro", () => {
+    const message =
+      'conflicting key value violates exclusion constraint "bloques_disponibilidad_horario_uk"';
+    expect(databaseErrorMessage({ code: "23P01", message })).toBe(
+      "Ya marcaste parte de ese horario. Borra el bloque que se encima y vuelve a marcarlo.",
+    );
+  });
+
   it("explica la falta de permiso", () => {
     expect(
       databaseErrorMessage({ code: "42501", message: "permission denied for x" }),

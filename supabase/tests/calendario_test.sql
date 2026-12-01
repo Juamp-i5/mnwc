@@ -76,7 +76,7 @@ select throws_ok(format('select public.borrar_evento_equipo(%s)',
   'Pero no los borra');
 reset role;
 
-select id as evento from public.eventos_equipos where titulo = 'Entrenamiento' \gset
+select id as evento from public.eventos_equipos where equipo_id = pg_temp.equipo(1) \gset
 select pg_temp.como(21);
 select is_empty($$select 1 from public.eventos_equipos$$, 'Otro equipo no ve los eventos');
 select throws_ok(format('select public.editar_evento_equipo(%s, %L, now() + interval %L, now() + interval %L)',
@@ -93,7 +93,7 @@ reset role;
 
 select pg_temp.como(11);
 select lives_ok(format('select public.editar_evento_equipo(%s, %L, now() + interval %L, now() + interval %L, null)',
-  (select id from public.eventos_equipos where titulo = 'Entrenamiento'), 'Revisión de VODs',
+  (select id from public.eventos_equipos where equipo_id = pg_temp.equipo(1)), 'Revisión de VODs',
   '2 days', '2 days 1 hour'), 'El propietario lo edita');
 select is((select titulo || ' ' || coalesce(nota, '-') from public.eventos_equipos
   where equipo_id = pg_temp.equipo(1)), 'Revisión de VODs -', 'Quedan los cambios y la nota vacía');
