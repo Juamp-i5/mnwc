@@ -103,6 +103,15 @@ export function formatTime(iso: string, timeZone = FALLBACK_TIME_ZONE): string {
   return formatter(timeZone, { timeStyle: "short", hourCycle: "h23" }).format(new Date(iso));
 }
 
+/** "sáb 13 dic · 18:00": día y hora en poco espacio, para la barra de partidos. */
+export function formatShortDateTime(iso: string, timeZone = FALLBACK_TIME_ZONE): string {
+  const parts = formatter(timeZone, { weekday: "short", day: "numeric", month: "short" })
+    .formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value.replace(".", "") ?? "";
+  return `${part("weekday")} ${part("day")} ${part("month")} · ${formatTime(iso, timeZone)}`;
+}
+
 /** "GMT-6", "GMT+5:30" o "GMT+0": la zona de quien mira, en ese instante. */
 export function timeZoneLabel(iso: string, timeZone: string): string {
   const parts = formatter(timeZone, { timeZoneName: "shortOffset" }).formatToParts(

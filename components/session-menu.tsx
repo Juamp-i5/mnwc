@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "@/app/auth/actions";
+import { AccountMenu } from "@/components/account-menu";
 import { NotificationBell } from "@/components/notification-bell";
 import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { RiotAutoCheck } from "@/components/riot-forms";
@@ -24,17 +24,18 @@ export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
 
   if (!session) {
     return (
-      <Button asChild size="sm">
+      <Button asChild>
         <Link href="/auth/login">Entrar</Link>
       </Button>
     );
   }
 
   const { userId, profile } = session;
+  const anonymized = Boolean(profile?.anonimizado_en);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {profile && !profile.anonimizado_en && (
+    <div className="flex items-center gap-2">
+      {profile && !anonymized && (
         <>
           <RefreshOnReturn />
           {checkRiot && (
@@ -43,29 +44,12 @@ export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
             </Suspense>
           )}
           <NotificationBell userId={userId} />
-          <Button asChild size="sm" variant="ghost">
-            <Link href="/equipos">Equipos</Link>
-          </Button>
         </>
       )}
-      {/* Una cuenta anonimizada solo puede salir. */}
-      {/* Tu perfil se abre como lo ven los demás; desde ahí se edita. */}
-      {!profile?.anonimizado_en && (
-        <Button asChild size="sm" variant="ghost">
-          <Link
-            href={
-              profile ? `/jugadores/${profile.nombre_usuario}` : "/perfil/crear"
-            }
-          >
-            {profile?.nombre_usuario ?? "Completar perfil"}
-          </Link>
-        </Button>
-      )}
-      <form action={signOut}>
-        <Button type="submit" size="sm" variant="outline">
-          Salir
-        </Button>
-      </form>
+      <AccountMenu
+        username={anonymized ? null : (profile?.nombre_usuario ?? null)}
+        anonymized={anonymized}
+      />
     </div>
   );
 }

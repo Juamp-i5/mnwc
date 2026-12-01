@@ -104,7 +104,7 @@ function AdCard({
       applied.status === "pendiente" ||
       applied.status === "retirada");
   return (
-    <li className="grid gap-3 rounded-xl border p-4">
+    <li className="grid gap-3 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-3">
         <Avatar
           url={ad.avatarUrl}
@@ -202,7 +202,7 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
     <>
       <section
         aria-labelledby="mi-duo"
-        className="grid gap-4 rounded-xl border p-4"
+        className="grid gap-4 rounded-xl border bg-card p-4"
       >
         <h2 id="mi-duo" className="text-xl font-semibold">
           Tu anuncio
@@ -329,7 +329,7 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
       {mine.sent.length > 0 && (
         <section
           aria-labelledby="mis-postulaciones"
-          className="grid gap-3 rounded-xl border p-4"
+          className="grid gap-3 rounded-xl border bg-card p-4"
         >
           <h2 id="mis-postulaciones" className="text-xl font-semibold">
             Tus postulaciones
@@ -417,7 +417,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
         key={JSON.stringify(filters)}
         action="/duo"
         aria-label="Filtrar anuncios"
-        className="grid gap-3 sm:grid-cols-2"
+        className="filtros"
       >
         <div className="grid gap-2">
           <Label htmlFor="servidor">Servidor</Label>
@@ -468,7 +468,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
           />
           Solo con micrófono
         </label>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="outline">
             Filtrar
           </Button>
@@ -486,7 +486,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
             Nadie busca duo con estos filtros.
           </p>
         ) : (
-          <ul className="grid gap-4">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {ads.map((ad) => (
               <AdCard
                 key={ad.id}
@@ -511,9 +511,9 @@ export default function DuoPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-3xl gap-6 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="grid gap-2">
-          <h1 className="font-display text-4xl uppercase">Buscador de duo</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Buscador de duo</h1>
           <p className="max-w-[60ch] text-muted-foreground">
             Encuentra con quién jugar SoloQ. Publica tu anuncio o postúlate a
             uno; si te aceptan, los dos ven el Riot ID y el Discord del otro.

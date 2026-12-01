@@ -145,7 +145,7 @@ async function ScrimContent({ params }: { params: Params }) {
   return (
     <>
       <div className="grid gap-1">
-        <h1 className="break-words text-3xl font-bold">{scrimTitle(scrim)}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight">{scrimTitle(scrim)}</h1>
         <p className="font-medium text-primary">{view.label}</p>
       </div>
       <ScrimActions
@@ -269,7 +269,7 @@ export default function ScrimPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <p>
           <Link href="/scrims" className="underline underline-offset-4">
             Volver a scrims

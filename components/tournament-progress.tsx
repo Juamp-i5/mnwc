@@ -99,7 +99,7 @@ function TieForm({
     `${tie.position + index}.º`,
   ]);
   return (
-    <div className="grid gap-2 rounded-xl border p-4">
+    <div className="grid gap-2 rounded-xl border bg-card p-4">
       <h3 className="font-semibold">Empate en el {tie.position}.º lugar</h3>
       <ActionForm action={breakTie} submitLabel="Guardar desempate">
         <input type="hidden" name="etapa_id" value={tie.stageId} />
@@ -123,7 +123,7 @@ function TieForm({
 function CloseStageForm({ stage, isPlayIn }: { stage: Stage; isPlayIn: boolean }) {
   const label = isPlayIn ? "Cerrar play-ins" : "Cerrar fase de grupos";
   return (
-    <div className="grid gap-2 rounded-xl border p-4">
+    <div className="grid gap-2 rounded-xl border bg-card p-4">
       <h3 className="font-semibold">{label}</h3>
       <p className="text-sm text-muted-foreground">
         {isPlayIn

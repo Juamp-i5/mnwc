@@ -7,6 +7,7 @@ import {
   FALLBACK_TIME_ZONE_LABEL,
   formatDate,
   formatDateTime,
+  formatShortDateTime,
   formatTime,
   parseLocalDateTime,
   timeZoneLabel,
@@ -37,6 +38,12 @@ export function LocalDateTime({ iso }: { iso: string }) {
         : `${formatDateTime(iso)} (${FALLBACK_TIME_ZONE_LABEL})`}
     </time>
   );
+}
+
+/** "sáb 12 dic · 18:30" en la zona de quien mira, sin escribir la zona. */
+export function LocalShortDateTime({ iso }: { iso: string }) {
+  const timeZone = useTimeZone();
+  return <time dateTime={iso}>{formatShortDateTime(iso, timeZone ?? undefined)}</time>;
 }
 
 /** Inicio y, si hay franja, su fin: "… a las 18:00 – 19:00 (tu hora, GMT-6)". */

@@ -370,3 +370,43 @@ export async function getOpenAppeals(tournamentId: number) {
     createdAt: row.creado_en,
   }));
 }
+
+const STRIP_COLUMNS = `id, estado, programado_en, mejor_de, etapas!inner(torneos!inner(slug, nombre, estado)), a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
+
+type StripRow = {
+  id: number;
+  estado: string;
+  programado_en: string | null;
+  mejor_de: number;
+  etapas: { torneos: { slug: string; nombre: string } };
+  a: Side;
+  b: Side;
+};
+
+/**
+ * Partidos de torneos en curso, con los dos rivales, que están por jugarse
+ * o en juego, para la barra del encabezado. El orden y el corte los decide stripMatches.
+ */
+export async function getStripCandidates(now: Date) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("partidos")
+    .select(STRIP_COLUMNS)
+    .in("estado", ["pendiente", "listo"])
+    .eq("etapas.torneos.estado", "en_curso")
+    .not("participante_a_id", "is", null)
+    .not("participante_b_id", "is", null)
+    .or(`estado.eq.listo,programado_en.gte.${now.toISOString()}`)
+    .order("programado_en", { ascending: true, nullsFirst: true })
+    .limit(40);
+  if (error) fail(error);
+  return (data as unknown as StripRow[]).map((row) => ({
+    id: row.id,
+    state: row.estado as MatchState,
+    scheduledAt: row.programado_en,
+    bestOf: row.mejor_de,
+    tournament: { slug: row.etapas.torneos.slug, name: row.etapas.torneos.nombre },
+    a: row.a!.inscripciones.equipos,
+    b: row.b!.inscripciones.equipos,
+  }));
+}
