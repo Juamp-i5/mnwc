@@ -317,14 +317,14 @@ isOneToOne: true
                   ]
                 },"cuentas_riot": {
                   Row: {
-                    "actualizado_en": string,"creado_en": string,"creado_por": string,"derrotas": number | null,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"perfil_id": string | null,"puntos_liga": number | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null,"victorias": number | null
+                    "actualizado_en": string,"campeones_recientes": NonNullable<Json>,"creado_en": string,"creado_por": string,"derrotas": number | null,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"perfil_id": string | null,"puntos_liga": number | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null,"victorias": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"derrotas"?: number | null,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null,"victorias"?: number | null
+                    "actualizado_en"?: string,"campeones_recientes"?: NonNullable<Json>,"creado_en"?: string,"creado_por": string,"derrotas"?: number | null,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"derrotas"?: number | null,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null,"victorias"?: number | null
+                    "actualizado_en"?: string,"campeones_recientes"?: NonNullable<Json>,"creado_en"?: string,"creado_por"?: string,"derrotas"?: number | null,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Relationships: [
                     {
@@ -1588,7 +1588,7 @@ isOneToOne: false
 { Args: { "p_ruta"?: string,"p_torneo_id": number }; Returns: undefined
                            },
 "actualizar_rango_riot":
-{ Args: { "p_cuenta_id": number,"p_derrotas"?: number,"p_puntos"?: number,"p_rango_id"?: number,"p_victorias"?: number }; Returns: undefined
+{ Args: { "p_campeones"?: Json,"p_cuenta_id": number,"p_derrotas"?: number,"p_puntos"?: number,"p_rango_id"?: number,"p_victorias"?: number }; Returns: undefined
                            },
 "anonimizar_perfil":
 { Args: { "p_perfil_id": string }; Returns: undefined

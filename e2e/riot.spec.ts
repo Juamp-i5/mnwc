@@ -6,6 +6,7 @@ import {
   notification,
   openNotifications,
 } from "./notifications";
+import { pick } from "./pick";
 import { RIOT_API_URL } from "./riot-env";
 import { createTeam, type Player } from "./teams";
 
@@ -15,6 +16,7 @@ type RiotAccount = {
   tagLine: string;
   icon?: number;
   entries?: unknown[];
+  games?: { champion: string; win: boolean }[];
   status?: number;
 };
 
@@ -149,6 +151,42 @@ test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
   await expect(row).toContainText("10 LP");
   await expect(row).toContainText("20 – 10");
   await expect(row).toContainText("67%");
+});
+
+test("en Duo se ven sus campeones recientes y su winrate", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const player = await newPlayer();
+  const game = (champion: string, win: boolean) => ({ champion, win });
+  const account = await setAccount({
+    entries: solo("GOLD", "II", 40, 12, 8),
+    games: [
+      game("Ahri", true),
+      game("MonkeyKing", false),
+      game("Ahri", true),
+      game("Lux", true),
+      game("Ahri", false),
+    ],
+  });
+  await link(player, account);
+
+  await player.page.goto("/duo/publicar");
+  const mine = player.page.getByRole("region", { name: "Tu anuncio" });
+  await mine.getByRole("combobox", { name: "Tu rol" }).selectOption("mid");
+  await pick(mine, "Roles que buscas en tu duo", "Jungla");
+  await mine.getByRole("button", { name: "Publicar anuncio" }).click();
+  await expect(mine.getByText("Anuncio publicado. Vence en 7 días.")).toBeVisible();
+
+  await visitor.goto("/duo");
+  const card = visitor.getByRole("listitem").filter({ hasText: player.username }).first();
+  await expect(card).toContainText("60% de victorias en 20 partidas de SoloQ");
+  const champions = card.getByRole("list", { name: "Campeones recientes" });
+  await expect(champions.getByRole("listitem")).toHaveText([
+    "Ahri:2/3 partidas ganadas",
+    "Wukong:0/1 partidas ganadas",
+    "Lux:1/1 partidas ganadas",
+  ]);
 });
 
 test("sin sesión lleva a entrar", async ({ page }) => {

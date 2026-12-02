@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { refreshRiotRank, unlinkRiotAccount } from "@/app/perfil/riot/actions";
 import { ActionForm } from "@/components/action-form";
 import { LocalShortDateTime } from "@/components/local-time";
+import { PROFILE_ICONS_URL } from "@/lib/riot/champions";
 import { RANK_REFRESH_MINUTES, winRate } from "@/lib/riot/ladder";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
@@ -22,9 +23,6 @@ import { RankLabel } from "@/components/rank-label";
 
 export const metadata: Metadata = { title: "Cuentas de Riot" };
 
-// Los íconos 0 a 28 están en todas las versiones de Data Dragon.
-const ICONS_URL =
-  "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/profileicon";
 
 type Verification = NonNullable<Awaited<ReturnType<typeof getVerification>>>;
 
@@ -110,7 +108,7 @@ function PendingVerification({
         <li>Cambia tu ícono de invocador por este:</li>
       </ol>
       <SiteImage
-        src={`${ICONS_URL}/${iconId}.png`}
+        src={`${PROFILE_ICONS_URL}/${iconId}.png`}
         alt={`Ícono de invocador número ${iconId}`}
         width={96}
         height={96}

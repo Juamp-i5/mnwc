@@ -5,6 +5,8 @@ import {
   riotIdSchema,
   soloRank,
   soloStats,
+  recentChampions,
+  parseChampions,
 } from "@/lib/riot/rules";
 
 const entry = (tier: string, rank: string, queueType = "RANKED_SOLO_5x5") => ({
@@ -112,6 +114,53 @@ describe("soloStats", () => {
       wins: null,
       losses: null,
     });
+  });
+});
+
+describe("recentChampions", () => {
+  const game = (champion: string, win: boolean) => ({ champion, win });
+
+  it("los más jugados primero, con sus partidas y victorias", () => {
+    expect(
+      recentChampions([
+        game("Ahri", true),
+        game("Lux", false),
+        game("Ahri", false),
+        game("Zed", true),
+        game("Ahri", true),
+        game("Lux", true),
+      ]),
+    ).toEqual([
+      { champion: "Ahri", games: 3, wins: 2 },
+      { champion: "Lux", games: 2, wins: 1 },
+      { champion: "Zed", games: 1, wins: 1 },
+    ]);
+  });
+
+  it("solo los tres primeros; en empate, el que jugó más recientemente", () => {
+    expect(
+      recentChampions(["Ahri", "Lux", "Zed", "Jinx"].map((name) => game(name, false))).map(
+        ({ champion }) => champion,
+      ),
+    ).toEqual(["Ahri", "Lux", "Zed"]);
+  });
+
+  it("sin partidas, ninguno", () => {
+    expect(recentChampions([])).toEqual([]);
+  });
+});
+
+describe("parseChampions", () => {
+  it("lee la lista guardada", () => {
+    expect(parseChampions([{ champion: "Ahri", games: 3, wins: 2 }])).toEqual([
+      { champion: "Ahri", games: 3, wins: 2 },
+    ]);
+  });
+
+  it("algo que no es una lista válida queda vacío, sin romper la página", () => {
+    expect(parseChampions({ champion: "Ahri" })).toEqual([]);
+    expect(parseChampions([{ champion: "Ahri" }])).toEqual([]);
+    expect(parseChampions(null)).toEqual([]);
   });
 });
 

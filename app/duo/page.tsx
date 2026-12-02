@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -34,6 +35,7 @@ import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
 import { getRanks } from "@/lib/tournaments/queries";
 import { RankLabel } from "@/components/rank-label";
+import { championIconUrl, championName } from "@/lib/riot/champions";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -113,6 +115,44 @@ function AdCard({
           label={`Copiar el Riot ID ${ad.riotId}`}
         />
       </p>
+      {(ad.winRate !== null || ad.champions.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          {ad.winRate !== null && (
+            <p>
+              <span className="font-semibold">{ad.winRate}%</span>{" "}
+              <span className="text-muted-foreground">
+                de victorias en {ad.games} {ad.games === 1 ? "partida" : "partidas"} de SoloQ
+              </span>
+            </p>
+          )}
+          {ad.champions.length > 0 && (
+            <ul aria-label="Campeones recientes" className="flex items-center gap-2">
+              {ad.champions.map(({ champion, games, wins }) => (
+                <li
+                  key={champion}
+                  title={`${championName(champion)}: ${wins} de ${games} ${games === 1 ? "partida ganada" : "partidas ganadas"}`}
+                  className="flex items-center gap-1.5"
+                >
+                  {/* El CDN de Riot ya sirve el tamaño justo. */}
+                  <Image
+                    src={championIconUrl(champion)}
+                    alt=""
+                    width={28}
+                    height={28}
+                    unoptimized
+                    className="size-7 rounded-md"
+                  />
+                  <span className="sr-only">{championName(champion)}:</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {wins}/{games}
+                    <span className="sr-only"> partidas ganadas</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <p className="flex flex-wrap items-center gap-1.5 text-sm">
         Juega
         <span className="inline-flex items-center gap-1 font-semibold">

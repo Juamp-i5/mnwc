@@ -110,6 +110,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - `/soloq` (pública, "SoloQ" en el menú): las cuentas clasificadas de los jugadores, por servidor, ordenadas por rango oficial de Riot y LP (sin MMR propio), con victorias, derrotas, % de victorias y fecha de actualización. Muestra los 100 mejores. La posición la calcula la vista `ladder_soloq`.
 - El rango, los LP, las victorias y las derrotas se guardan al vincular la cuenta y cuando el jugador pide "Actualizar rango" en Cuentas de Riot, como mucho cada 10 minutos por cuenta (límite de la clave personal: 100 consultas cada 2 minutos). Solo el servidor los escribe (`actualizar_rango_riot`).
 - Pendiente: "en partida" (consultar a cada jugador en cada visita agota la clave personal) y una actualización automática periódica, que conviene con la clave de producción.
+- Duo (2 dic 2026): cada anuncio muestra el % de victorias de SoloQ (victorias y derrotas de la temporada, los mismos del ladder) y los 3 campeones más jugados en sus últimas 10 partidas de SoloQ, con partidas ganadas sobre jugadas. Los campeones se leen de Riot (Match-v5, una consulta por partida) al vincular y al actualizar el rango, y se guardan en `cuentas_riot.campeones_recientes`. Íconos de Data Dragon (`lib/riot/champions.ts`).
 - Verificación: se queda el ícono de invocador mientras no haya RSO. Carlos pide la clave de producción con RSO en el Developer Portal; cuando llegue, "Vincular con Riot" reemplaza al ícono (decidido con Carlos, 2 dic 2026).
 
 ## Correo de la cuenta (decidido con Carlos, 2 dic 2026)
@@ -177,7 +178,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso.
 - Aceptada la postulación, cada uno ve el usuario, el Riot ID en ese servidor y el Discord del otro, como en las scrims confirmadas.
 - Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
-- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+- Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
 
 ## Calendario (1 dic 2026)
 
@@ -224,7 +225,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Ficha de jugador (una por jugador): roles en orden de prioridad (hasta tres), servidores, disponibilidad y nota. El rango, las cuentas y los idiomas salen de su perfil; el contacto, de su perfil público. Se borra si elimina su cuenta.
 - Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
 - Secciones separadas (2 dic 2026, pedido de Carlos): barra lateral con «Equipos» y «Jugadores», cada una con su propio botón para publicar. «Crear anuncio» lleva a `/fichajes/anuncio` (anuncio del equipo) y «Publicar mi ficha» a `/fichajes/ficha`; las dos piden sesión.
-- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+- Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
 
 ## Brackets (decidido 26 nov 2026)
 

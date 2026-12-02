@@ -82,6 +82,37 @@ describe("createRiotApi", () => {
     });
   });
 
+  it("lee los campeones de sus últimas partidas de SoloQ", async () => {
+    const ids = "/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10";
+    const match = (champion: string, win: boolean) => ({
+      body: {
+        info: {
+          participants: [
+            { puuid: "otro", championName: "Teemo", win: !win },
+            { puuid: "p-1", championName: champion, win },
+          ],
+        },
+      },
+    });
+    replies[ids] = { body: ["LA1_1", "LA1_2", "LA1_3"] };
+    replies["/lol/match/v5/matches/LA1_1"] = match("Ahri", true);
+    replies["/lol/match/v5/matches/LA1_2"] = match("Lux", false);
+    replies["/lol/match/v5/matches/LA1_3"] = match("Ahri", false);
+    expect(await api().findRecentChampions("p-1", "LAN")).toEqual({
+      ok: true,
+      data: [
+        { champion: "Ahri", games: 2, wins: 1 },
+        { champion: "Lux", games: 1, wins: 0 },
+      ],
+    });
+  });
+
+  it("si Riot falla en una partida, no inventa campeones", async () => {
+    replies["/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10"] = { body: ["LA1_1"] };
+    replies["/lol/match/v5/matches/LA1_1"] = { status: 429, body: {} };
+    expect(await api().findRecentChampions("p-1", "LAN")).toEqual({ ok: false, reason: "busy" });
+  });
+
   it("sin clasificar responde nulo, no un error", async () => {
     replies[ENTRIES] = { body: [] };
     expect(await api().findSoloStats("p-1", "LAN")).toEqual({ ok: true, data: null });

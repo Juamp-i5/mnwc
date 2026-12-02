@@ -106,3 +106,38 @@ export function soloStats(entries: { queueType: string }[]): SoloStats | null {
   const { leaguePoints, wins, losses } = soloNumbersSchema.parse(entry);
   return { rank, points: leaguePoints ?? null, wins: wins ?? null, losses: losses ?? null };
 }
+
+export type ChampionStats = { champion: string; games: number; wins: number };
+
+/**
+ * Los campeones más jugados en esas partidas (de la más reciente a la más
+ * vieja), con partidas y victorias. En empate, el que jugó más recientemente.
+ */
+export function recentChampions(
+  games: { champion: string; win: boolean }[],
+  max = 3,
+): ChampionStats[] {
+  const byChampion = new Map<string, ChampionStats>();
+  for (const { champion, win } of games) {
+    const stats = byChampion.get(champion) ?? { champion, games: 0, wins: 0 };
+    stats.games += 1;
+    if (win) stats.wins += 1;
+    byChampion.set(champion, stats);
+  }
+  // sort es estable: en empate queda el orden de aparición.
+  return [...byChampion.values()].sort((a, b) => b.games - a.games).slice(0, max);
+}
+
+const championsSchema = z.array(
+  z.object({
+    champion: z.string().min(1),
+    games: z.number().int().min(1),
+    wins: z.number().int().min(0),
+  }),
+);
+
+/** Los campeones guardados en la cuenta; algo inválido queda como ninguno. */
+export function parseChampions(value: unknown): ChampionStats[] {
+  const parsed = championsSchema.safeParse(value);
+  return parsed.success ? parsed.data : [];
+}

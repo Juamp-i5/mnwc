@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { soloStats, type RiotId } from "@/lib/riot/rules";
-import { RIOT_PLATFORMS, type ServerCode } from "@/lib/riot/servers";
+import { recentChampions, soloStats, type RiotId } from "@/lib/riot/rules";
+import { RIOT_PLATFORMS, RIOT_REGIONS, type ServerCode } from "@/lib/riot/servers";
 
 export type RiotFailure = "not_found" | "busy" | "unavailable";
 export type RiotResult<T> =
@@ -18,6 +18,27 @@ const iconSchema = z
 const rankSchema = z
   .array(z.looseObject({ queueType: z.string() }))
   .transform(soloStats);
+
+const matchIdsSchema = z.array(z.string().min(1));
+
+/** De una partida, el campeón del jugador y si ganó; null si no está en ella. */
+const matchSchema = (puuid: string) =>
+  z
+    .object({
+      info: z.object({
+        participants: z.array(
+          z.looseObject({ puuid: z.string(), championName: z.string(), win: z.boolean() }),
+        ),
+      }),
+    })
+    .transform(({ info }) => {
+      const player = info.participants.find((row) => row.puuid === puuid);
+      return player ? { champion: player.championName, win: player.win } : null;
+    });
+
+/** Partidas de SoloQ que se leen para los campeones recientes: una consulta cada una. */
+export const RECENT_MATCHES = 10;
+const SOLO_QUEUE = 420;
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
@@ -47,6 +68,9 @@ export function createRiotApi({
   const americas = local ?? "https://americas.api.riotgames.com";
   const platform = (server: ServerCode) =>
     local ?? `https://${RIOT_PLATFORMS[server]}.api.riotgames.com`;
+  // Las partidas se piden a la región del servidor (Match-v5).
+  const region = (server: ServerCode) =>
+    local ?? `https://${RIOT_REGIONS[server]}.api.riotgames.com`;
 
   // name identifica la llamada en el registro: la URL lleva datos del jugador.
   async function get<T>(
@@ -101,6 +125,28 @@ export function createRiotApi({
         `${platform(server)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
         rankSchema,
       );
+    },
+
+    /**
+     * Los campeones más jugados en sus últimas partidas de SoloQ. Una consulta
+     * por partida, una tras otra, para no pasar el límite por segundo.
+     */
+    async findRecentChampions(puuid: string, server: ServerCode) {
+      const matches = `${region(server)}/lol/match/v5/matches`;
+      const ids = await get(
+        "partidas",
+        `${matches}/by-puuid/${encodeURIComponent(puuid)}/ids?queue=${SOLO_QUEUE}&count=${RECENT_MATCHES}`,
+        matchIdsSchema,
+      );
+      if (!ids.ok) return ids;
+
+      const games: { champion: string; win: boolean }[] = [];
+      for (const id of ids.data) {
+        const game = await get("partida", `${matches}/${encodeURIComponent(id)}`, matchSchema(puuid));
+        if (!game.ok) return game;
+        if (game.data) games.push(game.data);
+      }
+      return { ok: true as const, data: recentChampions(games) };
     },
   };
 }
