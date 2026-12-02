@@ -10,7 +10,7 @@ type Account = {
   icon?: number;
   entries?: unknown[];
   /** Sus últimas partidas de SoloQ, de la más reciente a la más vieja. */
-  games?: { champion: string; win: boolean }[];
+  games?: { champion: string; win: boolean; kills?: number; deaths?: number; assists?: number }[];
   /** Si está, toda consulta de la cuenta responde este estado. */
   status?: number;
 };
@@ -46,7 +46,8 @@ function reply(path: string): { status: number; body?: unknown } {
   if (kind === "partida") {
     const game = games[Number(keys[1])];
     if (!game) return { status: 404 };
-    const participant = { puuid, championName: game.champion, win: game.win };
+    const { kills = 0, deaths = 0, assists = 0 } = game;
+    const participant = { puuid, championName: game.champion, win: game.win, kills, deaths, assists };
     return { status: 200, body: { info: { participants: [participant] } } };
   }
   if (kind === "cuenta") return { status: 200, body: { puuid, gameName, tagLine } };

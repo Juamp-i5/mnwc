@@ -6,7 +6,8 @@ import {
   soloRank,
   soloStats,
   recentChampions,
-  parseChampions,
+  parseRecentGames,
+  summarizeGames,
 } from "@/lib/riot/rules";
 
 const entry = (tier: string, rank: string, queueType = "RANKED_SOLO_5x5") => ({
@@ -150,17 +151,59 @@ describe("recentChampions", () => {
   });
 });
 
-describe("parseChampions", () => {
-  it("lee la lista guardada", () => {
-    expect(parseChampions([{ champion: "Ahri", games: 3, wins: 2 }])).toEqual([
-      { champion: "Ahri", games: 3, wins: 2 },
-    ]);
+describe("summarizeGames", () => {
+  const game = (champion: string, win: boolean, kills = 0, deaths = 0, assists = 0) => ({
+    champion,
+    win,
+    kills,
+    deaths,
+    assists,
   });
 
-  it("algo que no es una lista válida queda vacío, sin romper la página", () => {
-    expect(parseChampions({ champion: "Ahri" })).toEqual([]);
-    expect(parseChampions([{ champion: "Ahri" }])).toEqual([]);
-    expect(parseChampions(null)).toEqual([]);
+  it("junta campeones, KDA promedio y racha de sus últimas partidas", () => {
+    expect(
+      summarizeGames([
+        game("Ahri", true, 10, 2, 5),
+        game("Ahri", true, 4, 4, 8),
+        game("Lux", false, 1, 6, 9),
+        game("Ahri", true, 6, 1, 3),
+      ]),
+    ).toEqual({
+      games: 4,
+      champions: [
+        { champion: "Ahri", games: 3, wins: 3 },
+        { champion: "Lux", games: 1, wins: 0 },
+      ],
+      kda: { kills: 5.3, deaths: 3.3, assists: 6.3 },
+      streak: 2,
+    });
+  });
+
+  it("una racha de derrotas es negativa", () => {
+    expect(summarizeGames([game("Zed", false), game("Zed", false), game("Zed", true)]).streak).toBe(-2);
+  });
+
+  it("sin partidas no hay KDA ni racha", () => {
+    expect(summarizeGames([])).toEqual({ games: 0, champions: [], kda: null, streak: 0 });
+  });
+});
+
+describe("parseRecentGames", () => {
+  it("lee el resumen guardado", () => {
+    const saved = {
+      games: 2,
+      champions: [{ champion: "Ahri", games: 2, wins: 1 }],
+      kda: { kills: 3, deaths: 2, assists: 1 },
+      streak: -1,
+    };
+    expect(parseRecentGames(saved)).toEqual(saved);
+  });
+
+  it("algo inválido queda como sin partidas, sin romper la página", () => {
+    const empty = { games: 0, champions: [], kda: null, streak: 0 };
+    expect(parseRecentGames({})).toEqual(empty);
+    expect(parseRecentGames(null)).toEqual(empty);
+    expect(parseRecentGames({ games: 1, champions: "Ahri" })).toEqual(empty);
   });
 });
 

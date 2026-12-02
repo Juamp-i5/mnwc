@@ -4,7 +4,6 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { applyToDuo, withdrawApplication } from "@/app/duo/actions";
-import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
@@ -12,7 +11,6 @@ import { DuoContactInfo } from "@/components/duo/duo-contact";
 import { type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
-import { RoleTags } from "@/components/role-tags";
 import { FormSection } from "@/components/form-section";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
@@ -36,6 +34,9 @@ import { getServers } from "@/lib/servers";
 import { getRanks } from "@/lib/tournaments/queries";
 import { RankLabel } from "@/components/rank-label";
 import { championIconUrl, championName } from "@/lib/riot/champions";
+import { kdaRatio, streakLabel } from "@/lib/riot/ladder";
+import { cn } from "@/lib/utils";
+import { Mic } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -66,7 +67,7 @@ function readFilters(
   };
 }
 
-function AdCard({
+function AdRow({
   ad,
   now,
   sessionUserId,
@@ -81,137 +82,195 @@ function AdCard({
   const canApply =
     sessionUserId &&
     sessionUserId !== ad.userId &&
-    (!applied ||
-      applied.status === "pendiente" ||
-      applied.status === "retirada");
+    (!applied || applied.status === "pendiente" || applied.status === "retirada");
+  const { recent } = ad;
+  const streak = streakLabel(recent.streak);
+  const total = ad.wins !== null && ad.losses !== null ? ad.wins + ad.losses : 0;
+  const cell = "px-3 py-3 align-middle";
+
   return (
-    <li className="grid gap-3 rounded-xl border bg-card p-4">
-      <div className="flex items-center gap-3">
-        <Avatar
-          url={ad.avatarUrl}
-          username={ad.username}
-          size={48}
-          className="size-12 text-xl"
-        />
-        <div className="grid min-w-0">
-          <h3 className="break-words text-lg font-semibold">
-            <Link
-              href={`/jugadores/${ad.username}`}
-              className="underline-offset-4 hover:underline"
-            >
-              {ad.username}
-            </Link>
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {ad.server} · <RankLabel rank={ad.rank} /> · publicado{" "}
-            {formatElapsed(new Date(ad.updatedAt), now)}
-          </p>
-        </div>
-      </div>
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold">{ad.riotId}</span>
-        <CopyButton
-          value={ad.riotId}
-          label={`Copiar el Riot ID ${ad.riotId}`}
-        />
-      </p>
-      {(ad.winRate !== null || ad.champions.length > 0) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          {ad.winRate !== null && (
-            <p>
-              <span className="font-semibold">{ad.winRate}%</span>{" "}
-              <span className="text-muted-foreground">
-                de victorias en {ad.games} {ad.games === 1 ? "partida" : "partidas"} de SoloQ
-              </span>
-            </p>
-          )}
-          {ad.champions.length > 0 && (
-            <ul aria-label="Campeones recientes" className="flex items-center gap-2">
-              {ad.champions.map(({ champion, games, wins }) => (
+    <tr>
+      <th scope="row" className={cn(cell, "text-left font-normal")}>
+        <span className="flex min-w-0 items-center gap-3">
+          <Avatar url={ad.avatarUrl} username={ad.username} size={36} className="size-9 text-sm" />
+          <span className="grid min-w-0">
+            <span className="flex items-center gap-1.5">
+              <Link
+                href={`/jugadores/${ad.username}`}
+                className="break-all font-semibold decoration-primary decoration-2 underline-offset-4 hover:underline"
+              >
+                {ad.username}
+              </Link>
+              {ad.hasMic && (
+                <Mic aria-label="Con micrófono" role="img" className="size-3.5 text-muted-foreground" />
+              )}
+            </span>
+            <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+              <span className="whitespace-nowrap">{ad.riotId}</span>
+              <CopyButton value={ad.riotId} label={`Copiar el Riot ID ${ad.riotId}`} compact />
+            </span>
+          </span>
+        </span>
+      </th>
+      <td className={cell}>
+        <span title={DUO_ROLES[ad.role]} className="flex justify-center">
+          <RoleIcon role={ad.role} className="size-5" />
+          <span className="sr-only">{DUO_ROLES[ad.role]}</span>
+        </span>
+      </td>
+      <td className={cn(cell, "whitespace-nowrap")}>
+        <RankLabel rank={ad.rank} />
+        <span className="block text-xs text-muted-foreground">{ad.server}</span>
+      </td>
+      <td className={cell}>
+        <ul aria-label="Busca" className="flex justify-center gap-1.5">
+          {ad.wanted.map((role) => (
+            <li key={role} title={DUO_ROLES[role]}>
+              <RoleIcon role={role} className="size-5 text-muted-foreground" />
+              <span className="sr-only">{DUO_ROLES[role]}</span>
+            </li>
+          ))}
+        </ul>
+      </td>
+      <td className={cell}>
+        {recent.champions.length === 0 ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <ul aria-label="Campeones recientes" className="flex gap-2">
+            {recent.champions.map(({ champion, games, wins }) => {
+              const rate = Math.round((wins / games) * 100);
+              return (
                 <li
                   key={champion}
-                  title={`${championName(champion)}: ${wins} de ${games} ${games === 1 ? "partida ganada" : "partidas ganadas"}`}
-                  className="flex items-center gap-1.5"
+                  title={`${championName(champion)}: ${wins} de ${games} ganadas`}
+                  className="grid justify-items-center gap-0.5"
                 >
                   {/* El CDN de Riot ya sirve el tamaño justo. */}
                   <Image
                     src={championIconUrl(champion)}
                     alt=""
-                    width={28}
-                    height={28}
+                    width={32}
+                    height={32}
                     unoptimized
-                    className="size-7 rounded-md"
+                    className="size-8 rounded-full"
                   />
                   <span className="sr-only">{championName(champion)}:</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {wins}/{games}
-                    <span className="sr-only"> partidas ganadas</span>
-                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{rate}%</span>
                 </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <p className="flex flex-wrap items-center gap-1.5 text-sm">
-        Juega
-        <span className="inline-flex items-center gap-1 font-semibold">
-          <RoleIcon role={ad.role} className="size-4" />
-          {DUO_ROLES[ad.role]}
-        </span>
-        · busca
-      </p>
-      <RoleTags roles={ad.wanted} labels={DUO_ROLES} />
-      <p className="text-sm">{ad.hasMic ? "Con micrófono" : "Sin micrófono"}</p>
-      {ad.note && (
-        <p className="whitespace-pre-line break-words text-muted-foreground">
-          <LinkedText text={ad.note} />
-        </p>
-      )}
-      {applied && (
-        <p className="text-sm font-semibold">
-          Tu postulación: {APPLICATION_STATUSES[applied.status]}
-        </p>
-      )}
-      {canApply && (
-        <details>
-          <summary className="w-fit cursor-pointer text-sm underline underline-offset-4">
-            {applied?.status === "pendiente"
-              ? "Editar tu postulación"
-              : `Postularte con ${ad.username}`}
-          </summary>
-          <div className="pt-3">
-            <ActionForm
-              action={applyToDuo}
-              submitLabel={
-                applied?.status === "pendiente"
-                  ? "Guardar nota"
-                  : "Enviar postulación"
-              }
+              );
+            })}
+          </ul>
+        )}
+      </td>
+      <td className={cell}>
+        {total === 0 || ad.winRate === null ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <span className="grid gap-1">
+            <span className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="flex h-5 w-32 overflow-hidden rounded text-[11px] font-semibold tabular-nums leading-5"
+              >
+                <span
+                  className="bg-primary pl-1.5 text-primary-foreground"
+                  style={{ width: `${(ad.wins! / total) * 100}%` }}
+                >
+                  {ad.wins}V
+                </span>
+                <span
+                  className="flex-1 bg-destructive pr-1.5 text-right text-destructive-foreground"
+                >
+                  {ad.losses}D
+                </span>
+              </span>
+              <span className="font-semibold tabular-nums">{ad.winRate}%</span>
+              <span className="sr-only">
+                {ad.wins} victorias y {ad.losses} derrotas en SoloQ
+              </span>
+            </span>
+            {streak && (
+              <span
+                className={cn(
+                  "w-fit rounded px-1.5 text-xs font-medium",
+                  recent.streak > 0
+                    ? "bg-available/15 text-available"
+                    : "bg-destructive/15 text-destructive",
+                )}
+              >
+                {streak}
+              </span>
+            )}
+          </span>
+        )}
+      </td>
+      <td className={cn(cell, "whitespace-nowrap text-center tabular-nums")}>
+        {recent.kda ? (
+          <span className="grid">
+            <span className="text-xs text-muted-foreground">
+              {recent.kda.kills} / {recent.kda.deaths} / {recent.kda.assists}
+            </span>
+            <span className="font-semibold">{kdaRatio(recent.kda)}</span>
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className={cell}>
+        {ad.note ? (
+          <p
+            title={ad.note}
+            className="line-clamp-2 min-w-[10rem] max-w-[16rem] whitespace-pre-line break-words text-muted-foreground"
+          >
+            <LinkedText text={ad.note} />
+          </p>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className={cn(cell, "whitespace-nowrap text-muted-foreground")}>
+        {formatElapsed(new Date(ad.updatedAt), now)}
+      </td>
+      <td className={cn(cell, "whitespace-nowrap text-right")}>
+        {applied && (
+          <p className="mb-1 text-xs font-semibold">
+            Tu postulación: {APPLICATION_STATUSES[applied.status]}
+          </p>
+        )}
+        {canApply && (
+          <ConfirmDialog
+            action={applyToDuo}
+            fields={{ anuncio_id: ad.id }}
+            label={applied?.status === "pendiente" ? "Editar postulación" : "Postularme"}
+            ariaLabel={
+              applied?.status === "pendiente"
+                ? `Editar tu postulación con ${ad.username}`
+                : `Postularte con ${ad.username}`
+            }
+            variant={applied?.status === "pendiente" ? "outline" : "default"}
+            title={`Postularte con ${ad.username}`}
+            description="Si te acepta, los dos ven el Riot ID y el Discord del otro."
+            confirmLabel={applied?.status === "pendiente" ? "Guardar nota" : "Enviar postulación"}
+          >
+            <div className="grid gap-2">
+              <Label htmlFor={`nota-${ad.id}`}>Nota (opcional)</Label>
+              <Textarea id={`nota-${ad.id}`} name="nota" rows={2} maxLength={500} />
+            </div>
+          </ConfirmDialog>
+        )}
+        {!sessionUserId && (
+          // Sin sesión, primero entra y regresa al buscador.
+          <Button asChild size="sm" variant="outline">
+            <Link
+              href="/auth/login?next=%2Fduo"
+              aria-label={`Postularme con ${ad.username} (primero entras)`}
             >
-              <input type="hidden" name="anuncio_id" value={ad.id} />
-              <div className="grid gap-2">
-                <Label htmlFor={`nota-${ad.id}`}>Nota (opcional)</Label>
-                <Textarea
-                  id={`nota-${ad.id}`}
-                  name="nota"
-                  rows={2}
-                  maxLength={500}
-                />
-              </div>
-            </ActionForm>
-          </div>
-        </details>
-      )}
-      {!sessionUserId && (
-        <p className="text-sm">
-          <Link href="/auth/login" className="underline underline-offset-4">
-            Entra
-          </Link>{" "}
-          para postularte.
-        </p>
-      )}
-    </li>
+              Postularme
+            </Link>
+          </Button>
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -370,7 +429,8 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         </div>
       </Form>
-      <section aria-labelledby="anuncios" className="grid gap-3">
+      {/* min-w-0: la tabla se desplaza sola en vez de ensanchar la página. */}
+      <section aria-labelledby="anuncios" className="grid min-w-0 gap-3">
         <h2 id="anuncios" className="text-xl font-semibold">
           Buscan duo
         </h2>
@@ -379,17 +439,47 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
             Nadie busca duo con estos filtros.
           </p>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {ads.map((ad) => (
-              <AdCard
-                key={ad.id}
-                ad={ad}
-                now={now}
-                sessionUserId={userId}
-                applied={sent.find(({ adId }) => adId === ad.id)}
-              />
-            ))}
-          </ul>
+          // La tabla se desplaza sola en pantallas angostas. relative: los
+          // textos para lectores de pantalla no ensanchan la página.
+          <div className="relative overflow-x-auto rounded-xl border bg-card">
+            <table className="w-full min-w-[64rem] border-collapse text-sm">
+              <caption className="sr-only">
+                Anuncios de duo, del más reciente al más viejo
+              </caption>
+              <thead className="border-b text-xs text-muted-foreground">
+                <tr>
+                  {["Jugador", "Rol", "Rango", "Busca", "Recientes", "Victorias", "KDA", "Nota", "Publicado"].map(
+                    (label) => (
+                      <th
+                        key={label}
+                        scope="col"
+                        className={cn(
+                          "px-3 py-2.5 font-medium",
+                          label === "Jugador" || label === "Nota" ? "text-left" : "text-center",
+                        )}
+                      >
+                        {label}
+                      </th>
+                    ),
+                  )}
+                  <th scope="col" className="px-3 py-2.5">
+                    <span className="sr-only">Postularse</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {ads.map((ad) => (
+                  <AdRow
+                    key={ad.id}
+                    ad={ad}
+                    now={now}
+                    sessionUserId={userId}
+                    applied={sent.find(({ adId }) => adId === ad.id)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRefreshRank, RANK_REFRESH_MINUTES, winRate } from "@/lib/riot/ladder";
+import { canRefreshRank, kdaRatio, RANK_REFRESH_MINUTES, streakLabel, winRate } from "@/lib/riot/ladder";
 
 describe("canRefreshRank", () => {
   const now = new Date("2026-12-02T20:00:00Z");
@@ -24,5 +24,25 @@ describe("winRate", () => {
   it("sin partidas o sin datos no hay porcentaje", () => {
     expect(winRate(0, 0)).toBeNull();
     expect(winRate(null, 3)).toBeNull();
+  });
+});
+
+describe("kdaRatio", () => {
+  it("(asesinatos + asistencias) / muertes, con dos decimales", () => {
+    expect(kdaRatio({ kills: 6.1, deaths: 4.2, assists: 7 })).toBe("3.12");
+  });
+
+  it("sin muertes es perfecto", () => {
+    expect(kdaRatio({ kills: 3, deaths: 0, assists: 2 })).toBe("Perfecto");
+  });
+});
+
+describe("streakLabel", () => {
+  it("solo desde dos seguidas", () => {
+    expect(streakLabel(3)).toBe("3 victorias seguidas");
+    expect(streakLabel(-2)).toBe("2 derrotas seguidas");
+    expect(streakLabel(1)).toBeNull();
+    expect(streakLabel(-1)).toBeNull();
+    expect(streakLabel(0)).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createRiotApi } from "@/lib/riot/api";
-import { type ChampionStats, hasRiotKeys, type Rank, type SoloStats } from "@/lib/riot/rules";
+import { hasRiotKeys, type Rank, type RecentGames, type SoloStats } from "@/lib/riot/rules";
 import { type ServerCode } from "@/lib/riot/servers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -82,14 +82,14 @@ export async function getRankId(rank: Rank | null) {
 }
 
 /**
- * Guarda el rango, los LP, las victorias, las derrotas y, si se leyeron, los
- * campeones recientes. Solo después de verificar la sesión y que la cuenta es
+ * Guarda el rango, los LP, las victorias, las derrotas y, si se leyeron, sus
+ * partidas recientes. Solo después de verificar la sesión y que la cuenta es
  * suya.
  */
 export async function saveSoloStats(
   accountId: number,
   stats: SoloStats | null,
-  champions?: ChampionStats[],
+  recent?: RecentGames,
 ) {
   const { error } = await createAdminClient().rpc("actualizar_rango_riot", {
     p_cuenta_id: accountId,
@@ -97,13 +97,13 @@ export async function saveSoloStats(
     p_puntos: stats?.points ?? undefined,
     p_victorias: stats?.wins ?? undefined,
     p_derrotas: stats?.losses ?? undefined,
-    p_campeones: champions,
+    p_partidas: recent,
   });
   if (error) fail(error);
 }
 
-/** Los campeones recientes; si Riot falla, ninguno y se quedan los de antes. */
-export async function findRecentChampions(puuid: string, server: ServerCode) {
-  const champions = await getRiotApi().findRecentChampions(puuid, server);
-  return champions.ok ? champions.data : undefined;
+/** Sus partidas recientes; si Riot falla, ninguna y se quedan las de antes. */
+export async function findRecentGames(puuid: string, server: ServerCode) {
+  const recent = await getRiotApi().findRecentGames(puuid, server);
+  return recent.ok ? recent.data : undefined;
 }

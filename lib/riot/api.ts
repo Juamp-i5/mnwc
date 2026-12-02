@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { recentChampions, soloStats, type RiotId } from "@/lib/riot/rules";
+import { type GameStats, soloStats, summarizeGames, type RiotId } from "@/lib/riot/rules";
 import { RIOT_PLATFORMS, RIOT_REGIONS, type ServerCode } from "@/lib/riot/servers";
 
 export type RiotFailure = "not_found" | "busy" | "unavailable";
@@ -21,19 +21,36 @@ const rankSchema = z
 
 const matchIdsSchema = z.array(z.string().min(1));
 
-/** De una partida, el campeón del jugador y si ganó; null si no está en ella. */
+const kills = z.number().int().min(0);
+
+/** De una partida, lo que hizo el jugador; null si no está en ella. */
 const matchSchema = (puuid: string) =>
   z
     .object({
       info: z.object({
         participants: z.array(
-          z.looseObject({ puuid: z.string(), championName: z.string(), win: z.boolean() }),
+          z.looseObject({
+            puuid: z.string(),
+            championName: z.string(),
+            win: z.boolean(),
+            kills,
+            deaths: kills,
+            assists: kills,
+          }),
         ),
       }),
     })
-    .transform(({ info }) => {
+    .transform(({ info }): GameStats | null => {
       const player = info.participants.find((row) => row.puuid === puuid);
-      return player ? { champion: player.championName, win: player.win } : null;
+      return player
+        ? {
+            champion: player.championName,
+            win: player.win,
+            kills: player.kills,
+            deaths: player.deaths,
+            assists: player.assists,
+          }
+        : null;
     });
 
 /** Partidas de SoloQ que se leen para los campeones recientes: una consulta cada una. */
@@ -128,10 +145,10 @@ export function createRiotApi({
     },
 
     /**
-     * Los campeones más jugados en sus últimas partidas de SoloQ. Una consulta
-     * por partida, una tras otra, para no pasar el límite por segundo.
+     * Resumen de sus últimas partidas de SoloQ: campeones, KDA y racha. Una
+     * consulta por partida, una tras otra, para no pasar el límite por segundo.
      */
-    async findRecentChampions(puuid: string, server: ServerCode) {
+    async findRecentGames(puuid: string, server: ServerCode) {
       const matches = `${region(server)}/lol/match/v5/matches`;
       const ids = await get(
         "partidas",
@@ -140,13 +157,13 @@ export function createRiotApi({
       );
       if (!ids.ok) return ids;
 
-      const games: { champion: string; win: boolean }[] = [];
+      const games: GameStats[] = [];
       for (const id of ids.data) {
         const game = await get("partida", `${matches}/${encodeURIComponent(id)}`, matchSchema(puuid));
         if (!game.ok) return game;
         if (game.data) games.push(game.data);
       }
-      return { ok: true as const, data: recentChampions(games) };
+      return { ok: true as const, data: summarizeGames(games) };
     },
   };
 }

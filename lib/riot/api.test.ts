@@ -82,14 +82,14 @@ describe("createRiotApi", () => {
     });
   });
 
-  it("lee los campeones de sus últimas partidas de SoloQ", async () => {
+  it("resume sus últimas partidas de SoloQ: campeones, KDA y racha", async () => {
     const ids = "/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10";
     const match = (champion: string, win: boolean) => ({
       body: {
         info: {
           participants: [
-            { puuid: "otro", championName: "Teemo", win: !win },
-            { puuid: "p-1", championName: champion, win },
+            { puuid: "otro", championName: "Teemo", win: !win, kills: 9, deaths: 9, assists: 9 },
+            { puuid: "p-1", championName: champion, win, kills: 3, deaths: 1, assists: 2 },
           ],
         },
       },
@@ -98,19 +98,24 @@ describe("createRiotApi", () => {
     replies["/lol/match/v5/matches/LA1_1"] = match("Ahri", true);
     replies["/lol/match/v5/matches/LA1_2"] = match("Lux", false);
     replies["/lol/match/v5/matches/LA1_3"] = match("Ahri", false);
-    expect(await api().findRecentChampions("p-1", "LAN")).toEqual({
+    expect(await api().findRecentGames("p-1", "LAN")).toEqual({
       ok: true,
-      data: [
-        { champion: "Ahri", games: 2, wins: 1 },
-        { champion: "Lux", games: 1, wins: 0 },
-      ],
+      data: {
+        games: 3,
+        champions: [
+          { champion: "Ahri", games: 2, wins: 1 },
+          { champion: "Lux", games: 1, wins: 0 },
+        ],
+        kda: { kills: 3, deaths: 1, assists: 2 },
+        streak: 1,
+      },
     });
   });
 
   it("si Riot falla en una partida, no inventa campeones", async () => {
     replies["/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10"] = { body: ["LA1_1"] };
     replies["/lol/match/v5/matches/LA1_1"] = { status: 429, body: {} };
-    expect(await api().findRecentChampions("p-1", "LAN")).toEqual({ ok: false, reason: "busy" });
+    expect(await api().findRecentGames("p-1", "LAN")).toEqual({ ok: false, reason: "busy" });
   });
 
   it("sin clasificar responde nulo, no un error", async () => {
