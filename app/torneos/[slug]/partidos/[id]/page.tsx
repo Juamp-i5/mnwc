@@ -21,6 +21,7 @@ import { ResultFields } from "@/components/result-fields";
 import { DetailColumns } from "@/components/detail-columns";
 import { Detail, DetailList } from "@/components/detail-list";
 import { SiteHeader } from "@/components/site-header";
+import { logoUrl } from "@/lib/storage-url";
 import { TeamBadge } from "@/components/team-badge";
 import { TournamentDate } from "@/components/tournament-date";
 import { getSession, isAdmin } from "@/lib/auth/session";
@@ -91,7 +92,7 @@ function ScoreSide({ match, side }: { match: Match; side: Match["a"] }) {
       href={`/equipos/${side.team.slug}`}
       className="grid justify-items-center gap-2 text-center font-semibold [overflow-wrap:anywhere] hover:underline"
     >
-      <TeamBadge name={side.team.nombre} size={56} />
+      <TeamBadge name={side.team.nombre} logoUrl={logoUrl(side.team.logo_ruta)} size={56} />
       <span>
         {side.team.nombre}
         {/* El renglón existe siempre para que los dos lados queden parejos. */}

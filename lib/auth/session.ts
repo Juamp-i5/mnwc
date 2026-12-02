@@ -12,7 +12,7 @@ export const getSession = cache(async () => {
 
   const { data: profile, error } = await supabase
     .from("perfiles")
-    .select("nombre_usuario, anonimizado_en")
+    .select("nombre_usuario, anonimizado_en, avatar_ruta")
     .eq("id", userId)
     .maybeSingle();
   // Un fallo de la base no es lo mismo que no tener perfil.

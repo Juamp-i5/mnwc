@@ -5,6 +5,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { Card } from "@/components/ui/card";
 import { getAvailableScrims, type Scrim } from "@/lib/scrims/queries";
 import { describeServers, SCRIM_FORMATS } from "@/lib/scrims/status";
+import { logoUrl } from "@/lib/storage-url";
 import { formatRankRange } from "@/lib/tournaments/format";
 
 const SHOWN = 5;
@@ -47,7 +48,7 @@ export async function OpenScrims() {
                 <tr key={scrim.id} className="border-t transition-colors hover:bg-accent/50">
                   <td className="px-6 py-3">
                     <Link href={`/scrims/${scrim.id}`} className="flex items-center gap-2.5 font-medium hover:underline">
-                      <TeamBadge name={scrim.host.nombre} />
+                      <TeamBadge name={scrim.host.nombre} logoUrl={logoUrl(scrim.host.logo_ruta)} />
                       <span className="[overflow-wrap:anywhere]">{scrim.host.nombre}</span>
                     </Link>
                   </td>
