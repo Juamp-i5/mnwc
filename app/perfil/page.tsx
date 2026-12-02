@@ -84,9 +84,10 @@ async function ProfileForm() {
               maxBytes={AVATAR_MAX_BYTES}
               id="avatar"
               label="Foto de perfil"
-              help="PNG, JPEG o WebP de hasta 1 MB. Es pública."
+              help="PNG, JPEG o WebP de hasta 10 MB. Al elegirla la recortas. Es pública."
               noun="foto"
               hasImage={details.avatarUrl !== null}
+              crop={{ aspect: 1, width: 400, round: true }}
             />
           </div>
         </div>

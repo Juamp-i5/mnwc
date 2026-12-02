@@ -116,11 +116,6 @@ test("en el perfil de otro no aparece editar", async ({ newPlayer }) => {
   await expect(other.page.getByRole("link", { name: "Editar perfil" })).toHaveCount(0);
 });
 
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64",
-);
-
 test("datos y foto: los públicos se ven y los privados no", async ({
   newPlayer,
   page: visitor,
@@ -140,12 +135,27 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await data.getByRole("button", { name: "Guardar datos" }).click();
   await expect(data.getByText("Datos guardados.")).toBeVisible();
 
+  // Una foto horizontal de 300 × 150: al subirla se recorta cuadrada.
+  const wide = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 300;
+    canvas.height = 150;
+    canvas.getContext("2d")?.fillRect(0, 0, 300, 150);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
   await page.getByLabel("Foto de perfil").setInputFiles({
     name: "foto.png",
     mimeType: "image/png",
-    buffer: PNG,
+    buffer: Buffer.from(wide, "base64"),
   });
-  await page.getByRole("button", { name: "Subir foto" }).click();
+  const cropper = page.getByRole("dialog", { name: "Recorta tu foto" });
+  const frame = cropper.getByRole("group", { name: "Encuadre" });
+  await frame.focus();
+  await frame.press("ArrowRight");
+  await frame.press("+");
+  await expect(cropper.getByLabel("Zoom")).toHaveValue("1.25");
+  await cropper.getByRole("button", { name: "Guardar foto" }).click();
+  await expect(cropper).toBeHidden();
   await expect(page.getByText("Foto actualizada.")).toBeVisible();
 
   // El dueño vuelve a ver lo que guardó.
@@ -156,7 +166,12 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await visitor.goto(`/jugadores/${username}`);
   const header = visitor.getByRole("main").locator("header");
   await expect(header).toContainText("México · Juega en LAN · Español, Inglés");
-  await expect(visitor.getByRole("img", { name: `Foto de ${username}` })).toBeVisible();
+  const photo = visitor.getByRole("img", { name: `Foto de ${username}` });
+  await expect(photo).toBeVisible();
+  // Se guardó el recorte, no la original: 150 px de alto con zoom 1.25.
+  await expect
+    .poll(() => photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+    .toEqual([120, 120]);
   await expect(visitor.getByRole("main")).not.toContainText("2008");
   await expect(visitor.getByRole("main")).not.toContainText("1234");
 });
