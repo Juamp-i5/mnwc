@@ -9,13 +9,13 @@ const LIST_LIMIT = 50;
 const ACTIVE: ScrimState[] = ["disponible", "tomada", "confirmada"];
 
 const COLUMNS =
-  "id, inicio_en, fin_en, formato, servidor, estado, propuesta_inicio_en, propuesta_fin_en, propuesta_formato, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division), ofrecidos:scrims_servidores(servidor)";
+  "id, inicio_en, fin_en, formato, servidor, estado, propuesta_inicio_en, propuesta_fin_en, propuesta_formato, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug, logo_ruta), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug, logo_ruta), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division), ofrecidos:scrims_servidores(servidor)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer las scrims", { cause: error });
 }
 
-type Team = { nombre: string; slug: string };
+type Team = { nombre: string; slug: string; logo_ruta: string | null };
 
 type Row = {
   id: number;

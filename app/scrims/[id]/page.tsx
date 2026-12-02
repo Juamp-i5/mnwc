@@ -7,12 +7,14 @@ import { describeSummary, scrimTitle } from "@/components/scrim-card";
 import { DetailColumns } from "@/components/detail-columns";
 import { Detail, DetailList } from "@/components/detail-list";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { rateScrim } from "@/app/scrims/actions";
 import { ActionForm } from "@/components/action-form";
 import { InputField } from "@/components/form-fields";
 import { LocalTimeRange } from "@/components/local-time";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { logoUrl } from "@/lib/storage-url";
 import { getSession, isAdmin } from "@/lib/auth/session";
 import {
   getScrim,
@@ -53,9 +55,17 @@ function TeamFacts({ summary }: { summary?: TeamSummary }) {
   return text ? <span className="block text-sm text-muted-foreground">{text}</span> : null;
 }
 
-function TeamLink({ team }: { team: { nombre: string; slug: string } }) {
+function TeamLink({
+  team,
+}: {
+  team: { nombre: string; slug: string; logo_ruta: string | null };
+}) {
   return (
-    <Link href={`/equipos/${team.slug}`} className="underline underline-offset-4">
+    <Link
+      href={`/equipos/${team.slug}`}
+      className="inline-flex items-center gap-2 underline underline-offset-4"
+    >
+      <TeamBadge name={team.nombre} logoUrl={logoUrl(team.logo_ruta)} size={24} />
       {team.nombre}
     </Link>
   );
