@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { unlinkRiotAccount } from "@/app/perfil/riot/actions";
-import { CenteredCard } from "@/components/centered-card";
+import { FormPage } from "@/components/form-page";
+import { FormSection } from "@/components/form-section";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RiotAutoCheck, RiotSearchForm } from "@/components/riot-forms";
 import { getServers } from "@/lib/servers";
@@ -73,10 +73,11 @@ function PendingVerification({
   waitSeconds,
 }: Verification) {
   return (
-    <section aria-labelledby="verificar" className="grid gap-4">
-      <h2 id="verificar" className="break-words font-semibold">
-        Verifica {riotId}
-      </h2>
+    <FormSection
+      id="verificar"
+      title={`Verifica ${riotId}`}
+      description="Así comprobamos que la cuenta es tuya."
+    >
       <ol className="grid list-decimal gap-1 pl-5 text-sm">
         <li>En el cliente de League of Legends, abre tu perfil.</li>
         <li>Cambia tu ícono de invocador por este:</li>
@@ -95,7 +96,7 @@ function PendingVerification({
         mantén alguna abierta: Riot tarda unos minutos en mostrar el cambio.
       </p>
       <RiotAutoCheck key={nextAt} waitSeconds={waitSeconds} />
-    </section>
+    </FormSection>
   );
 }
 
@@ -115,31 +116,35 @@ async function RiotAccount() {
   );
 
   return (
-    <div className="grid gap-6">
+    <>
       {/* Siempre presente: así el lector de pantalla anuncia el cambio. */}
-      <p role="status" className="text-sm font-medium empty:sr-only">
+      <p role="status" className="pt-6 text-sm font-medium empty:sr-only">
         {statusMessage(accounts.length > 0 && !verification, verification)}
       </p>
       {accounts.length > 0 && (
-        <ul aria-label="Cuentas vinculadas" className="divide-y rounded-xl border">
-          {accounts.map((account) => (
-            <LinkedAccount key={account.id} {...account} />
-          ))}
-        </ul>
+        <FormSection
+          id="vinculadas"
+          title="Cuentas vinculadas"
+          description="Sus Riot ID y rangos se ven en tu perfil."
+        >
+          <ul aria-label="Cuentas vinculadas" className="-my-2 divide-y">
+            {accounts.map((account) => (
+              <LinkedAccount key={account.id} {...account} />
+            ))}
+          </ul>
+        </FormSection>
       )}
       {pending && <PendingVerification {...pending} />}
       {free.length > 0 && (
-        <section aria-labelledby="vincular" className="grid gap-3">
-          <h2 id="vincular" className="font-semibold">
-            {accounts.length > 0 ? "Vincular otra cuenta" : "Vincular una cuenta"}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Una por servidor. Para jugar un torneo necesitas la de su servidor.
-          </p>
+        <FormSection
+          id="vincular"
+          title={accounts.length > 0 ? "Vincular otra cuenta" : "Vincular una cuenta"}
+          description="Una por servidor. Para jugar un torneo necesitas la de su servidor."
+        >
           <RiotSearchForm isRetry={pending !== null} servers={free} />
-        </section>
+        </FormSection>
       )}
-    </div>
+    </>
   );
 }
 
@@ -147,22 +152,15 @@ export default function RiotPage() {
   return (
     <>
       <SiteHeader checkRiot={false} />
-      <CenteredCard
+      <FormPage
         title="Cuentas de Riot"
         description="Tus Riot ID y tus rangos serán públicos."
+        back={{ href: "/perfil", label: "Editar perfil" }}
       >
-        <div className="grid gap-6">
-          <Suspense fallback={<p>Cargando…</p>}>
-            <RiotAccount />
-          </Suspense>
-          <Link
-            href="/perfil"
-            className="text-sm underline underline-offset-4"
-          >
-            Volver a mi perfil
-          </Link>
-        </div>
-      </CenteredCard>
+        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+          <RiotAccount />
+        </Suspense>
+      </FormPage>
     </>
   );
 }

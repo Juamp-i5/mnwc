@@ -44,13 +44,14 @@ export function SocialIcon({
 /** Un campo por red, para el formulario de un perfil o de un equipo. */
 export function SocialLinkFields({ values }: { values: SocialLinks }) {
   return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-1 text-sm text-muted-foreground">
+    <fieldset className="grid gap-4 sm:grid-cols-2">
+      <legend className="mb-3 text-sm text-muted-foreground">
         Escribe solo el usuario; deja vacía la que no quieras mostrar.
       </legend>
       {SOCIAL_NETWORK_KEYS.map((network) => (
-        <div key={network} className="grid gap-2">
-          <Label htmlFor={`red-${network}`}>
+        <div key={network} className="grid content-start gap-2">
+          <Label htmlFor={`red-${network}`} className="flex items-center gap-2">
+            <SocialIcon network={network} className="size-4 text-muted-foreground" />
             {SOCIAL_NETWORKS[network].label}
           </Label>
           <Input
