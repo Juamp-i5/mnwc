@@ -2,6 +2,7 @@ import { publishListing, withdrawListing } from "@/app/fichajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
+import { FormSection } from "@/components/form-section";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,26 +18,28 @@ const PRIORITIES = ["Rol principal", "Segundo rol (opcional)", "Tercer rol (opci
 export function ListingForm({ listing, servers }: { listing: Listing; servers: Server[] }) {
   const roleOptions: Option[] = Object.entries(TRANSFER_ROLES);
   return (
-    <section aria-labelledby="busco-equipo" className="grid gap-3 border-t pt-4">
-      <h2 id="busco-equipo" className="font-semibold">
-        Busco equipo
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {listing
+    <FormSection
+      id="busco-equipo"
+      title="Busco equipo"
+      description={
+        listing
           ? "Tu ficha está en Fichajes. Los equipos ven tu rango, tus cuentas, tus idiomas y tus redes."
-          : "Publica tu ficha en Fichajes para que los equipos te inviten. Se muestran tu rango, tus cuentas, tus idiomas y tus redes."}
-      </p>
+          : "Publica tu ficha en Fichajes para que los equipos te inviten. Se muestran tu rango, tus cuentas, tus idiomas y tus redes."
+      }
+    >
       <ActionForm action={publishListing} submitLabel={listing ? "Guardar ficha" : "Publicar ficha"}>
-        {PRIORITIES.map((label, index) => (
-          <SelectField
-            key={label}
-            name="roles"
-            id={`ficha_rol_${index}`}
-            label={label}
-            options={index === 0 ? roleOptions : [["", "Ninguno"], ...roleOptions]}
-            defaultValue={listing?.roles[index] ?? ""}
-          />
-        ))}
+        <div className="grid gap-4 sm:grid-cols-3">
+          {PRIORITIES.map((label, index) => (
+            <SelectField
+              key={label}
+              name="roles"
+              id={`ficha_rol_${index}`}
+              label={label}
+              options={index === 0 ? roleOptions : [["", "Ninguno"], ...roleOptions]}
+              defaultValue={listing?.roles[index] ?? ""}
+            />
+          ))}
+        </div>
         <CheckboxGroup
           name="servidores"
           legend="Servidores donde juegas"
@@ -72,6 +75,6 @@ export function ListingForm({ listing, servers }: { listing: Listing; servers: S
           />
         </div>
       )}
-    </section>
+    </FormSection>
   );
 }

@@ -18,6 +18,7 @@ import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
 import { RoleTags } from "@/components/role-tags";
+import { FieldRow, FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { Button } from "@/components/ui/button";
@@ -191,13 +192,11 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
 
   return (
     <>
-      <section
-        aria-labelledby="mi-duo"
-        className="grid gap-4 rounded-xl border bg-card p-4"
+      <FormSection
+        id="mi-duo"
+        title="Tu anuncio"
+        description="Uno por cuenta, así que uno por servidor. Tu rango sale de la cuenta. El anuncio vence en 7 días; vuelve a publicarlo para renovarlo."
       >
-        <h2 id="mi-duo" className="text-xl font-semibold">
-          Tu anuncio
-        </h2>
         {accounts.length === 0 ? (
           <p>
             Para publicar necesitas una cuenta de Riot.{" "}
@@ -208,29 +207,26 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
           </p>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">
-              Uno por cuenta, así que uno por servidor. Tu rango sale de la
-              cuenta. El anuncio vence en 7 días; vuelve a publicarlo para
-              renovarlo.
-            </p>
             <ActionForm action={publishDuoAd} submitLabel="Publicar anuncio">
-              <SelectField
-                name="cuenta_riot_id"
-                id="duo_cuenta"
-                label="Cuenta"
-                options={accounts.map(
-                  ({ id, riotId, server, rank }): Option => [
-                    id,
-                    `${riotId} · ${server} · ${rank}`,
-                  ],
-                )}
-              />
-              <SelectField
-                name="rol"
-                id="duo_rol"
-                label="Tu rol"
-                options={ROLE_OPTIONS}
-              />
+              <FieldRow>
+                <SelectField
+                  name="cuenta_riot_id"
+                  id="duo_cuenta"
+                  label="Cuenta"
+                  options={accounts.map(
+                    ({ id, riotId, server, rank }): Option => [
+                      id,
+                      `${riotId} · ${server} · ${rank}`,
+                    ],
+                  )}
+                />
+                <SelectField
+                  name="rol"
+                  id="duo_rol"
+                  label="Tu rol"
+                  options={ROLE_OPTIONS}
+                />
+              </FieldRow>
               <CheckboxGroup
                 name="roles_buscados"
                 legend="Roles que buscas en tu duo"
@@ -239,14 +235,11 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
                   label,
                 ])}
               />
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="microfono"
-                  className="size-4 accent-primary"
-                />
-                Tengo micrófono
-              </label>
+              <CheckboxGroup
+                name="microfono"
+                legend="Micrófono"
+                options={[["on", "Tengo micrófono"]]}
+              />
               <div className="grid gap-2">
                 <Label htmlFor="duo_nota">Nota (opcional)</Label>
                 <Textarea id="duo_nota" name="nota" rows={3} maxLength={500} />
@@ -316,15 +309,13 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
             </div>
           </div>
         ))}
-      </section>
+      </FormSection>
       {mine.sent.length > 0 && (
-        <section
-          aria-labelledby="mis-postulaciones"
-          className="grid gap-3 rounded-xl border bg-card p-4"
+        <FormSection
+          id="mis-postulaciones"
+          title="Tus postulaciones"
+          description="A los anuncios de otros jugadores."
         >
-          <h2 id="mis-postulaciones" className="text-xl font-semibold">
-            Tus postulaciones
-          </h2>
           <ul className="grid gap-3">
             {mine.sent.map((application) => (
               <li key={application.id} className="grid gap-2">
@@ -360,7 +351,7 @@ async function MyDuo({ userId, now }: { userId: string; now: Date }) {
               </li>
             ))}
           </ul>
-        </section>
+        </FormSection>
       )}
     </>
   );
