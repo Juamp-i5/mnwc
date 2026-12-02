@@ -14,7 +14,9 @@ import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
 import { DetailColumns } from "@/components/detail-columns";
 import { RoleIcon } from "@/components/role-icon";
+import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
+import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { TeamBadge } from "@/components/team-badge";
 import { AdForm } from "@/components/transfers/ad-form";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
@@ -167,8 +169,17 @@ async function TeamContent({ params }: { params: Params }) {
             )}
           </section>
         )}
-        {me?.canManage && <ManagerTools team={team} isOwner={me.isOwner} />}
       </DetailColumns>
+      {me?.canManage && (
+        <section aria-labelledby="administrar" className="grid gap-2 border-t pt-8">
+          <h2 id="administrar" className="text-xl font-semibold">
+            Administrar equipo
+          </h2>
+          <div className="grid">
+            <ManagerTools team={team} isOwner={me.isOwner} />
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -266,10 +277,11 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
 
   return (
     <>
-      <section aria-labelledby="invitar" className="grid gap-4">
-        <h2 id="invitar" className="text-xl font-semibold">
-          Invitar a un jugador
-        </h2>
+      <FormSection
+        id="invitar"
+        title="Invitar a un jugador"
+        description="Le llega una invitación que acepta o rechaza desde Mis equipos."
+      >
         <ActionForm action={invitePlayer} submitLabel="Enviar invitación">
           <input type="hidden" name="equipo_id" value={team.id} />
           <div className="grid gap-2">
@@ -308,7 +320,7 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
             </ul>
           </>
         )}
-      </section>
+      </FormSection>
       <AdForm
         teamId={team.id}
         ad={ad}
@@ -316,10 +328,11 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
         teamServers={team.servers}
         ranks={ranks}
       />
-      <section aria-labelledby="datos" className="grid gap-4">
-        <h2 id="datos" className="text-xl font-semibold">
-          Datos del equipo
-        </h2>
+      <FormSection
+        id="datos"
+        title="Datos del equipo"
+        description="El tag, los servidores, el enfoque y las redes se ven en la página del equipo."
+      >
         <ActionForm action={updateTeamDetails} submitLabel="Guardar datos">
           <input type="hidden" name="equipo_id" value={team.id} />
           <div className="grid gap-2">
@@ -339,29 +352,18 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
               De 2 a 4 letras o números. Vacío, el equipo no lleva tag.
             </p>
           </div>
-          <fieldset className="grid gap-2" aria-describedby="servidores-ayuda">
-            <legend className="mb-1 text-sm font-medium">Servidores</legend>
-            <p id="servidores-ayuda" className="text-sm text-muted-foreground">
-              Donde juega el equipo: al menos uno. Las scrims se juegan entre
-              equipos del mismo servidor; los torneos, por ahora, solo en LAN.
-            </p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-              {servers.map(({ code, name }) => (
-                <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="servidores"
-                    value={code}
-                    defaultChecked={team.servers.includes(code)}
-                    className="size-4 accent-primary"
-                  />
-                  <span>
-                    <span className="font-semibold">{code}</span> · {name}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <CheckboxGroup
+            name="servidores"
+            legend="Servidores"
+            hint="Donde juega el equipo: al menos uno. Las scrims se juegan entre equipos del mismo servidor; los torneos, por ahora, solo en LAN."
+            options={servers.map(({ code, name }) => [
+              code,
+              <span key={code}>
+                <span className="font-semibold">{code}</span> · {name}
+              </span>,
+            ])}
+            checked={team.servers}
+          />
           <div className="grid gap-2">
             <Label htmlFor="enfoque">Enfoque</Label>
             <Select id="enfoque" name="enfoque" defaultValue={team.focus}>
@@ -374,11 +376,12 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           </div>
           <SocialLinkFields values={team.links} />
         </ActionForm>
-      </section>
-      <section aria-labelledby="ajustes" className="grid gap-4">
-        <h2 id="ajustes" className="text-xl font-semibold">
-          Ajustes del equipo
-        </h2>
+      </FormSection>
+      <FormSection
+        id="ajustes"
+        title="Ajustes del equipo"
+        description="El logo es público. Solo el propietario disuelve el equipo."
+      >
         <ImageUploadForm
           action={updateLogo}
           bucket={LOGO_BUCKET}
@@ -417,7 +420,7 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
             </ConfirmDialog>
           </div>
         )}
-      </section>
+      </FormSection>
     </>
   );
 }

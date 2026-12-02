@@ -36,7 +36,7 @@ export function ActionForm({
     >
       {children}
       <FormMessage {...state} />
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-end">
         {pending ? "Enviando…" : submitLabel}
       </Button>
     </form>

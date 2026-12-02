@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RegistrationReview } from "@/components/registration-review";
+import { FormPage } from "@/components/form-page";
+import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
@@ -43,17 +45,12 @@ async function CaptainTeams({
   const isFull = registrations.length >= tournament.capacity;
 
   return captained.map(({ team }) => (
-    <section
+    <FormSection
       key={team.id}
-      aria-labelledby={`equipo-${team.id}`}
-      className="grid gap-3"
+      id={`equipo-${team.id}`}
+      title={team.nombre}
+      description="Revisa quién juega y confirma la inscripción."
     >
-      <h2
-        id={`equipo-${team.id}`}
-        className="break-words text-xl font-semibold"
-      >
-        {team.nombre}
-      </h2>
       {registered.has(team.id) ? (
         <p>Ya está inscrito.</p>
       ) : isFull ? (
@@ -61,7 +58,7 @@ async function CaptainTeams({
       ) : (
         <RegistrationReview tournament={tournament} team={team} />
       )}
-    </section>
+    </FormSection>
   ));
 }
 
@@ -73,7 +70,7 @@ async function Registration({ params }: { params: Params }) {
 
   return (
     <>
-      <div className="grid gap-2">
+      <div className="grid gap-2 border-b py-6">
         <p>
           <Link
             href={`/torneos/${tournament.slug}`}
@@ -101,12 +98,11 @@ export default function RegisterPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-3xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <h1 className="text-3xl font-bold tracking-tight">Inscribir equipo</h1>
-        <Suspense fallback={<p>Cargando…</p>}>
+      <FormPage title="Inscribir equipo">
+        <Suspense fallback={<p className="py-8">Cargando…</p>}>
           <Registration params={params} />
         </Suspense>
-      </main>
+      </FormPage>
     </>
   );
 }
