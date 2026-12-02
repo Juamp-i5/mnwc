@@ -7,6 +7,7 @@ import { RiotAutoCheck } from "@/components/riot-forms";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import { getVerification, isRiotEnabled } from "@/lib/riot/server";
+import { avatarUrl } from "@/lib/storage-url";
 
 /** Comprueba la cuenta pendiente desde cualquier página. */
 async function RiotCheck({ userId }: { userId: string }) {
@@ -48,6 +49,7 @@ export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
       )}
       <AccountMenu
         username={anonymized ? null : (profile?.nombre_usuario ?? null)}
+        avatarUrl={anonymized ? null : avatarUrl(profile?.avatar_ruta)}
         anonymized={anonymized}
       />
     </div>

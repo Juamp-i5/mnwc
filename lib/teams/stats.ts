@@ -1,4 +1,5 @@
 import "server-only";
+import { logoUrl } from "@/lib/storage-url";
 import { createClient } from "@/lib/supabase/server";
 import { type RankingSort } from "@/lib/teams/ranking";
 
@@ -39,9 +40,19 @@ export async function getRanking({
   const { data, error } = await request.order("nombre");
   if (error) fail(error);
 
+  // La vista no trae el logo: se pide aparte, por equipo.
+  const slugs = data.map(({ slug }) => slug!);
+  const logos =
+    slugs.length === 0
+      ? { data: [], error: null }
+      : await supabase.from("equipos").select("slug, logo_ruta").in("slug", slugs);
+  if (logos.error) fail(logos.error);
+  const logoBySlug = new Map(logos.data.map(({ slug, logo_ruta }) => [slug, logo_ruta]));
+
   return data.map((row) => ({
     name: row.nombre,
     slug: row.slug,
+    logoUrl: logoUrl(logoBySlug.get(row.slug!)),
     isDissolved: row.disuelto_en !== null,
     played: row.jugadas!,
     won: row.ganadas!,
@@ -80,7 +91,7 @@ export async function getTournamentPodium(slug: string) {
 
   const { data: entries, error: entriesError } = await supabase
     .from("inscripciones")
-    .select("lugar, equipos(nombre, slug)")
+    .select("lugar, equipos(nombre, slug, logo_ruta)")
     .eq("torneo_id", tournament.id)
     .eq("estado", "confirmada")
     .lte("lugar", 3)
@@ -93,7 +104,11 @@ export async function getTournamentPodium(slug: string) {
     startsAt: tournament.inicio_en,
     places: entries.map((entry) => ({
       place: entry.lugar!,
-      team: { name: entry.equipos.nombre, slug: entry.equipos.slug },
+      team: {
+        name: entry.equipos.nombre,
+        slug: entry.equipos.slug,
+        logoUrl: logoUrl(entry.equipos.logo_ruta),
+      },
     })),
   };
 }

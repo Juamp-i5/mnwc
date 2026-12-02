@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -135,8 +136,9 @@ async function Ranking({ searchParams }: { searchParams: SearchParams }) {
                   <th scope="row" className="sticky left-12 bg-background px-3 py-2.5 text-left font-semibold">
                     <Link
                       href={`/equipos/${team.slug}`}
-                      className="decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+                      className="inline-flex items-center gap-2.5 decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
                     >
+                      <TeamBadge name={team.name} logoUrl={team.logoUrl} size={28} />
                       {team.name}
                     </Link>
                     {team.isDissolved && (
