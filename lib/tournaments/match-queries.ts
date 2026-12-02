@@ -13,12 +13,12 @@ function fail(error: unknown): never {
   throw new Error("No se pudieron leer los partidos", { cause: error });
 }
 
-const SIDE = "id, inscripciones(equipos(id, nombre, slug))";
+const SIDE = "id, inscripciones(equipos(id, nombre, slug, logo_ruta))";
 const COLUMNS = `id, torneo_id, etapa_id, grupo, etapas(tipo), llave, ronda, posicion, mejor_de, programado_en, estado, motivo_revision, juegos_a, juegos_b, por_ausencia, ganador_id, a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
 
 type Side = {
   id: number;
-  inscripciones: { equipos: { id: number; nombre: string; slug: string } };
+  inscripciones: { equipos: { id: number; nombre: string; slug: string; logo_ruta: string | null } };
 } | null;
 
 type Row = {
