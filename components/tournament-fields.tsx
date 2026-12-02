@@ -1,3 +1,4 @@
+import { FormSection } from "@/components/form-section";
 import {
   InputField,
   SelectField,
@@ -26,11 +27,11 @@ function Group({
   title: string;
   children: React.ReactNode;
 }) {
+  const id = `torneo-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
-    <fieldset className="grid gap-4 rounded-xl border bg-card p-4">
-      <legend className="px-1 font-semibold">{title}</legend>
+    <FormSection group id={id} title={title}>
       {children}
-    </fieldset>
+    </FormSection>
   );
 }
 
