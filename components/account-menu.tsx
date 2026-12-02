@@ -79,6 +79,9 @@ export function AccountMenu({
                 <DropdownMenuItem asChild>
                   <Link href="/notificaciones">Notificaciones</Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/soporte">Soporte</Link>
+                </DropdownMenuItem>
               </>
             )}
           </>
