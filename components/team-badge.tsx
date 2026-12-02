@@ -1,7 +1,10 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Logo del equipo o, sin él, sus iniciales sobre un color fijo por nombre. */
+/**
+ * El logo del equipo tal cual, sin recuadro. Sin logo, un escudo con sus
+ * iniciales.
+ */
 export function TeamBadge({
   name,
   logoUrl,
@@ -10,34 +13,47 @@ export function TeamBadge({
 }: {
   name: string;
   logoUrl?: string | null;
-  /** En píxeles; className debe dar el mismo tamaño si lo cambia. */
+  /** En píxeles. */
   size?: number;
   className?: string;
 }) {
-  const shared = cn("shrink-0 rounded-md", className);
-  const style = { width: size, height: size };
   if (logoUrl) {
     return (
-      // Sin optimizar: viene de Storage, ya limitada en tamaño.
+      // Sin optimizar: viene de Storage, ya limitado en tamaño.
       <Image
         src={logoUrl}
         alt=""
         width={size}
         height={size}
         unoptimized
-        style={style}
-        className={cn(shared, "object-cover")}
+        style={{ width: size, height: size }}
+        className={cn("shrink-0 object-contain", className)}
       />
     );
   }
   return (
-    <span
+    <svg
       aria-hidden
-      style={{ ...style, fontSize: Math.max(10, Math.round(size * 0.38)) }}
-      className={cn(shared, "grid place-items-center bg-secondary font-bold text-secondary-foreground")}
+      viewBox="0 0 24 24"
+      style={{ width: size, height: size }}
+      className={cn("shrink-0", className)}
     >
-      {initials(name)}
-    </span>
+      <path
+        d="M12 1.6 3.5 4.7v6.4c0 5.4 3.6 9.9 8.5 11.3 4.9-1.4 8.5-5.9 8.5-11.3V4.7z"
+        className="fill-secondary stroke-border"
+        strokeWidth="0.8"
+      />
+      <text
+        x="12"
+        y="13.4"
+        textAnchor="middle"
+        dominantBaseline="middle"
+        className="fill-secondary-foreground font-bold"
+        style={{ fontSize: initials(name).length > 1 ? 7 : 8.5 }}
+      >
+        {initials(name)}
+      </text>
+    </svg>
   );
 }
 
