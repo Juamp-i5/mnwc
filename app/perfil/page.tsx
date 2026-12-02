@@ -17,7 +17,6 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
-import { ListingForm } from "@/components/transfers/listing-form";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
@@ -160,7 +159,27 @@ async function ProfileForm() {
         </ActionForm>
       </FormSection>
 
-      <ListingForm listing={listing} servers={servers} />
+      <FormSection
+        id="fichajes-duo"
+        title="Fichajes y duo"
+        description="Tu ficha para buscar equipo y tu anuncio para buscar duo se publican en sus apartados."
+      >
+        <p className="text-sm text-muted-foreground">
+          {listing
+            ? "Tienes una ficha publicada en Fichajes."
+            : "No tienes una ficha publicada en Fichajes."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/fichajes/publicar">
+              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar en Fichajes"}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/duo/publicar">Publicar en duo</Link>
+          </Button>
+        </div>
+      </FormSection>
 
       <FormSection id="redes" title="Redes" description="Se muestran en tu perfil público con su logo.">
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">

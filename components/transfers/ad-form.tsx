@@ -16,12 +16,14 @@ type Ad = Awaited<ReturnType<typeof getTeamAd>>;
 /** El anuncio del equipo en fichajes: publicarlo, cambiarlo o retirarlo. */
 export function AdForm({
   teamId,
+  teamName,
   ad,
   servers,
   teamServers,
   ranks,
 }: {
   teamId: number;
+  teamName: string;
   ad: Ad;
   servers: Server[];
   teamServers: string[];
@@ -30,8 +32,8 @@ export function AdForm({
   const rankOptions: Option[] = [["", "Cualquiera"], ...ranks.map(({ id, name }): Option => [id, name])];
   return (
     <FormSection
-      id="anuncio"
-      title="Anuncio de fichaje"
+      id={`anuncio-${teamId}`}
+      title={`Busco jugadores: ${teamName}`}
       description={
         ad
           ? "Tu equipo está en Fichajes. Cámbialo o retíralo cuando quieras."
@@ -55,14 +57,14 @@ export function AdForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             name="rango_min_id"
-            id="anuncio_rango_min"
+            id={`anuncio_${teamId}_rango_min`}
             label="Rango de SoloQ: desde"
             options={rankOptions}
             defaultValue={ad?.minRankId ?? ""}
           />
           <SelectField
             name="rango_max_id"
-            id="anuncio_rango_max"
+            id={`anuncio_${teamId}_rango_max`}
             label="Rango de SoloQ: hasta"
             options={rankOptions}
             defaultValue={ad?.maxRankId ?? ""}
@@ -75,17 +77,17 @@ export function AdForm({
           checked={ad?.languages}
         />
         <div className="grid gap-2">
-          <Label htmlFor="anuncio_descripcion">Descripción</Label>
+          <Label htmlFor={`anuncio_${teamId}_descripcion`}>Descripción</Label>
           <Textarea
-            id="anuncio_descripcion"
+            id={`anuncio_${teamId}_descripcion`}
             name="descripcion"
             rows={4}
             maxLength={2000}
             required
             defaultValue={ad?.description ?? ""}
-            aria-describedby="anuncio_descripcion_ayuda"
+            aria-describedby={`anuncio_${teamId}_descripcion_ayuda`}
           />
-          <p id="anuncio_descripcion_ayuda" className="text-xs text-muted-foreground">
+          <p id={`anuncio_${teamId}_descripcion_ayuda`} className="text-xs text-muted-foreground">
             Puedes poner enlaces, por ejemplo a su Discord.
           </p>
         </div>
