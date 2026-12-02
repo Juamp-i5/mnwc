@@ -20,6 +20,9 @@ const HREFS = {
   duo_postulacion: "/duo/publicar",
   duo_aceptada: "/duo",
   duo_rechazada: "/duo",
+  ticket_nuevo: "/soporte",
+  ticket_respondido: "/soporte",
+  ticket_cerrado: "/soporte",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
@@ -97,6 +100,31 @@ export function isDuoNotification(type: NotificationType): type is DuoNotificati
   return type.startsWith("duo_");
 }
 
+export type TicketNotificationType = Extract<NotificationType, `ticket_${string}`>;
+
+/** subject: el asunto del ticket; null si ya no se puede ver. */
+const TICKET_TEXTS = {
+  ticket_nuevo: {
+    text: (subject: string) => `Nuevo ticket de soporte: «${subject}».`,
+    fallback: "Llegó un ticket de soporte.",
+  },
+  ticket_respondido: {
+    text: (subject: string) => `Un admin respondió tu ticket «${subject}».`,
+    fallback: "Un admin respondió uno de tus tickets.",
+  },
+  ticket_cerrado: {
+    text: (subject: string) => `Un admin cerró tu ticket «${subject}».`,
+    fallback: "Un admin cerró uno de tus tickets.",
+  },
+} satisfies Record<
+  TicketNotificationType,
+  { text: (subject: string) => string; fallback: string }
+>;
+
+export function isTicketNotification(type: NotificationType): type is TicketNotificationType {
+  return type.startsWith("ticket_");
+}
+
 export type MatchNotificationType = Exclude<
   NotificationType,
   | ScrimNotificationType
@@ -106,6 +134,7 @@ export type MatchNotificationType = Exclude<
   | "inscripcion_torneo"
   | "premio_pagado"
   | DuoNotificationType
+  | TicketNotificationType
 >;
 
 const MATCH_TEXTS = {
@@ -188,6 +217,7 @@ export type NotificationContent =
       ref?: string;
     }
   | { type: DuoNotificationType; player: string | null }
+  | { type: TicketNotificationType; subject: string | null; ref?: string }
   // prize es null si ya no puede ver el pago.
   | {
       type: "premio_pagado";
@@ -236,6 +266,12 @@ export function describeNotification(
     case "duo_rechazada": {
       const { text, fallback } = DUO_TEXTS[content.type];
       return { text: content.player ? text(content.player) : fallback, status: null };
+    }
+    case "ticket_nuevo":
+    case "ticket_respondido":
+    case "ticket_cerrado": {
+      const { text, fallback } = TICKET_TEXTS[content.type];
+      return { text: content.subject ? text(content.subject) : fallback, status: null };
     }
     case "partido_listo":
     case "resultado_reportado":

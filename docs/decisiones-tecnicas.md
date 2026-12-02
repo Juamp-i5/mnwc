@@ -149,6 +149,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Cada jugador marca bloques de hasta 24 horas como disponible, quizás u ocupado, con nota opcional, desde `/calendario`. Sus bloques no se enciman (restricción de exclusión en la base); para cambiar uno, se borra y se vuelve a marcar.
 - Supuesto: no es pública. La ven el dueño y sus compañeros de algún equipo activo, en la tabla «Disponibilidad del equipo» del calendario del equipo. Al eliminar la cuenta, sus bloques se borran.
 
+## Soporte (1 dic 2026)
+
+- `/soporte`: cualquier jugador abre un ticket (reseña, sugerencia o reporte) con asunto y mensaje; en un reporte puede señalar a un jugador o equipo. Es una conversación privada entre quien lo abrió y los admins; los admins ven todos y los filtran por estado.
+- Estado: abierto (espera a un admin), respondido (espera al jugador) y cerrado. Solo un admin cierra; cerrado no recibe mensajes. Los mensajes no se editan ni se borran.
+- Avisos: a los admins cuando llega un ticket; al jugador cuando un admin responde o cierra.
+- Supuesto: sin archivos adjuntos.
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
