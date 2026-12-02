@@ -43,7 +43,7 @@ select lives_ok($$select public.guardar_redes_perfil('{"kick": "lobo", "x": "", 
 select results_eq('select pg_temp.redes(1)', $$values ('kick lobo')$$,
   'Reemplaza todas: las vacías se quitan');
 
-select throws_ok($$select public.guardar_redes_perfil('{"facebook": "lobo"}')$$, '23514',
+select throws_ok($$select public.guardar_redes_perfil('{"myspace": "lobo"}')$$, '23514',
   null, 'Una red que no existe falla');
 select throws_ok($$select public.guardar_redes_perfil('{"x": "https://x.com/lobo"}')$$, '23514',
   null, 'Un enlace en lugar del usuario falla');

@@ -169,6 +169,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Sale de la identidad de Discord (al entrar con Discord o al pulsar «Vincular Discord» en Editar perfil): lo confirma Discord y no se escribe a mano. Se puede desvincular solo si la cuenta tiene otra forma de entrar.
 - Requiere activar la vinculación manual de cuentas en Supabase (Auth › «Allow manual linking»; `enable_manual_linking` en `supabase/config.toml`).
 
+## Redes flexibles (decidido con Carlos, 1 dic 2026)
+
+- Catálogo de 28 redes, agrupadas en globales, China, Corea y Japón, y otras. Vive en `lib/profile/social-networks.ts`; la base solo acepta sus códigos (`redes_perfiles_red_ck`, `redes_equipos_red_ck`). Agregar una red: una línea ahí y otra en esos CHECK.
+- Cada perfil o equipo muestra solo las que agrega, hasta 8 (lo revisa también la base).
+- Las redes sin página de perfil (WeChat, QQ, LINE, KakaoTalk, Douyin, Xiaohongshu, Kuaishou) se copian al picarles, como Discord.
+- Logos de Simple Icons; Douyin usa el de TikTok (misma marca). Huya, DouYu, SOOP, CHZZK y Trovo salen con su inicial hasta tener su logo oficial.
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.

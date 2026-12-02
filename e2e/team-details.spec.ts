@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, text } from "./fixtures";
 import { addMember } from "./registrations";
 import { createTeam } from "./teams";
+import { addSocial } from "./social";
 
 // Un tag que no choque con el de otra prueba en paralelo.
 function uniqueTag() {
@@ -21,7 +22,7 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   await details.getByLabel("Enfoque").selectOption("academia");
   await details.getByRole("checkbox", { name: /^EUW/ }).check();
   await details.getByRole("checkbox", { name: /^LAN/ }).uncheck();
-  await details.getByLabel("Twitch").fill("@lobos_lan");
+  await (await addSocial(details, "Twitch")).fill("@lobos_lan");
   await details.getByRole("button", { name: "Guardar datos" }).click();
   await expect(details.getByText("Datos guardados.")).toBeVisible();
   await expect(details.getByLabel("Tag", { exact: true })).toHaveValue(tag);

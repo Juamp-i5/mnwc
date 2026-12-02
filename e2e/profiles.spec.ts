@@ -1,6 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
+import { addSocial } from "./social";
 import { createTeam } from "./teams";
 
 test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
@@ -14,16 +15,19 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
 
   await page.goto("/perfil");
   const links = page.getByRole("region", { name: "Redes" });
-  await links.getByLabel("Twitch").fill("https://twitch.tv/lobo");
+  const twitch = await addSocial(links, "Twitch");
+  await twitch.fill("https://twitch.tv/lobo");
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(
     links.getByText("Escribe solo el usuario de Twitch, sin el enlace."),
   ).toBeVisible();
-  await links.getByLabel("Twitch").fill("@lobo_rojo");
-  await links.getByLabel("X").fill("lobo.rojo");
+  await twitch.fill("@lobo_rojo");
+  await (await addSocial(links, "X")).fill("lobo.rojo");
+  // Una red sin página de perfil se copia al picarle.
+  await (await addSocial(links, "WeChat")).fill("lobo_cn");
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
-  await expect(links.getByLabel("Twitch")).toHaveValue("lobo_rojo");
+  await expect(links.getByLabel("Twitch", { exact: true })).toHaveValue("lobo_rojo");
 
   // Sin sesión, desde el roster del equipo.
   await visitor.goto(team.path);
@@ -48,8 +52,12 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
     text(visitor, "Todavía sin podios en torneos terminados."),
   ).toBeVisible();
 
+  await expect(
+    visitor.getByRole("button", { name: "Copiar el WeChat lobo_cn" }),
+  ).toBeVisible();
+
   // Quitar una red la saca del perfil.
-  await links.getByLabel("X").fill("");
+  await links.getByRole("button", { name: "Quitar X" }).click();
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
   await visitor.reload();
@@ -85,7 +93,7 @@ test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
   await page.getByRole("link", { name: "Editar perfil" }).click();
   await expect(page).toHaveURL("/perfil");
   const links = page.getByRole("region", { name: "Redes" });
-  await links.getByLabel("Kick").fill("mi_canal");
+  await (await addSocial(links, "Kick")).fill("mi_canal");
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
 
