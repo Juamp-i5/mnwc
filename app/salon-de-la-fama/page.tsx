@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { TournamentDate } from "@/components/tournament-date";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -79,8 +80,9 @@ async function AllTime() {
           <div className="grid min-w-0">
             <Link
               href={`/equipos/${team.slug}`}
-              className="font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+              className="inline-flex items-center gap-2.5 font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
             >
+              <TeamBadge name={team.name} logoUrl={team.logoUrl} size={32} />
               {team.name}
             </Link>
             {team.isDissolved && (
@@ -147,10 +149,11 @@ async function TournamentPodium({ slug }: { slug: string }) {
                       <Link
                         href={`/equipos/${team.slug}`}
                         className={cn(
-                          "font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline",
+                          "inline-flex items-center gap-2 font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline",
                           place === 1 && "text-lg",
                         )}
                       >
+                        <TeamBadge name={team.name} logoUrl={team.logoUrl} size={place === 1 ? 40 : 32} />
                         {team.name}
                       </Link>
                     </li>

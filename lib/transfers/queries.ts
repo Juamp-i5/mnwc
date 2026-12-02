@@ -36,7 +36,7 @@ export async function getTeamAds(filters: TransferFilters = {}) {
   let request = supabase
     .from("anuncios_equipos")
     .select(
-      "id, equipo_id, roles, servidores, idiomas, descripcion, rango_min_id, rango_max_id, actualizado_en, rango_min:rangos!anuncios_equipos_rango_min_id_fkey(liga, division), rango_max:rangos!anuncios_equipos_rango_max_id_fkey(liga, division), equipos!inner(nombre, slug, tag, disuelto_en)",
+      "id, equipo_id, roles, servidores, idiomas, descripcion, rango_min_id, rango_max_id, actualizado_en, rango_min:rangos!anuncios_equipos_rango_min_id_fkey(liga, division), rango_max:rangos!anuncios_equipos_rango_max_id_fkey(liga, division), equipos!inner(nombre, slug, tag, logo_ruta, disuelto_en)",
     )
     .is("equipos.disuelto_en", null);
   if (filters.role) request = request.contains("roles", [filters.role]);

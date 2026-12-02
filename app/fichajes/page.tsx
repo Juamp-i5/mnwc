@@ -12,6 +12,7 @@ import { MembershipFields } from "@/components/membership-fields";
 import { RoleTags } from "@/components/role-tags";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -19,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getSession } from "@/lib/auth/session";
 import { LANGUAGE_CODES, languageName } from "@/lib/profile/details";
 import { isServerCode } from "@/lib/riot/servers";
+import { logoUrl } from "@/lib/storage-url";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
 import { getMyTeams } from "@/lib/teams/queries";
@@ -76,7 +78,8 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
         return (
           <li key={ad.id} className="grid gap-3 rounded-xl border bg-card p-4">
             <div className="grid gap-1">
-              <h3 className="break-words text-lg font-semibold">
+              <h3 className="flex items-center gap-3 break-words text-lg font-semibold">
+                <TeamBadge name={ad.team.nombre} logoUrl={logoUrl(ad.team.logo_ruta)} size={40} />
                 <Link
                   href={`/equipos/${ad.team.slug}`}
                   className="underline-offset-4 hover:underline"

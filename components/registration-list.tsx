@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { cancelRegistration, releasePlayer } from "@/app/torneos/actions";
+import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { TeamBadge } from "@/components/team-badge";
 import { PlayerRank } from "@/components/player-rank";
 import { ReasonField } from "@/components/reason-field";
+import { logoUrl } from "@/lib/storage-url";
 import { formatMembership } from "@/lib/teams/format";
 import { type Tournament } from "@/lib/tournaments/queries";
 import {
@@ -22,8 +25,9 @@ function RegisteredTeam({
     <li className="grid gap-3 p-4">
       <Link
         href={`/equipos/${team.slug}`}
-        className="w-fit break-words font-medium underline-offset-4 hover:underline"
+        className="flex w-fit items-center gap-3 break-words font-medium underline-offset-4 hover:underline"
       >
+        <TeamBadge name={team.nombre} logoUrl={logoUrl(team.logo_ruta)} size={36} />
         {team.nombre}
       </Link>
       <details>
@@ -36,7 +40,14 @@ function RegisteredTeam({
               key={player.userId}
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
             >
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar
+                  url={player.avatarUrl}
+                  username={player.username}
+                  size={32}
+                  className="size-8 text-sm"
+                />
+                <div className="min-w-0">
                 <p className="break-all">{player.username}</p>
                 <p className="text-sm text-muted-foreground">
                   {formatMembership(player.type, player.role)} ·{" "}
@@ -45,6 +56,7 @@ function RegisteredTeam({
                     updatedAt={player.rankUpdatedAt}
                   />
                 </p>
+                </div>
               </div>
               {canManage && (
                 <ConfirmDialog

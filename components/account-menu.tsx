@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import {
@@ -17,9 +18,11 @@ import {
  */
 export function AccountMenu({
   username,
+  avatarUrl,
   anonymized,
 }: {
   username: string | null;
+  avatarUrl: string | null;
   anonymized: boolean;
 }) {
   const initial = (username ?? "?").charAt(0).toUpperCase();
@@ -27,12 +30,24 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-0.5 text-sm font-medium transition-colors hover:bg-accent sm:pr-3">
-        <span
-          aria-hidden
-          className="grid size-9 place-items-center rounded-full bg-primary/20 font-semibold"
-        >
-          {initial}
-        </span>
+        {avatarUrl ? (
+          // Sin optimizar: viene de Storage, ya limitada a 1 MB.
+          <Image
+            src={avatarUrl}
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            className="size-9 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-9 place-items-center rounded-full bg-primary/20 font-semibold"
+          >
+            {initial}
+          </span>
+        )}
         <span className="sr-only">Menú de cuenta</span>
         {username && (
           <span className="hidden max-w-36 truncate sm:inline">{username}</span>
