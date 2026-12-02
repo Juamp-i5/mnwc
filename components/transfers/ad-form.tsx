@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormSection } from "@/components/form-section";
 import { SelectField, type Option } from "@/components/form-fields";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LANGUAGE_CODES, languageName } from "@/lib/profile/details";
@@ -42,17 +42,17 @@ export function AdForm({
     >
       <ActionForm action={publishAd} submitLabel={ad ? "Guardar anuncio" : "Publicar anuncio"}>
         <input type="hidden" name="equipo_id" value={teamId} />
-        <CheckboxGroup
+        <MultiSelect
           name="roles"
           legend="Roles que buscan"
           options={Object.entries(TRANSFER_ROLES)}
-          checked={ad?.roles}
+          selected={ad?.roles}
         />
-        <CheckboxGroup
+        <MultiSelect
           name="servidores"
           legend="Servidores"
           options={servers.map(({ code }) => [code, code])}
-          checked={ad?.servers ?? teamServers}
+          selected={ad?.servers ?? teamServers}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
@@ -70,11 +70,11 @@ export function AdForm({
             defaultValue={ad?.maxRankId ?? ""}
           />
         </div>
-        <CheckboxGroup
+        <MultiSelect
           name="idiomas"
           legend="Idiomas del equipo"
           options={LANGUAGE_CODES.map((code) => [code, languageName(code)])}
-          checked={ad?.languages}
+          selected={ad?.languages}
         />
         <div className="grid gap-2">
           <Label htmlFor={`anuncio_${teamId}_descripcion`}>Descripción</Label>

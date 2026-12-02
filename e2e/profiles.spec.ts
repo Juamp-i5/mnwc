@@ -3,6 +3,7 @@ import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
 import { addSocial } from "./social";
 import { createTeam } from "./teams";
+import { pick, unpick } from "./pick";
 
 test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   newPlayer,
@@ -129,8 +130,8 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   const data = page.getByRole("region", { name: "Datos" });
   await data.getByLabel("Nacionalidad").selectOption("MX");
   await data.getByLabel("Servidor principal").selectOption("LAN");
-  await data.getByRole("checkbox", { name: "Español" }).check();
-  await data.getByRole("checkbox", { name: "Inglés" }).check();
+  await pick(data, "Idiomas", "Español");
+  await pick(data, "Idiomas", "Inglés");
   await data.getByLabel("Fecha de nacimiento").fill("2008-05-20");
   await data.getByLabel("Celular").fill("5512345678");
   await data.getByRole("button", { name: "Guardar datos" }).click();

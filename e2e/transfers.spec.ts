@@ -1,6 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test } from "./fixtures";
 import { createTeam } from "./teams";
+import { pick, unpick } from "./pick";
 
 test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", async ({
   newPlayer,
@@ -15,8 +16,8 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   await owner.page.getByRole("link", { name: "Publicar en fichajes" }).click();
   await expect(owner.page).toHaveURL("/fichajes/publicar");
   const ad = owner.page.getByRole("region", { name: `Busco jugadores: ${team.name}` });
-  await ad.getByRole("checkbox", { name: "Jungla" }).check();
-  await ad.getByRole("checkbox", { name: "Coach" }).check();
+  await pick(ad, "Roles que buscan", "Jungla");
+  await pick(ad, "Roles que buscan", "Coach");
   await ad
     .getByRole("textbox", { name: "Descripción" })
     .fill("Buscamos jungla. Únete: https://discord.gg/ejemplo");
@@ -41,8 +42,8 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   const listing = player.page.getByRole("region", { name: "Busco equipo" });
   await listing.getByRole("combobox", { name: "Rol principal" }).selectOption("jungla");
   await listing.getByRole("combobox", { name: "Segundo rol (opcional)" }).selectOption("top");
-  await listing.getByRole("checkbox", { name: "LAN" }).check();
-  await listing.getByRole("checkbox", { name: "Noche" }).check();
+  await pick(listing, "Servidores donde juegas", "LAN");
+  await pick(listing, "Disponibilidad", "Noche");
   await listing.getByRole("button", { name: "Publicar ficha" }).click();
   await expect(listing.getByText("Ficha publicada.")).toBeVisible();
 

@@ -5,6 +5,7 @@ import { expect, test } from "./fixtures";
 import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, type Player } from "./teams";
 import { inDays } from "./tournaments";
+import { pick, unpick } from "./pick";
 
 /** Publica una scrim en dos días y devuelve su ruta. */
 async function publishScrim(page: Page, team: string) {
@@ -153,15 +154,15 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
   const hostTeam = await createTeam(host.page);
   // El anfitrión juega en LAN y NA.
   const details = host.page.getByRole("region", { name: "Datos del equipo" });
-  await details.getByRole("checkbox", { name: /^NA/ }).check();
+  await pick(details, "Servidores", "NA");
   await details.getByRole("button", { name: "Guardar datos" }).click();
   await expect(details.getByText("Datos guardados.")).toBeVisible();
 
   await host.page.goto("/scrims/crear");
   await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
   await host.page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
-  await host.page.getByRole("checkbox", { name: "LAN" }).check();
-  await host.page.getByRole("checkbox", { name: "NA" }).check();
+  await pick(host.page.locator("main"), "Servidores", "LAN");
+  await pick(host.page.locator("main"), "Servidores", "NA");
   await host.page.getByRole("button", { name: "Publicar scrim" }).click();
   await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
   const path = new URL(host.page.url()).pathname;

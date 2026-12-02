@@ -17,7 +17,7 @@ import { ImageUploadForm } from "@/components/image-upload-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
@@ -125,11 +125,11 @@ async function ProfileForm() {
               defaultValue={details.server ?? ""}
             />
           </FieldRow>
-          <CheckboxGroup
+          <MultiSelect
             name="idiomas"
             legend="Idiomas"
             options={LANGUAGE_CODES.map((code) => [code, languageName(code)])}
-            checked={details.languages}
+            selected={details.languages}
           />
           <FieldRow>
             <div className="grid content-start gap-2">

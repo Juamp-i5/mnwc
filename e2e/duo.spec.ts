@@ -1,6 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
+import { pick, unpick } from "./pick";
 
 test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async ({
   newPlayer,
@@ -18,7 +19,7 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
   await expect(host.page).toHaveURL("/duo/publicar");
   const mine = host.page.getByRole("region", { name: "Tu anuncio" });
   await mine.getByRole("combobox", { name: "Tu rol" }).selectOption("adc");
-  await mine.getByRole("checkbox", { name: "Support" }).check();
+  await pick(mine, "Roles que buscas en tu duo", "Support");
   await mine.getByRole("checkbox", { name: "Tengo micrófono" }).check();
   await mine
     .getByRole("textbox", { name: "Nota (opcional)" })

@@ -19,7 +19,7 @@ import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { RoleIcon } from "@/components/role-icon";
 import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { TeamBadge } from "@/components/team-badge";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
 import { Button } from "@/components/ui/button";
@@ -384,17 +384,12 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
               De 2 a 4 letras o números. Vacío, el equipo no lleva tag.
             </p>
           </div>
-          <CheckboxGroup
+          <MultiSelect
             name="servidores"
             legend="Servidores"
             hint="Donde juega el equipo: al menos uno. Las scrims se juegan entre equipos del mismo servidor; los torneos, por ahora, solo en LAN."
-            options={servers.map(({ code, name }) => [
-              code,
-              <span key={code}>
-                <span className="font-semibold">{code}</span> · {name}
-              </span>,
-            ])}
-            checked={team.servers}
+            options={servers.map(({ code, name }) => [code, `${code} · ${name}`])}
+            selected={team.servers}
           />
           <div className="grid gap-2">
             <Label htmlFor="enfoque">Enfoque</Label>

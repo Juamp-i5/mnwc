@@ -8,7 +8,7 @@ import { FormPage } from "@/components/form-page";
 import { FieldRow, FormSection } from "@/components/form-section";
 import { DateTimeField } from "@/components/local-time";
 import { SiteHeader } from "@/components/site-header";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
 import { SCRIM_FORMATS } from "@/lib/scrims/status";
@@ -54,7 +54,7 @@ async function PublishForm() {
           options={captained.map(({ team }): Option => [team.id, team.nombre])}
         />
         {servers.length > 1 && (
-          <CheckboxGroup
+          <MultiSelect
             name="servidores"
             legend="Servidores"
             hint="Dónde buscas scrim, de los servidores de tu equipo. Sin marcar ninguno, en todos. Quien la acepte elige en cuál se juega."
