@@ -354,8 +354,8 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
         </p>
         <div>
           <Button asChild variant="outline">
-            <Link href="/fichajes/publicar">
-              {ad ? "Cambiar el anuncio en Fichajes" : "Publicar en Fichajes"}
+            <Link href="/fichajes/anuncio">
+              {ad ? "Cambiar el anuncio en Fichajes" : "Crear anuncio en Fichajes"}
             </Link>
           </Button>
         </div>

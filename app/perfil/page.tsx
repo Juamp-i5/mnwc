@@ -173,8 +173,8 @@ async function ProfileForm() {
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link href="/fichajes/publicar">
-              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar en Fichajes"}
+            <Link href="/fichajes/ficha">
+              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar mi ficha en Fichajes"}
             </Link>
           </Button>
           <Button asChild variant="outline">

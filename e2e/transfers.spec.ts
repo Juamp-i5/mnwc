@@ -13,8 +13,8 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
 
   // El equipo publica su anuncio desde Fichajes.
   await owner.page.goto("/fichajes");
-  await owner.page.getByRole("link", { name: "Publicar en fichajes" }).click();
-  await expect(owner.page).toHaveURL("/fichajes/publicar");
+  await owner.page.getByRole("link", { name: "Crear anuncio" }).click();
+  await expect(owner.page).toHaveURL("/fichajes/anuncio");
   const ad = owner.page.getByRole("region", { name: `Busco jugadores: ${team.name}` });
   await pick(ad, "Roles que buscan", "Jungla");
   await pick(ad, "Roles que buscan", "Coach");
@@ -37,8 +37,11 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   await visitor.goto("/fichajes?rol=support");
   await expect(teams.getByRole("link", { name: team.name })).toHaveCount(0);
 
-  // El jugador publica su ficha, también desde Fichajes.
-  await player.page.goto("/fichajes/publicar");
+  // El jugador publica su ficha desde la sección de jugadores, con su propio botón.
+  await player.page.goto("/fichajes?ver=jugadores");
+  await expect(player.page.getByRole("link", { name: "Crear anuncio" })).toHaveCount(0);
+  await player.page.getByRole("link", { name: "Publicar mi ficha" }).click();
+  await expect(player.page).toHaveURL("/fichajes/ficha");
   const listing = player.page.getByRole("region", { name: "Busco equipo" });
   await listing.getByRole("combobox", { name: "Rol principal" }).selectOption("jungla");
   await listing.getByRole("combobox", { name: "Segundo rol (opcional)" }).selectOption("top");
@@ -73,5 +76,6 @@ test("fichajes es accesible", async ({ page }) => {
 test("publicar en fichajes es accesible", async ({ newPlayer }) => {
   const { page } = await newPlayer();
   await createTeam(page);
-  await checkAccessibility(page, "/fichajes/publicar");
+  await checkAccessibility(page, "/fichajes/anuncio");
+  await checkAccessibility(page, "/fichajes/ficha");
 });

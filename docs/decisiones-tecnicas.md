@@ -182,6 +182,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Anuncio de equipo (uno por equipo): lo publica o retira el propietario o un manager. Roles buscados (de juego, coach, staff o manager), servidores, rango de SoloQ, idiomas y descripción con enlaces (solo http y https). Muestra el roster y la calificación del equipo. Se borra si el equipo se disuelve.
 - Ficha de jugador (una por jugador): roles en orden de prioridad (hasta tres), servidores, disponibilidad y nota. El rango, las cuentas y los idiomas salen de su perfil; el contacto, de su perfil público. Se borra si elimina su cuenta.
 - Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
+- Secciones separadas (2 dic 2026, pedido de Carlos): barra lateral con «Equipos» y «Jugadores», cada una con su propio botón para publicar. «Crear anuncio» lleva a `/fichajes/anuncio` (anuncio del equipo) y «Publicar mi ficha» a `/fichajes/ficha`; las dos piden sesión.
 - Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
 
 ## Brackets (decidido 26 nov 2026)
