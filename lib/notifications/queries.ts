@@ -3,6 +3,7 @@ import { cache } from "react";
 import {
   isMatchNotification,
   isDuoNotification,
+  isTicketNotification,
   isScrimNotification,
   type InvitationStatus,
   type NotificationContent,
@@ -52,6 +53,7 @@ type Row = {
     monto_centavos: number;
     premios_torneo: { torneos: { nombre: string; slug: string } };
   } | null;
+  tickets_soporte: { id: number; asunto: string } | null;
   postulaciones_duo: {
     perfiles: { nombre_usuario: string };
     anuncios_duo: { perfiles: { nombre_usuario: string } };
@@ -67,6 +69,14 @@ type Row = {
 // Los CHECK de la base garantizan estos valores.
 function toContent(row: Row): NotificationContent {
   const type = row.tipo as NotificationType;
+  if (isTicketNotification(type)) {
+    const ticket = row.tickets_soporte;
+    return {
+      type,
+      subject: ticket?.asunto ?? null,
+      ...(ticket && { ref: String(ticket.id) }),
+    };
+  }
   if (isDuoNotification(type)) {
     const application = row.postulaciones_duo;
     // A quien publicó le dice quién se postuló; al postulante, quién publicó.
@@ -143,7 +153,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre)))), pagos_premios(monto_centavos, premios_torneo!pagos_premios_premio_fk(torneos(nombre, slug))), postulaciones_duo(perfiles(nombre_usuario), anuncios_duo(perfiles(nombre_usuario)))",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre)))), pagos_premios(monto_centavos, premios_torneo!pagos_premios_premio_fk(torneos(nombre, slug))), postulaciones_duo(perfiles(nombre_usuario), anuncios_duo(perfiles(nombre_usuario))), tickets_soporte(id, asunto)",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })

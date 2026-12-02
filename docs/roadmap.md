@@ -88,6 +88,9 @@ Resolver antes de construir la función correspondiente.
 - Herramientas del manager o propietario (después).
 
 ### Comunicación
+
+> Hecho el 1 dic 2026: soporte por tickets (ver `decisiones-tecnicas.md`). Faltan los mensajes y Discord.
+
 - Soporte por tickets: reseñas, sugerencias, reportes.
 - Mensajes entre jugadores, dentro del equipo y entre capitanes rivales.
 - Integración con Discord.
