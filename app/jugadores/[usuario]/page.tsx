@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { openDirect } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { DetailColumns } from "@/components/detail-columns";
 import { Detail, DetailList } from "@/components/detail-list";
 import { Flag } from "@/components/flag";
+import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { RoleIcon } from "@/components/role-icon";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
@@ -132,6 +134,14 @@ async function ProfileContent({ params }: { params: Params }) {
         </div>
         <div className="grid justify-items-start gap-3 sm:justify-items-end">
           <SocialLinkList links={links} />
+          {session?.profile && !isMine && (
+            <OpenChatButton
+              action={openDirect}
+              fields={{ nombre_usuario: username }}
+              label="Enviar mensaje"
+              variant="default"
+            />
+          )}
           {isMine && (
             <div className="flex flex-wrap gap-2">
               <Button asChild>

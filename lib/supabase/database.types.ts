@@ -137,6 +137,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bloqueos": {
+                  Row: {
+                    "bloqueado_id": string,"creado_en": string,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bloqueado_id": string,"creado_en"?: string,"perfil_id": string
+                  }
+                  Update: {
+                    "bloqueado_id"?: string,"creado_en"?: string,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bloqueos_bloqueado_id_fkey"
+      columns: ["bloqueado_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bloqueos_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bloques_disponibilidad": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"estado": string,"fin_en": string,"id": number,"inicio_en": string,"nota": string | null,"perfil_id": string
@@ -192,6 +218,50 @@ isOneToOne: false
       columns: ["perfil_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversaciones": {
+                  Row: {
+                    "creado_en": string,"equipo_id": number | null,"id": number,"perfil_a_id": string | null,"perfil_b_id": string | null,"scrim_id": number | null,"tipo": string,"ultimo_mensaje_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"equipo_id"?: number | null,"id"?: never,"perfil_a_id"?: string | null,"perfil_b_id"?: string | null,"scrim_id"?: number | null,"tipo": string,"ultimo_mensaje_en"?: string | null
+                  }
+                  Update: {
+                    "creado_en"?: string,"equipo_id"?: number | null,"id"?: never,"perfil_a_id"?: string | null,"perfil_b_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string,"ultimo_mensaje_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversaciones_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "conversaciones_perfil_a_id_fkey"
+      columns: ["perfil_a_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_perfil_b_id_fkey"
+      columns: ["perfil_b_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_scrim_id_fkey"
+      columns: ["scrim_id"]
+isOneToOne: true
+      referencedRelation: "scrims"
       referencedColumns: ["id"]
     }
                   ]
@@ -518,6 +588,58 @@ isOneToOne: false
       columns: ["salida_por"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lecturas_conversacion": {
+                  Row: {
+                    "conversacion_id": number,"leido_hasta_id": number,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversacion_id": number,"leido_hasta_id": number,"perfil_id": string
+                  }
+                  Update: {
+                    "conversacion_id"?: number,"leido_hasta_id"?: number,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lecturas_conversacion_conversacion_id_fkey"
+      columns: ["conversacion_id"]
+isOneToOne: false
+      referencedRelation: "conversaciones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lecturas_conversacion_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mensajes": {
+                  Row: {
+                    "autor_id": string,"conversacion_id": number,"creado_en": string,"id": number,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autor_id": string,"conversacion_id": number,"creado_en"?: string,"id"?: never,"texto": string
+                  }
+                  Update: {
+                    "autor_id"?: string,"conversacion_id"?: number,"creado_en"?: string,"id"?: never,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mensajes_autor_id_fkey"
+      columns: ["autor_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_conversacion_id_fkey"
+      columns: ["conversacion_id"]
+isOneToOne: false
+      referencedRelation: "conversaciones"
       referencedColumns: ["id"]
     }
                   ]
@@ -1257,7 +1379,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "abrir_ticket":
+            "abrir_conversacion_directa":
+{ Args: { "p_nombre_usuario": string }; Returns: number
+                           },
+"abrir_conversacion_equipo":
+{ Args: { "p_equipo_id": number }; Returns: number
+                           },
+"abrir_conversacion_scrim":
+{ Args: { "p_scrim_id": number }; Returns: number
+                           },
+"abrir_ticket":
 { Args: { "p_asunto": string,"p_equipo_reportado"?: string,"p_jugador_reportado"?: string,"p_texto": string,"p_tipo": string }; Returns: number
                            },
 "aceptar_scrim":
@@ -1289,6 +1420,9 @@ isOneToOne: false
                            },
 "asignar_cargo":
 { Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"bloquear_jugador":
+{ Args: { "p_nombre_usuario": string }; Returns: undefined
                            },
 "borrar_disponibilidad":
 { Args: { "p_bloque_id": number }; Returns: undefined
@@ -1336,6 +1470,9 @@ isOneToOne: false
               "discord_id": string,"discord_usuario": string,"nombre_usuario": string
             }[]
                            },
+"contar_conversaciones_sin_leer":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
@@ -1347,6 +1484,9 @@ isOneToOne: false
                            },
 "crear_torneo":
 { Args: { "p_datos": Json,"p_slug": string }; Returns: number
+                           },
+"desbloquear_jugador":
+{ Args: { "p_nombre_usuario": string }; Returns: undefined
                            },
 "desempatar_etapa":
 { Args: { "p_etapa_id": number,"p_motivo": string,"p_participantes": (number)[] }; Returns: undefined
@@ -1362,6 +1502,9 @@ isOneToOne: false
                            },
 "editar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
+                           },
+"enviar_mensaje":
+{ Args: { "p_conversacion_id": number,"p_texto": string }; Returns: number
                            },
 "es_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1403,6 +1546,9 @@ isOneToOne: false
                            },
 "liberar_jugador":
 { Args: { "p_inscripcion_id": number,"p_jugador_id": string,"p_motivo": string }; Returns: undefined
+                           },
+"marcar_conversacion_leida":
+{ Args: { "p_conversacion_id": number }; Returns: undefined
                            },
 "marcar_disponibilidad":
 { Args: { "p_estado": string,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string }; Returns: number
