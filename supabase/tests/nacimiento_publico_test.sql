@@ -26,7 +26,7 @@ select public.actualizar_datos_perfil(
 reset role;
 
 select pg_temp.como();
-select is(public.nacimiento_publico(pg_temp.u(1)), null,
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(1)), null,
   'Por defecto la fecha de nacimiento no es pública');
 reset role;
 
@@ -34,23 +34,23 @@ select pg_temp.como(1);
 select public.actualizar_datos_perfil(
   p_fecha_nacimiento => '2008-05-20', p_celular => '+525512345678',
   p_mostrar_nacimiento => true);
-select is((select mostrar_nacimiento from public.perfiles_privados
-  where perfil_id = pg_temp.u(1)), true, 'El jugador la activa');
+select is((select fecha_nacimiento_publica from public.perfiles
+  where id = pg_temp.u(1)), '2008-05-20'::date, 'El jugador la activa');
 reset role;
 
 select pg_temp.como();
-select is(public.nacimiento_publico(pg_temp.u(1)), '2008-05-20'::date,
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(1)), '2008-05-20'::date,
   'Activada, cualquiera la ve');
 select throws_ok($$select celular from public.perfiles_privados$$, '42501', null,
   'El celular sigue sin verse');
 reset role;
 
 select pg_temp.como(2);
-select is(public.nacimiento_publico(pg_temp.u(1)), '2008-05-20'::date,
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(1)), '2008-05-20'::date,
   'Un usuario con sesión también la ve');
 select is((select count(*) from public.perfiles_privados where perfil_id = pg_temp.u(1)),
   0::bigint, 'Pero no lee la fila privada del otro');
-select is(public.nacimiento_publico(pg_temp.u(2)), null,
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(2)), null,
   'Sin fecha guardada no hay nada que mostrar');
 reset role;
 
@@ -59,13 +59,22 @@ select public.actualizar_datos_perfil(
   p_fecha_nacimiento => '2008-05-20', p_mostrar_nacimiento => false);
 reset role;
 select pg_temp.como();
-select is(public.nacimiento_publico(pg_temp.u(1)), null, 'Al desactivarla se oculta otra vez');
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(1)), null, 'Al desactivarla se oculta otra vez');
 reset role;
 
 select pg_temp.como(1);
 select throws_ok($$select public.actualizar_datos_perfil(p_mostrar_nacimiento => true)$$,
   'P0001', 'Pon tu fecha de nacimiento para mostrarla', 'No se activa sin fecha');
 reset role;
+
+-- Al borrar la cuenta también se va la copia pública.
+select pg_temp.como(1);
+select public.actualizar_datos_perfil(
+  p_fecha_nacimiento => '2008-05-20', p_mostrar_nacimiento => true);
+reset role;
+select privado.anonimizar_perfil(pg_temp.u(1));
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(1)),
+  null, 'Al borrar la cuenta se borra la fecha pública');
 
 select * from finish();
 rollback;

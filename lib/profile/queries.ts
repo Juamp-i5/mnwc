@@ -28,13 +28,15 @@ export async function getProfileDetails(userId: string) {
   const [profile, privateData] = await Promise.all([
     supabase
       .from("perfiles")
-      .select("avatar_ruta, nacionalidad, servidor_principal, perfiles_idiomas(idioma)")
+      .select(
+        "avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, perfiles_idiomas(idioma)",
+      )
       .eq("id", userId)
       .single(),
     // RLS solo le muestra los suyos.
     supabase
       .from("perfiles_privados")
-      .select("fecha_nacimiento, celular, mostrar_nacimiento")
+      .select("fecha_nacimiento, celular")
       .eq("perfil_id", userId)
       .maybeSingle(),
   ]);
@@ -47,7 +49,8 @@ export async function getProfileDetails(userId: string) {
     server: profile.data.servidor_principal,
     languages: profile.data.perfiles_idiomas.map(({ idioma }) => idioma),
     birthDate: privateData.data?.fecha_nacimiento ?? null,
-    showBirthDate: privateData.data?.mostrar_nacimiento ?? false,
+    // Si la hizo pública, hay una copia en su perfil.
+    showBirthDate: profile.data.fecha_nacimiento_publica !== null,
     phone: privateData.data?.celular ?? null,
   };
 }
@@ -73,7 +76,7 @@ export const getPublicProfile = cache(async (username: string) => {
   const { data: profile, error } = await supabase
     .from("perfiles")
     .select(
-      "id, nombre_usuario, avatar_ruta, nacionalidad, servidor_principal, perfiles_idiomas(idioma)",
+      "id, nombre_usuario, avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, perfiles_idiomas(idioma)",
     )
     // Escapa los comodines: _ es válido en un nombre de usuario.
     .ilike("nombre_usuario", username.replace(/[\\%_]/g, "\\$&"))
@@ -82,7 +85,7 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [accounts, links, teams, podiums, listing, discord, birthDate] = await Promise.all([
+  const [accounts, links, teams, podiums, listing, discord] = await Promise.all([
     getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
@@ -110,14 +113,11 @@ export const getPublicProfile = cache(async (username: string) => {
       .maybeSingle(),
     // Público por decisión: el usuario de Discord vinculado.
     supabase.from("discord_perfiles").select("usuario").eq("perfil_id", profile.id).maybeSingle(),
-    // Nula salvo que el jugador la haya hecho pública.
-    supabase.rpc("nacimiento_publico", { p_perfil_id: profile.id }),
   ]);
   if (teams.error) fail(teams.error);
   if (podiums.error) fail(podiums.error);
   if (listing.error) fail(listing.error);
   if (discord.error) fail(discord.error);
-  if (birthDate.error) fail(birthDate.error);
 
   return {
     username: profile.nombre_usuario,
@@ -128,7 +128,8 @@ export const getPublicProfile = cache(async (username: string) => {
     accounts,
     links,
     discord: discord.data?.usuario ?? null,
-    birthDate: birthDate.data as string | null,
+    // Nula salvo que el jugador la haya hecho pública.
+    birthDate: profile.fecha_nacimiento_publica,
     roles: (listing.data?.roles ?? []) as TransferRole[],
     availability: (listing.data?.disponibilidad ?? []) as Availability[],
     teams: teams.data.map((row) => ({
