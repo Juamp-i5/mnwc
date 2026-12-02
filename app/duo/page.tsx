@@ -2,31 +2,25 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
-import {
-  applyToDuo,
-  publishDuoAd,
-  withdrawApplication,
-  withdrawDuoAd,
-} from "@/app/duo/actions";
+import { applyToDuo, withdrawApplication } from "@/app/duo/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
-import { AnswerApplication } from "@/components/duo/answer-application";
 import { DuoContactInfo } from "@/components/duo/duo-contact";
-import { SelectField, type Option } from "@/components/form-fields";
+import { type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
 import { RoleTags } from "@/components/role-tags";
-import { FieldRow, FormSection } from "@/components/form-section";
+import { FormSection } from "@/components/form-section";
+import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getSession } from "@/lib/auth/session";
-import { DUO_ROLES, isExpired, type DuoRole } from "@/lib/duo/options";
+import { DUO_ROLES, type DuoRole } from "@/lib/duo/options";
 import {
   APPLICATION_STATUSES,
   getDuoAds,
@@ -35,7 +29,6 @@ import {
   type DuoFilters,
 } from "@/lib/duo/queries";
 import { formatElapsed } from "@/lib/notifications/describe";
-import { getLinkedAccounts } from "@/lib/riot/server";
 import { isServerCode } from "@/lib/riot/servers";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
@@ -69,9 +62,6 @@ function readFilters(
     maxRankId: rank(firstParam(params.rango_max)),
   };
 }
-
-const describeRoles = (roles: DuoRole[]) =>
-  roles.map((role) => DUO_ROLES[role]).join(", ");
 
 function AdCard({
   ad,
@@ -184,132 +174,12 @@ function AdCard({
   );
 }
 
-async function MyDuo({ userId, now }: { userId: string; now: Date }) {
-  const [accounts, mine] = await Promise.all([
-    getLinkedAccounts(userId),
-    getMyDuo(userId),
-  ]);
+/** Tus postulaciones a anuncios de otros. */
+async function MySentApplications({ userId }: { userId: string }) {
+  const mine = await getMyDuo(userId);
 
   return (
     <>
-      <FormSection
-        id="mi-duo"
-        title="Tu anuncio"
-        description="Uno por cuenta, así que uno por servidor. Tu rango sale de la cuenta. El anuncio vence en 7 días; vuelve a publicarlo para renovarlo."
-      >
-        {accounts.length === 0 ? (
-          <p>
-            Para publicar necesitas una cuenta de Riot.{" "}
-            <Link href="/perfil/riot" className="underline underline-offset-4">
-              Vincula una
-            </Link>
-            .
-          </p>
-        ) : (
-          <>
-            <ActionForm action={publishDuoAd} submitLabel="Publicar anuncio">
-              <FieldRow>
-                <SelectField
-                  name="cuenta_riot_id"
-                  id="duo_cuenta"
-                  label="Cuenta"
-                  options={accounts.map(
-                    ({ id, riotId, server, rank }): Option => [
-                      id,
-                      `${riotId} · ${server} · ${rank}`,
-                    ],
-                  )}
-                />
-                <SelectField
-                  name="rol"
-                  id="duo_rol"
-                  label="Tu rol"
-                  options={ROLE_OPTIONS}
-                />
-              </FieldRow>
-              <CheckboxGroup
-                name="roles_buscados"
-                legend="Roles que buscas en tu duo"
-                options={ROLE_OPTIONS.map(([value, label]) => [
-                  String(value),
-                  label,
-                ])}
-              />
-              <CheckboxGroup
-                name="microfono"
-                legend="Micrófono"
-                options={[["on", "Tengo micrófono"]]}
-              />
-              <div className="grid gap-2">
-                <Label htmlFor="duo_nota">Nota (opcional)</Label>
-                <Textarea id="duo_nota" name="nota" rows={3} maxLength={500} />
-              </div>
-            </ActionForm>
-          </>
-        )}
-
-        {mine.ads.map((ad) => (
-          <div key={ad.id} className="grid gap-3 border-t pt-4">
-            <h3 className="font-semibold">
-              Anuncio en {ad.server}: {DUO_ROLES[ad.role]}, busca{" "}
-              {describeRoles(ad.wanted)}
-            </h3>
-            {isExpired(ad.expiresAt, now) && (
-              <p className="text-sm font-semibold text-destructive">
-                Venció y ya no se muestra. Vuelve a publicarlo para renovarlo.
-              </p>
-            )}
-            {ad.applications.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Todavía nadie se postula.
-              </p>
-            ) : (
-              <ul className="grid gap-3">
-                {ad.applications.map((application) => (
-                  <li key={application.id} className="grid gap-2">
-                    <p>
-                      <Link
-                        href={`/jugadores/${application.username}`}
-                        className="font-semibold underline-offset-4 hover:underline"
-                      >
-                        {application.username}
-                      </Link>{" "}
-                      <span className="text-sm text-muted-foreground">
-                        · {APPLICATION_STATUSES[application.status]}
-                      </span>
-                    </p>
-                    {application.note && (
-                      <p className="break-words text-sm">
-                        «{application.note}»
-                      </p>
-                    )}
-                    {application.status === "pendiente" && (
-                      <AnswerApplication
-                        id={application.id}
-                        username={application.username}
-                      />
-                    )}
-                    {application.contact && (
-                      <DuoContactInfo contact={application.contact} />
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div>
-              <ConfirmDialog
-                action={withdrawDuoAd}
-                fields={{ anuncio_id: ad.id }}
-                label="Retirar anuncio"
-                ariaLabel={`Retirar el anuncio en ${ad.server}`}
-                title="¿Retirar el anuncio?"
-                description="Deja de mostrarse y se cierran las postulaciones pendientes."
-                confirmLabel="Retirar"
-              />
-            </div>
-          </div>
-        ))}
-      </FormSection>
       {mine.sent.length > 0 && (
         <FormSection
           id="mis-postulaciones"
@@ -394,7 +264,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {userId && <MyDuo userId={userId} now={now} />}
+      {userId && <MySentApplications userId={userId} />}
       <Form
         key={JSON.stringify(filters)}
         action="/duo"
@@ -494,13 +364,15 @@ export default function DuoPage({
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <div className="grid gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Buscador de duo</h1>
-          <p className="max-w-[60ch] text-muted-foreground">
-            Encuentra con quién jugar SoloQ. Publica tu anuncio o postúlate a
-            uno; si te aceptan, los dos ven el Riot ID y el Discord del otro.
-          </p>
-        </div>
+        <PageHeading
+          title="Buscador de duo"
+          description="Encuentra con quién jugar SoloQ y postúlate. Para que te encuentren, publica tu anuncio desde «Publicar anuncio»; ahí también respondes a quienes se postulan. Si te aceptan, los dos ven el Riot ID y el Discord del otro."
+          actions={
+            <Button asChild>
+              <Link href="/duo/publicar">Publicar anuncio</Link>
+            </Button>
+          }
+        />
         <Suspense fallback={<p>Cargando…</p>}>
           <Duo searchParams={searchParams} />
         </Suspense>
