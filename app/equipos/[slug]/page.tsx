@@ -18,7 +18,6 @@ import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { TeamBadge } from "@/components/team-badge";
-import { AdForm } from "@/components/transfers/ad-form";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +29,6 @@ import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
 import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { getTeamSummaries } from "@/lib/teams/summary";
-import { getRanks } from "@/lib/tournaments/queries";
 import { getTeamAd } from "@/lib/transfers/queries";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
@@ -268,11 +266,10 @@ function Coverage({ team }: { team: Team }) {
 
 /** Para el propietario y los managers; la base lo vuelve a comprobar. */
 async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean }) {
-  const [invitations, servers, ad, ranks] = await Promise.all([
+  const [invitations, servers, ad] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
     getTeamAd(team.id),
-    getRanks(),
   ]);
 
   return (
@@ -321,13 +318,24 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           </>
         )}
       </FormSection>
-      <AdForm
-        teamId={team.id}
-        ad={ad}
-        servers={servers}
-        teamServers={team.servers}
-        ranks={ranks}
-      />
+      <FormSection
+        id="busco-jugadores"
+        title="Busco jugadores"
+        description="El anuncio del equipo se publica en Fichajes."
+      >
+        <p className="text-sm text-muted-foreground">
+          {ad
+            ? "Tu equipo tiene un anuncio publicado en Fichajes."
+            : "Tu equipo no tiene un anuncio en Fichajes."}
+        </p>
+        <div>
+          <Button asChild variant="outline">
+            <Link href="/fichajes/publicar">
+              {ad ? "Cambiar el anuncio en Fichajes" : "Publicar en Fichajes"}
+            </Link>
+          </Button>
+        </div>
+      </FormSection>
       <FormSection
         id="datos"
         title="Datos del equipo"
