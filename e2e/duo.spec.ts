@@ -12,7 +12,10 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
   await linkRiotAccount(guest.username);
 
   // Publica su anuncio.
+  // Se publica desde el botón del buscador.
   await host.page.goto("/duo");
+  await host.page.getByRole("link", { name: "Publicar anuncio" }).click();
+  await expect(host.page).toHaveURL("/duo/publicar");
   const mine = host.page.getByRole("region", { name: "Tu anuncio" });
   await mine.getByRole("combobox", { name: "Tu rol" }).selectOption("adc");
   await mine.getByRole("checkbox", { name: "Support" }).check();
@@ -49,7 +52,7 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
   await expect(hostCard.getByText("Postulación enviada.")).toBeVisible();
 
   // Quien publicó la acepta y ve su contacto.
-  await host.page.goto("/duo");
+  await host.page.goto("/duo/publicar");
   await expect(mine).toContainText("«Soy support»");
   await mine
     .getByRole("button", { name: `Aceptar a ${guest.username}` })
@@ -75,4 +78,9 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
 
 test("el buscador de duo es accesible", async ({ page }) => {
   await checkAccessibility(page, "/duo");
+});
+
+test("publicar en duo es accesible", async ({ newPlayer }) => {
+  const { page } = await newPlayer();
+  await checkAccessibility(page, "/duo/publicar");
 });
