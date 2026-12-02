@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/account-menu";
+import { MessagesLink } from "@/components/messages/messages-link";
 import { NotificationBell } from "@/components/notification-bell";
 import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { RiotAutoCheck } from "@/components/riot-forms";
@@ -44,6 +45,7 @@ export async function SessionMenu({ checkRiot }: { checkRiot: boolean }) {
               <RiotCheck userId={userId} />
             </Suspense>
           )}
+          <MessagesLink />
           <NotificationBell userId={userId} />
         </>
       )}
