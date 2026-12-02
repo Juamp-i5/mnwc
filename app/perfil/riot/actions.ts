@@ -3,13 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
+import { type FormState } from "@/lib/form-state";
 import { type RiotFailure } from "@/lib/riot/api";
 import { riotIdSchema } from "@/lib/riot/rules";
 import { isServerCode } from "@/lib/riot/servers";
+import { canRefreshRank, RANK_REFRESH_MINUTES } from "@/lib/riot/ladder";
 import {
   getRankId,
   getRiotApi,
   isRiotEnabled,
+  saveSoloStats,
 } from "@/lib/riot/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { type Database } from "@/lib/supabase/database.types";
@@ -94,8 +97,8 @@ async function linkIfIconMatches(userId: string, pending: PendingAccount) {
   const icon = await riot.findIcon(pending.puuid, pending.region);
   if (!icon.ok || icon.data !== pending.icono_id) return false;
 
-  const rank = await riot.findSoloRank(pending.puuid, pending.region);
-  if (!rank.ok) return false;
+  const stats = await riot.findSoloStats(pending.puuid, pending.region);
+  if (!stats.ok) return false;
 
   const { error } = await createAdminClient().rpc("vincular_cuenta_riot", {
     p_perfil_id: userId,
@@ -104,10 +107,21 @@ async function linkIfIconMatches(userId: string, pending: PendingAccount) {
     p_etiqueta: pending.etiqueta,
     p_region: pending.region,
     p_metodo: "icono",
-    p_rango_id: await getRankId(rank.data),
+    p_rango_id: await getRankId(stats.data?.rank ?? null),
   });
-  if (error) console.error(`Riot vincular: ${error.code}`);
-  return !error;
+  if (error) {
+    console.error(`Riot vincular: ${error.code}`);
+    return false;
+  }
+
+  // LP, victorias y derrotas, para el ladder; si falla, el rango ya quedó.
+  const { data: account } = await createAdminClient()
+    .from("cuentas_riot")
+    .select("id")
+    .eq("puuid", pending.puuid)
+    .single();
+  if (account) await saveSoloStats(account.id, stats.data).catch(() => undefined);
+  return true;
 }
 
 /**
@@ -154,4 +168,37 @@ export async function unlinkRiotAccount(
 
   revalidatePath("/perfil/riot");
   return {};
+}
+
+/** Vuelve a leer su rango de Riot; cada cuenta, como mucho cada 10 minutos. */
+export async function refreshRiotRank(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId } = await requireProfile();
+  if (!isRiotEnabled()) return { error: DISABLED };
+  const id = idSchema.safeParse(formData.get("cuenta_id"));
+  if (!id.success) return { error: "La cuenta no es válida." };
+
+  // El puuid es privado: se lee con la llave secreta, y solo si es suya.
+  const { data: account } = await createAdminClient()
+    .from("cuentas_riot")
+    .select("id, perfil_id, puuid, region, rango_actualizado_en")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (!account || account.perfil_id !== userId || !isServerCode(account.region)) {
+    return { error: "La cuenta no es válida." };
+  }
+  if (!canRefreshRank(account.rango_actualizado_en, new Date())) {
+    return {
+      error: `Ya se actualizó hace poco. Puedes volver a pedirlo cada ${RANK_REFRESH_MINUTES} minutos.`,
+    };
+  }
+
+  const stats = await getRiotApi().findSoloStats(account.puuid, account.region);
+  if (!stats.ok) return { error: failureMessage(stats.reason, FAILURES.unavailable) };
+  await saveSoloStats(account.id, stats.data);
+
+  revalidatePath("/", "layout");
+  return { success: "Rango actualizado." };
 }

@@ -105,6 +105,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
 - Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
 
+## Ladder de SoloQ y verificación de cuentas (2 dic 2026)
+
+- `/soloq` (pública, "SoloQ" en el menú): las cuentas clasificadas de los jugadores, por servidor, ordenadas por rango oficial de Riot y LP (sin MMR propio), con victorias, derrotas, % de victorias y fecha de actualización. Muestra los 100 mejores. La posición la calcula la vista `ladder_soloq`.
+- El rango, los LP, las victorias y las derrotas se guardan al vincular la cuenta y cuando el jugador pide "Actualizar rango" en Cuentas de Riot, como mucho cada 10 minutos por cuenta (límite de la clave personal: 100 consultas cada 2 minutos). Solo el servidor los escribe (`actualizar_rango_riot`).
+- Pendiente: "en partida" (consultar a cada jugador en cada visita agota la clave personal) y una actualización automática periódica, que conviene con la clave de producción.
+- Verificación: se queda el ícono de invocador mientras no haya RSO. Carlos pide la clave de producción con RSO en el Developer Portal; cuando llegue, "Vincular con Riot" reemplaza al ícono (decidido con Carlos, 2 dic 2026).
+
 ## Correo de la cuenta (decidido con Carlos, 2 dic 2026)
 
 - El correo del perfil es el de la cuenta: el de Google o Discord con que entró. Se ve en Editar perfil, con el proveedor del que viene; no se escribe a mano.

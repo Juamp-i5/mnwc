@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createRiotApi } from "@/lib/riot/api";
-import { hasRiotKeys, type Rank } from "@/lib/riot/rules";
+import { hasRiotKeys, type Rank, type SoloStats } from "@/lib/riot/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,7 +26,9 @@ export async function getLinkedAccounts(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cuentas_riot")
-    .select("id, nombre_juego, etiqueta, region, rangos(liga, division)")
+    .select(
+      "id, nombre_juego, etiqueta, region, rango_actualizado_en, puntos_liga, victorias, derrotas, rangos(liga, division)",
+    )
     .eq("perfil_id", userId)
     .order("region");
   if (error) fail(error);
@@ -38,6 +40,10 @@ export async function getLinkedAccounts(userId: string) {
     rank: row.rangos
       ? [row.rangos.liga, row.rangos.division].filter(Boolean).join(" ")
       : "Sin clasificar",
+    points: row.puntos_liga,
+    wins: row.victorias,
+    losses: row.derrotas,
+    updatedAt: row.rango_actualizado_en,
   }));
 }
 
@@ -72,4 +78,19 @@ export async function getRankId(rank: Rank | null) {
   ).single();
   if (error) fail(error);
   return data.id;
+}
+
+/**
+ * Guarda el rango, los LP, las victorias y las derrotas que se leyeron de
+ * Riot. Solo después de verificar la sesión y que la cuenta es suya.
+ */
+export async function saveSoloStats(accountId: number, stats: SoloStats | null) {
+  const { error } = await createAdminClient().rpc("actualizar_rango_riot", {
+    p_cuenta_id: accountId,
+    p_rango_id: await getRankId(stats?.rank ?? null),
+    p_puntos: stats?.points ?? undefined,
+    p_victorias: stats?.wins ?? undefined,
+    p_derrotas: stats?.losses ?? undefined,
+  });
+  if (error) fail(error);
 }

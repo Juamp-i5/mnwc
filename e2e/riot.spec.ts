@@ -113,6 +113,44 @@ test("se vincula una cuenta de otro servidor", async ({ newPlayer }) => {
   ).toBe("NA");
 });
 
+const solo = (tier: string, rank: string, leaguePoints: number, wins: number, losses: number) => [
+  { queueType: "RANKED_SOLO_5x5", tier, rank, leaguePoints, wins, losses },
+];
+
+test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const player = await newPlayer();
+  const account = await setAccount({ entries: solo("GOLD", "II", 40, 12, 8) });
+  await link(player, account);
+  const linked = player.page.getByRole("list", { name: "Cuentas vinculadas" });
+  await expect(linked).toContainText("40 LP");
+  await expect(linked).toContainText("12 V – 8 D (60%)");
+
+  // Recién vinculada: hay que esperar para no gastar la clave de Riot.
+  const refresh = linked.getByRole("button", { name: "Actualizar rango" });
+  await refresh.click();
+  await expect(linked).toContainText("Ya se actualizó hace poco.");
+
+  await setAccount({ ...account, entries: solo("DIAMOND", "IV", 10, 20, 10) });
+  await runInDatabase(
+    `update public.cuentas_riot set rango_actualizado_en = now() - interval '11 minutes'
+     where puuid = '${account.puuid}'`,
+  );
+  await player.page.reload();
+  await refresh.click();
+  await expect(linked).toContainText("Diamante IV");
+  await expect(linked).toContainText("10 LP");
+
+  await visitor.goto("/soloq");
+  const row = visitor.getByRole("row").filter({ hasText: player.username });
+  await expect(row).toContainText("Diamante IV");
+  await expect(row).toContainText("10 LP");
+  await expect(row).toContainText("20 – 10");
+  await expect(row).toContainText("67%");
+});
+
 test("sin sesión lleva a entrar", async ({ page }) => {
   await page.goto("/perfil/riot");
   await expect(page).toHaveURL("/auth/login?next=%2Fperfil%2Friot");

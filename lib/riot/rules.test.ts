@@ -4,6 +4,7 @@ import {
   hasRiotKeys,
   riotIdSchema,
   soloRank,
+  soloStats,
 } from "@/lib/riot/rules";
 
 const entry = (tier: string, rank: string, queueType = "RANKED_SOLO_5x5") => ({
@@ -85,6 +86,32 @@ describe("soloRank", () => {
     ["una fila sin liga", { queueType: "RANKED_SOLO_5x5" }],
   ])("%s es un error, no sin clasificar", (_name, row) => {
     expect(() => soloRank([row])).toThrow();
+  });
+});
+
+describe("soloStats", () => {
+  it("lleva el rango con sus LP, victorias y derrotas de SoloQ", () => {
+    const row = { ...entry("GOLD", "II"), leaguePoints: 54, wins: 30, losses: 25 };
+    const flex = { ...entry("DIAMOND", "I", "RANKED_FLEX_SR"), leaguePoints: 9, wins: 1, losses: 1 };
+    expect(soloStats([flex, row])).toEqual({
+      rank: { league: "Oro", division: "II" },
+      points: 54,
+      wins: 30,
+      losses: 25,
+    });
+  });
+
+  it("sin clasificar queda nulo", () => {
+    expect(soloStats([])).toBeNull();
+  });
+
+  it("si Riot no manda los números, quedan vacíos", () => {
+    expect(soloStats([entry("SILVER", "IV")])).toEqual({
+      rank: { league: "Plata", division: "IV" },
+      points: null,
+      wins: null,
+      losses: null,
+    });
   });
 });
 

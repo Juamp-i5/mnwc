@@ -63,19 +63,28 @@ describe("createRiotApi", () => {
     expect(await api().findIcon("p-1", "LAN")).toEqual({ ok: true, data: 5176 });
   });
 
-  it("lee el rango de SoloQ", async () => {
+  it("lee el rango de SoloQ con sus LP, victorias y derrotas", async () => {
     replies[ENTRIES] = {
-      body: [{ queueType: "RANKED_SOLO_5x5", tier: "GOLD", rank: "II" }],
+      body: [
+        {
+          queueType: "RANKED_SOLO_5x5",
+          tier: "GOLD",
+          rank: "II",
+          leaguePoints: 54,
+          wins: 30,
+          losses: 25,
+        },
+      ],
     };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({
       ok: true,
-      data: { league: "Oro", division: "II" },
+      data: { rank: { league: "Oro", division: "II" }, points: 54, wins: 30, losses: 25 },
     });
   });
 
   it("sin clasificar responde nulo, no un error", async () => {
     replies[ENTRIES] = { body: [] };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({ ok: true, data: null });
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({ ok: true, data: null });
   });
 
   it.each([
@@ -107,7 +116,7 @@ describe("createRiotApi", () => {
     replies[ENTRIES] = {
       body: [{ queueType: "RANKED_SOLO_5x5", tier: "NUEVA", rank: "I" }],
     };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -154,9 +163,9 @@ describe("createRiotApi", () => {
     const real = createRiotApi({ apiKey: "x" });
     await real.findAccount({ gameName: "a", tagLine: "b" });
     await real.findIcon("p-1", "LAN");
-    await real.findSoloRank("p-1", "LAN");
+    await real.findSoloStats("p-1", "LAN");
     await real.findIcon("p-1", "EUNE");
-    await real.findSoloRank("p-1", "KR");
+    await real.findSoloStats("p-1", "KR");
     expect(
       fetchMock.mock.calls.map(([url]) => new URL(String(url)).origin),
     ).toEqual([

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { unlinkRiotAccount } from "@/app/perfil/riot/actions";
+import { refreshRiotRank, unlinkRiotAccount } from "@/app/perfil/riot/actions";
+import { ActionForm } from "@/components/action-form";
+import { LocalShortDateTime } from "@/components/local-time";
+import { RANK_REFRESH_MINUTES, winRate } from "@/lib/riot/ladder";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -41,7 +44,8 @@ function statusMessage(isLinked: boolean, verification: Verification | null) {
 
 type Account = Awaited<ReturnType<typeof getLinkedAccounts>>[number];
 
-function LinkedAccount({ id, riotId, server, rank }: Account) {
+function LinkedAccount({ id, riotId, server, rank, points, wins, losses, updatedAt }: Account) {
+  const rate = winRate(wins, losses);
   return (
     <li className="grid gap-3 p-4">
       <dl className="grid gap-2 text-sm">
@@ -51,11 +55,31 @@ function LinkedAccount({ id, riotId, server, rank }: Account) {
         </div>
         <div>
           <dt className="text-muted-foreground">Rango de SoloQ</dt>
-          <dd>
+          <dd className="flex flex-wrap items-center gap-x-2">
             <RankLabel rank={rank} />
+            {points !== null && <span>· {points} LP</span>}
+            {wins !== null && losses !== null && (
+              <span className="text-muted-foreground">
+                · {wins} V – {losses} D{rate !== null && ` (${rate}%)`}
+              </span>
+            )}
           </dd>
         </div>
+        {updatedAt && (
+          <div>
+            <dt className="text-muted-foreground">Actualizado</dt>
+            <dd>
+              <LocalShortDateTime iso={updatedAt} />
+            </dd>
+          </div>
+        )}
       </dl>
+      <ActionForm action={refreshRiotRank} submitLabel="Actualizar rango">
+        <input type="hidden" name="cuenta_id" value={id} />
+        <p className="text-xs text-muted-foreground">
+          Lo vuelve a leer de Riot; puedes pedirlo cada {RANK_REFRESH_MINUTES} minutos.
+        </p>
+      </ActionForm>
       <ConfirmDialog
         action={unlinkRiotAccount}
         fields={{ cuenta_id: id }}

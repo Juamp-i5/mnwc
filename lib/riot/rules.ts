@@ -82,3 +82,27 @@ export function formatWait(seconds: number) {
 export function hasRiotKeys(env: Record<string, string | undefined>): boolean {
   return Boolean(env.RIOT_API_KEY?.trim() && env.SUPABASE_SECRET_KEY?.trim());
 }
+
+export type SoloStats = {
+  rank: Rank;
+  points: number | null;
+  wins: number | null;
+  losses: number | null;
+};
+
+// Riot siempre los manda; si faltan, quedan vacíos en vez de romper el rango.
+const count = z.number().int().min(0).nullable().catch(null);
+const soloNumbersSchema = z.object({
+  leaguePoints: count.optional(),
+  wins: count.optional(),
+  losses: count.optional(),
+});
+
+/** El rango de SoloQ con sus LP, victorias y derrotas; null si no está clasificado. */
+export function soloStats(entries: { queueType: string }[]): SoloStats | null {
+  const rank = soloRank(entries);
+  if (!rank) return null;
+  const entry = entries.find((row) => row.queueType === "RANKED_SOLO_5x5");
+  const { leaguePoints, wins, losses } = soloNumbersSchema.parse(entry);
+  return { rank, points: leaguePoints ?? null, wins: wins ?? null, losses: losses ?? null };
+}

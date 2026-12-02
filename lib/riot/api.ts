@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { soloRank, type RiotId } from "@/lib/riot/rules";
+import { soloStats, type RiotId } from "@/lib/riot/rules";
 import { RIOT_PLATFORMS, type ServerCode } from "@/lib/riot/servers";
 
 export type RiotFailure = "not_found" | "busy" | "unavailable";
@@ -17,7 +17,7 @@ const iconSchema = z
   .transform((summoner) => summoner.profileIconId);
 const rankSchema = z
   .array(z.looseObject({ queueType: z.string() }))
-  .transform(soloRank);
+  .transform(soloStats);
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
@@ -94,8 +94,8 @@ export function createRiotApi({
       );
     },
 
-    /** Rango de SoloQ; null si no está clasificado. */
-    findSoloRank(puuid: string, server: ServerCode) {
+    /** Rango de SoloQ con LP, victorias y derrotas; null si no está clasificado. */
+    findSoloStats(puuid: string, server: ServerCode) {
       return get(
         "rango",
         `${platform(server)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
