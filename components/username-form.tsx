@@ -58,7 +58,7 @@ export function UsernameForm({
           {state.saved && "Cambios guardados."}
         </p>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-end">
         {pending ? "Guardando…" : submitLabel}
       </Button>
     </form>
