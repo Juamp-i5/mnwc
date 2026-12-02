@@ -1,0 +1,20 @@
+import { z } from "zod";
+import { idSchema } from "@/lib/teams/schemas";
+
+export const messageSchema = z.object({
+  conversacion_id: idSchema,
+  texto: z
+    .string({ error: "Escribe tu mensaje." })
+    .trim()
+    .min(1, "Escribe tu mensaje.")
+    .max(2000, "El mensaje debe tener hasta 2000 caracteres."),
+});
+
+/** A quién escribir o bloquear; la base comprueba que exista. */
+export const usernameTargetSchema = z.object({
+  nombre_usuario: z.string().trim().min(1).max(30),
+});
+
+export const conversationIdSchema = z.object({ conversacion_id: idSchema });
+export const teamTargetSchema = z.object({ equipo_id: idSchema });
+export const scrimTargetSchema = z.object({ scrim_id: idSchema });
