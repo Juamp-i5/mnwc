@@ -105,7 +105,7 @@ async function ProfileContent({ params }: { params: Params }) {
           </h1>
           {facts.length > 0 && (
             <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-              {nationality && <Flag code={nationality} className="text-lg" />}
+              {nationality && <Flag code={nationality} size={22} />}
               <span>{facts.join(" · ")}</span>
             </p>
           )}
@@ -155,7 +155,7 @@ async function ProfileContent({ params }: { params: Params }) {
                 <Detail label="Nacionalidad">
                   {nationality ? (
                     <span className="flex items-center gap-2">
-                      <Flag code={nationality} />
+                      <Flag code={nationality} size={18} />
                       {countryName(nationality)}
                     </span>
                   ) : (

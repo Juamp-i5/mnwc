@@ -1,6 +1,7 @@
 import { publishAd, withdrawAd } from "@/app/fichajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormSection } from "@/components/form-section";
 import { SelectField, type Option } from "@/components/form-fields";
 import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { Label } from "@/components/ui/label";
@@ -28,15 +29,15 @@ export function AdForm({
 }) {
   const rankOptions: Option[] = [["", "Cualquiera"], ...ranks.map(({ id, name }): Option => [id, name])];
   return (
-    <section aria-labelledby="anuncio" className="grid gap-4">
-      <h2 id="anuncio" className="text-xl font-semibold">
-        Anuncio de fichaje
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {ad
+    <FormSection
+      id="anuncio"
+      title="Anuncio de fichaje"
+      description={
+        ad
           ? "Tu equipo está en Fichajes. Cámbialo o retíralo cuando quieras."
-          : "Publica qué buscan para que los jugadores los encuentren en Fichajes."}
-      </p>
+          : "Publica qué buscan para que los jugadores los encuentren en Fichajes."
+      }
+    >
       <ActionForm action={publishAd} submitLabel={ad ? "Guardar anuncio" : "Publicar anuncio"}>
         <input type="hidden" name="equipo_id" value={teamId} />
         <CheckboxGroup
@@ -101,6 +102,6 @@ export function AdForm({
           />
         </div>
       )}
-    </section>
+    </FormSection>
   );
 }
