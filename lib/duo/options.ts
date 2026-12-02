@@ -46,3 +46,8 @@ export const applicationSchema = z.object({
 export function isExpired(expiresAt: string, now: Date) {
   return new Date(expiresAt).getTime() <= now.getTime();
 }
+
+/** "Top, Jungla": los roles en una línea. */
+export function describeDuoRoles(roles: DuoRole[]): string {
+  return roles.map((role) => DUO_ROLES[role]).join(", ");
+}
