@@ -1579,6 +1579,9 @@ isOneToOne: false
 "calificar_scrim":
 { Args: { "p_comentario"?: string,"p_equipo_id": number,"p_puntaje": number,"p_scrim_id": number }; Returns: undefined
                            },
+"cambiar_nombre_equipo":
+{ Args: { "p_equipo_id": number,"p_nombre": string }; Returns: undefined
+                           },
 "cambiar_rol_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: undefined
                            },

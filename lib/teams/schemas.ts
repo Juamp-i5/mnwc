@@ -47,18 +47,20 @@ const hasRequiredRole = ({ tipo, rol_juego }: Membership) =>
   tipo === "staff" || rol_juego !== undefined;
 const roleError = { error: ROLE_MESSAGE, path: ["rol_juego"] };
 
+// Igual que equipos_nombre_ck; al crear y al cambiar el nombre.
+const teamName = z
+  .string({ error: "Escribe un nombre de equipo." })
+  .trim()
+  .min(3, NAME_MESSAGE)
+  .max(40, NAME_MESSAGE);
+
 export const teamSchema = z
-  .object({
-    nombre: z
-      .string({ error: "Escribe un nombre de equipo." })
-      .trim()
-      .min(3, NAME_MESSAGE)
-      .max(40, NAME_MESSAGE),
-    ...membership,
-  })
+  .object({ nombre: teamName, ...membership })
   .refine(hasRequiredRole, roleError);
 
 export const idSchema = z.coerce.number().int().positive();
+
+export const renameTeamSchema = z.object({ equipo_id: idSchema, nombre: teamName });
 
 // Igual que enlaces_invitacion_equipos_codigo_ck.
 export const inviteCodeSchema = z.string().regex(/^[0-9a-f]{32}$/);

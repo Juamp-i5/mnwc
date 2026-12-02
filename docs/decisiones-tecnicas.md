@@ -116,6 +116,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Diseño A: tarjeta con logo, tag, nombre, servidores · enfoque, redes y la reputación en scrims; pestañas Roster y Reputación (`?vista=reputacion`, la calificación promedio y las reseñas). Sin KDA ni estadísticas de partidas.
 - El roster es una tabla: jugador (foto, bandera, nombre y cargos), rol, lugar (titular, suplente, staff, sin asignar) y rango de SoloQ (el de su cuenta en el primer servidor del equipo o, sin ella, su mejor rango). Arriba, cuántos titulares tienen cuenta en cada servidor.
+- El propietario o un manager cambian el nombre del equipo en Editar equipo (2 dic 2026). Supuesto: la dirección (`/equipos/<slug>`) no cambia, para no romper enlaces compartidos; el nombre sigue sin repetirse entre equipos activos.
 - Administrar el equipo va en su propia página, `/equipos/<slug>/editar`, con el botón "Editar equipo" que solo ven el propietario y los managers: miembros (lugar, rol, capitán, managers, retirar, pasar la propiedad), invitaciones, enlace, anuncio de Fichajes, datos, logo y disolver. Quien no administra y la abre vuelve a la página del equipo.
 - Fuera por ahora: la pestaña "Torneos" del ejemplo (solo tendría estadísticas) y la fecha de entrada al equipo (cada cambio de rol abre una fila nueva, así que hoy sería la del último cambio).
 
