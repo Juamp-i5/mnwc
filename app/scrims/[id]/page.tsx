@@ -6,8 +6,10 @@ import { ScrimActions } from "@/components/scrim-actions";
 import { describeSummary, scrimTitle } from "@/components/scrim-card";
 import { DetailColumns } from "@/components/detail-columns";
 import { Detail, DetailList } from "@/components/detail-list";
+import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
+import { openScrimChat } from "@/app/mensajes/actions";
 import { rateScrim } from "@/app/scrims/actions";
 import { ActionForm } from "@/components/action-form";
 import { InputField } from "@/components/form-fields";
@@ -185,6 +187,13 @@ async function ScrimContent({ params }: { params: Params }) {
           teamNames={new Map(captained.map(({ team }) => [team.id, team.nombre]))}
           isAdmin={canModerate}
         />
+        {view.role && ["tomada", "confirmada", "jugada"].includes(scrim.state) && (
+          <OpenChatButton
+            action={openScrimChat}
+            fields={{ scrim_id: scrim.id }}
+            label="Chat con el rival"
+          />
+        )}
         {scrim.proposal && scrim.rival && (
           <section aria-labelledby="propuesta" className="grid gap-3">
             <h2 id="propuesta" className="text-xl font-semibold">
