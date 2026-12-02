@@ -10,19 +10,6 @@ export function ageOn(birthDate: string, today: string): number {
   return year - birthYear - (day < birthDay ? 1 : 0);
 }
 
-const BIRTH_DATE = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  // La fecha no tiene hora: en UTC no cambia de día.
-  timeZone: "UTC",
-});
-
-/** "20 may 2008", como las fechas cortas del sitio. */
-export function formatBirthDate(date: string): string {
-  return BIRTH_DATE.format(new Date(`${date}T00:00:00Z`)).replaceAll(".", "");
-}
-
 /**
  * Supuesto mientras el jugador no lo elija: el primer equipo donde juega
  * (titular o suplente) o, si no juega en ninguno, el primero al que entró.

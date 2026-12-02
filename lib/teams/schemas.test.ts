@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { invitationSchema, memberRoleSchema, teamSchema } from "@/lib/teams/schemas";
 
 const team = { nombre: "Lobos", tipo: "titular", rol_juego: "mid" };
@@ -50,6 +50,33 @@ describe("invitationSchema", () => {
     expect(
       invitationSchema.safeParse({ ...invitation, nota: "a".repeat(501) }).error?.issues[0].message,
     ).toBe("La nota debe tener hasta 500 caracteres.");
+  });
+
+  it("lleva un contrato opcional, por fecha o por torneos", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    expect(invitationSchema.parse({ ...invitation, contrato_hasta: "", contrato_torneos: "" }))
+      .toMatchObject({ contrato_hasta: null, contrato_torneos: null });
+    expect(invitationSchema.parse({ ...invitation, contrato_hasta: "2027-06-30" }).contrato_hasta)
+      .toBe("2027-06-30");
+    expect(invitationSchema.parse({ ...invitation, contrato_torneos: "3" }).contrato_torneos)
+      .toBe(3);
+    expect(
+      firstMessage(
+        invitationSchema.safeParse({
+          ...invitation,
+          contrato_hasta: "2027-06-30",
+          contrato_torneos: "3",
+        }),
+      ),
+    ).toBe("Elige un contrato por fecha o por torneos, no los dos.");
+    expect(
+      firstMessage(invitationSchema.safeParse({ ...invitation, contrato_hasta: "2026-12-02" })),
+    ).toBe("El contrato debe terminar después de hoy.");
+    expect(
+      firstMessage(invitationSchema.safeParse({ ...invitation, contrato_torneos: "21" })),
+    ).toBe("El contrato es de 1 a 20 torneos.");
+    vi.useRealTimers();
   });
 
   it.each([

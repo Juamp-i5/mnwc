@@ -19,12 +19,14 @@ import { getSession } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
-import { ageOn, formatBirthDate, mainRole, mainTeam } from "@/lib/profile/banner";
+import { ageOn, mainRole, mainTeam } from "@/lib/profile/banner";
+import { formatDay, siteToday } from "@/lib/dates";
+import { contractStatus, contractTerms } from "@/lib/teams/contracts";
+import { toLocalDateTime } from "@/lib/tournaments/dates";
 import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 import { RankLabel } from "@/components/rank-label";
-import { toLocalDateTime } from "@/lib/tournaments/dates";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -90,11 +92,11 @@ async function ProfileContent({ params }: { params: Params }) {
     teams,
     achievements,
     birthDate,
+    pastContracts,
   } = profile;
   const team = mainTeam(teams);
   const role = mainRole(roles, team);
-  // El día de hoy en la zona del sitio, para la edad.
-  const today = toLocalDateTime(new Date().toISOString()).slice(0, 10);
+  const today = siteToday();
 
   // El banner: nacionalidad, equipo principal, rol principal y, si el jugador
   // lo activó, fecha de nacimiento y edad. Servidor e idiomas van en Datos.
@@ -128,7 +130,7 @@ async function ProfileContent({ params }: { params: Params }) {
       <span key="nacimiento" className="flex items-center gap-2">
         <Cake aria-hidden className="size-4 text-muted-foreground" />
         <span className="sr-only">Nació el </span>
-        {formatBirthDate(birthDate)}
+        {formatDay(birthDate)}
         <span className="text-muted-foreground">({ageOn(birthDate, today)} años)</span>
       </span>
     ),
@@ -249,7 +251,7 @@ async function ProfileContent({ params }: { params: Params }) {
             <Empty>No está en ningún equipo.</Empty>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
-              {teams.map(({ name, slug, logoUrl, role, titles, membership }) => (
+              {teams.map(({ name, slug, logoUrl, role, titles, membership, contract }) => (
                 <li key={slug}>
                   <Link
                     href={`/equipos/${slug}`}
@@ -268,6 +270,11 @@ async function ProfileContent({ params }: { params: Params }) {
                         {role && <RoleIcon role={role} className="size-4" />}
                         {[titles, membership].filter(Boolean).join(" · ")}
                       </span>
+                      {contract && (
+                        <span className="text-sm text-muted-foreground">
+                          Contrato: {contractStatus(contract, today)}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 </li>
@@ -275,6 +282,29 @@ async function ProfileContent({ params }: { params: Params }) {
             </ul>
           )}
         </Section>
+
+        {pastContracts.length > 0 && (
+          <Section id="contratos" title="Contratos anteriores">
+            <ul className="divide-y rounded-xl border bg-card">
+              {pastContracts.map(({ id, team, plan, endedAt, exit, early }) => (
+                <li key={id} className="grid gap-0.5 px-4 py-3 text-sm">
+                  <span>
+                    <Link
+                      href={`/equipos/${team.slug}`}
+                      className="font-semibold [overflow-wrap:anywhere] hover:underline"
+                    >
+                      {team.nombre}
+                    </Link>{" "}
+                    <span className="text-muted-foreground">· contrato {contractTerms(plan)}</span>
+                  </span>
+                  <span className={early ? "" : "text-muted-foreground"}>
+                    {exit} · {formatDay(toLocalDateTime(endedAt).slice(0, 10))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         <Section id="podios" title="Podios">
           {achievements.length === 0 ? (

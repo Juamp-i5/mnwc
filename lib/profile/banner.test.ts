@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, formatBirthDate, mainRole, mainTeam } from "@/lib/profile/banner";
+import { ageOn, mainRole, mainTeam } from "@/lib/profile/banner";
 
 describe("ageOn", () => {
   it.each([
@@ -11,13 +11,6 @@ describe("ageOn", () => {
     ["2008-02-29", "2026-03-01", 18],
   ])("nacido el %s, el %s tiene %i", (birth, today, age) => {
     expect(ageOn(birth, today)).toBe(age);
-  });
-});
-
-describe("formatBirthDate", () => {
-  it("usa el día de la fecha, sin moverla por la zona horaria", () => {
-    expect(formatBirthDate("2008-05-20")).toBe("20 may 2008");
-    expect(formatBirthDate("2000-01-01")).toBe("1 ene 2000");
   });
 });
 

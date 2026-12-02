@@ -105,6 +105,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
 - Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
 
+## Contratos al fichar (decidido con Carlos, 1 dic 2026)
+
+- Al invitar (por nombre o desde Fichajes), el equipo puede proponer un contrato hasta una fecha (incluida) o por un número de torneos (1 a 20), no los dos. El jugador lo ve en la invitación; al aceptar, empieza.
+- Son públicos y solo informativos: se ven en el roster (columna "Contrato") y en el perfil del jugador. El jugador puede salir cuando quiera.
+- Al dejar el equipo, el contrato se cierra con el motivo y si fue antes de cumplirse; el perfil lo muestra en "Contratos anteriores".
+- Supuestos: los torneos que cuentan son los finalizados que jugó con ese equipo desde que firmó (vista `contratos_con_torneos`; se calcula, no se guarda). Motivos: salió él, lo retiraron o el equipo se disolvió; solo el primero se muestra como "salió antes". Las invitaciones por enlace no llevan contrato. Un cambio de rol no lo cierra.
+
 ## Perfil del equipo (decidido con Carlos, 2 dic 2026)
 
 - Diseño A: tarjeta con logo, tag, nombre, servidores · enfoque, redes y la reputación en scrims; pestañas Roster y Reputación (`?vista=reputacion`, la calificación promedio y las reseñas). Sin KDA ni estadísticas de partidas.

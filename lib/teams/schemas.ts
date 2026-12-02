@@ -63,6 +63,9 @@ export const idSchema = z.coerce.number().int().positive();
 // Igual que enlaces_invitacion_equipos_codigo_ck.
 export const inviteCodeSchema = z.string().regex(/^[0-9a-f]{32}$/);
 
+// Un campo vacío envía "": no hay contrato de ese tipo.
+const empty = (value: unknown) => (value === "" ? null : value);
+
 export const invitationSchema = z
   .object({
     equipo_id: idSchema,
@@ -75,8 +78,36 @@ export const invitationSchema = z
       .max(500, "La nota debe tener hasta 500 caracteres.")
       .optional()
       .transform((value) => value || null),
+    // El contrato, opcional e informativo: hasta una fecha o por torneos.
+    contrato_hasta: z.preprocess(
+      empty,
+      z.iso
+        .date({ error: "Escribe una fecha válida para el contrato." })
+        // La base lo vuelve a exigir con su propio día.
+        .refine((value) => value > new Date().toISOString().slice(0, 10), {
+          error: "El contrato debe terminar después de hoy.",
+        })
+        .nullish()
+        .transform((value) => value ?? null),
+    ),
+    // Igual que invitaciones_equipos_contrato_torneos_ck.
+    contrato_torneos: z.preprocess(
+      empty,
+      z.coerce
+        .number({ error: "El contrato es de 1 a 20 torneos." })
+        .int("El contrato es de 1 a 20 torneos.")
+        .min(1, "El contrato es de 1 a 20 torneos.")
+        .max(20, "El contrato es de 1 a 20 torneos.")
+        .nullish()
+        .transform((value) => value ?? null),
+    ),
   })
-  .refine(hasRequiredRole, roleError);
+  .refine(hasRequiredRole, roleError)
+  // Igual que invitaciones_equipos_contrato_ck.
+  .refine(
+    ({ contrato_hasta, contrato_torneos }) => !contrato_hasta || !contrato_torneos,
+    { error: "Elige un contrato por fecha o por torneos, no los dos.", path: ["contrato_hasta"] },
+  );
 
 export const memberSchema = z.object({
   equipo_id: idSchema,

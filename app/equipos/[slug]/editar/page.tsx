@@ -18,6 +18,7 @@ import { ImageUploadForm } from "@/components/image-upload-form";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { InviteLink } from "@/components/invite-link";
 import { MemberTools } from "@/components/member-tools";
+import { ContractFields } from "@/components/contract-fields";
 import { MembershipFields } from "@/components/membership-fields";
 import { MultiSelect } from "@/components/multi-select";
 import { SiteHeader } from "@/components/site-header";
@@ -30,6 +31,7 @@ import { Select } from "@/components/ui/select";
 import { requireProfile } from "@/lib/auth/session";
 import { getServers } from "@/lib/servers";
 import { TEAM_FOCUS } from "@/lib/teams/details";
+import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
 import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { describeTitles } from "@/lib/teams/positions";
@@ -133,12 +135,13 @@ async function ManagerTools({
             />
           </div>
           <MembershipFields />
+          <ContractFields />
         </ActionForm>
         {invitations.length > 0 && (
           <>
             <h3 className="font-semibold">Invitaciones pendientes</h3>
             <ul className="divide-y rounded-xl border">
-              {invitations.map(({ id, username, type, role }) => (
+              {invitations.map(({ id, username, type, role, contract }) => (
                 <li
                   key={id}
                   className="flex flex-wrap items-center justify-between gap-3 p-4"
@@ -147,6 +150,7 @@ async function ManagerTools({
                     <p className="break-all font-medium">{username}</p>
                     <p className="text-sm text-muted-foreground">
                       {formatMembership(type, role)}
+                      {contract && ` · Contrato ${contractTerms(contract)}`}
                     </p>
                   </div>
                   <CancelInvitation id={id} username={username} />
