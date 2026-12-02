@@ -150,6 +150,24 @@ describe("describeNotification del buscador de duo", () => {
   });
 });
 
+describe("describeNotification de soporte", () => {
+  it.each([
+    ["ticket_nuevo", "Nuevo ticket de soporte: «No carga el torneo»."],
+    ["ticket_respondido", "Un admin respondió tu ticket «No carga el torneo»."],
+    ["ticket_cerrado", "Un admin cerró tu ticket «No carga el torneo»."],
+  ] as const)("%s", (type, text) => {
+    expect(
+      describeNotification({ type, subject: "No carga el torneo", ref: "4" }),
+    ).toEqual({ text, status: null });
+  });
+
+  it("sin el ticket, un texto general", () => {
+    expect(describeNotification({ type: "ticket_respondido", subject: null }).text).toBe(
+      "Un admin respondió uno de tus tickets.",
+    );
+  });
+});
+
 describe("REF_PATTERN", () => {
   it.each(["copa", "copa-lan-2", "3", "copa/partidos/7"])("acepta %s", (ref) => {
     expect(REF_PATTERN.test(ref)).toBe(true);
@@ -178,6 +196,8 @@ describe("notificationHref", () => {
     ["premio_pagado", "copa", "/torneos/copa"],
     ["duo_postulacion", undefined, "/duo/publicar"],
     ["duo_aceptada", undefined, "/duo"],
+    ["ticket_respondido", "4", "/soporte/4"],
+    ["ticket_nuevo", undefined, "/soporte"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
   });
