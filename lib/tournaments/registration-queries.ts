@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarUrl } from "@/lib/storage-url";
 import { createClient } from "@/lib/supabase/server";
 import { type GameRole, type MemberType } from "@/lib/teams/schemas";
 import { rankName } from "@/lib/tournaments/format";
@@ -14,7 +15,7 @@ export async function getRegistrations(tournamentId: number) {
   const { data, error } = await supabase
     .from("inscripciones")
     .select(
-      "id, equipos(id, nombre, slug), inscripciones_jugadores(jugador_id, tipo, rol_juego, rango_actualizado_en, perfiles(nombre_usuario), rangos(liga, division))",
+      "id, equipos(id, nombre, slug, logo_ruta), inscripciones_jugadores(jugador_id, tipo, rol_juego, rango_actualizado_en, perfiles(nombre_usuario, avatar_ruta), rangos(liga, division))",
     )
     .eq("torneo_id", tournamentId)
     .eq("estado", "confirmada")
@@ -35,6 +36,7 @@ export async function getRegistrations(tournamentId: number) {
     players: row.inscripciones_jugadores.map((player) => ({
       userId: player.jugador_id,
       username: player.perfiles.nombre_usuario,
+      avatarUrl: avatarUrl(player.perfiles.avatar_ruta),
       type: player.tipo as MemberType,
       role: player.rol_juego as GameRole,
       rank: player.rangos && rankName(player.rangos),
