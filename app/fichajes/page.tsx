@@ -10,6 +10,7 @@ import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { MembershipFields } from "@/components/membership-fields";
 import { RoleTags } from "@/components/role-tags";
+import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -349,14 +350,15 @@ export default function TransfersPage({ searchParams }: { searchParams: SearchPa
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <div className="grid gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Fichajes</h1>
-          <p className="max-w-[60ch] text-muted-foreground">
-            Equipos que buscan jugadores y jugadores que buscan equipo. Los equipos
-            publican su anuncio desde su página; los jugadores, su ficha desde
-            «Editar perfil».
-          </p>
-        </div>
+        <PageHeading
+          title="Fichajes"
+          description="Equipos que buscan jugadores y jugadores que buscan equipo. Todo se publica desde «Publicar en fichajes»: tu ficha si buscas equipo, o el anuncio de tu equipo si buscan jugadores."
+          actions={
+            <Button asChild>
+              <Link href="/fichajes/publicar">Publicar en fichajes</Link>
+            </Button>
+          }
+        />
         <Suspense fallback={<p>Cargando…</p>}>
           <Transfers searchParams={searchParams} />
         </Suspense>
