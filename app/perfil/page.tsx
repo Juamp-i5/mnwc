@@ -103,7 +103,7 @@ async function ProfileForm() {
       <FormSection
         id="datos"
         title="Datos"
-        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento y el celular solo los ves tú."
+        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas; el celular solo lo ves tú."
       >
         <ActionForm action={updateProfileDetails} submitLabel="Guardar datos">
           <FieldRow>
@@ -134,7 +134,7 @@ async function ProfileForm() {
           />
           <FieldRow>
             <div className="grid content-start gap-2">
-              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento (privada)</Label>
+              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
               <Input
                 id="fecha_nacimiento"
                 name="fecha_nacimiento"
@@ -142,6 +142,15 @@ async function ProfileForm() {
                 min="1900-01-01"
                 defaultValue={details.birthDate ?? ""}
               />
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="mostrar_nacimiento"
+                  defaultChecked={details.showBirthDate}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                Mostrar mi fecha de nacimiento y mi edad en mi perfil público
+              </label>
             </div>
             <div className="grid content-start gap-2">
               <Label htmlFor="celular">Celular (privado)</Label>

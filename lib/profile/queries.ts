@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
 import { LOGO_BUCKET } from "@/lib/teams/logo";
 import { describeTitles, type Position } from "@/lib/teams/positions";
-import { type GameRole, type MemberType } from "@/lib/teams/schemas";
+import { type GameRole, type RosterType } from "@/lib/teams/schemas";
 import { type Availability, type TransferRole } from "@/lib/transfers/options";
 
 function fail(error: unknown): never {
@@ -34,7 +34,7 @@ export async function getProfileDetails(userId: string) {
     // RLS solo le muestra los suyos.
     supabase
       .from("perfiles_privados")
-      .select("fecha_nacimiento, celular")
+      .select("fecha_nacimiento, celular, mostrar_nacimiento")
       .eq("perfil_id", userId)
       .maybeSingle(),
   ]);
@@ -47,6 +47,7 @@ export async function getProfileDetails(userId: string) {
     server: profile.data.servidor_principal,
     languages: profile.data.perfiles_idiomas.map(({ idioma }) => idioma),
     birthDate: privateData.data?.fecha_nacimiento ?? null,
+    showBirthDate: privateData.data?.mostrar_nacimiento ?? false,
     phone: privateData.data?.celular ?? null,
   };
 }
@@ -81,7 +82,7 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [accounts, links, teams, podiums, listing, discord] = await Promise.all([
+  const [accounts, links, teams, podiums, listing, discord, birthDate] = await Promise.all([
     getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
@@ -109,11 +110,14 @@ export const getPublicProfile = cache(async (username: string) => {
       .maybeSingle(),
     // Público por decisión: el usuario de Discord vinculado.
     supabase.from("discord_perfiles").select("usuario").eq("perfil_id", profile.id).maybeSingle(),
+    // Nula salvo que el jugador la haya hecho pública.
+    supabase.rpc("nacimiento_publico", { p_perfil_id: profile.id }),
   ]);
   if (teams.error) fail(teams.error);
   if (podiums.error) fail(podiums.error);
   if (listing.error) fail(listing.error);
   if (discord.error) fail(discord.error);
+  if (birthDate.error) fail(birthDate.error);
 
   return {
     username: profile.nombre_usuario,
@@ -124,6 +128,7 @@ export const getPublicProfile = cache(async (username: string) => {
     accounts,
     links,
     discord: discord.data?.usuario ?? null,
+    birthDate: birthDate.data as string | null,
     roles: (listing.data?.roles ?? []) as TransferRole[],
     availability: (listing.data?.disponibilidad ?? []) as Availability[],
     teams: teams.data.map((row) => ({
@@ -133,6 +138,7 @@ export const getPublicProfile = cache(async (username: string) => {
         row.equipos.logo_ruta &&
         supabase.storage.from(LOGO_BUCKET).getPublicUrl(row.equipos.logo_ruta).data
           .publicUrl,
+      type: row.tipo as RosterType,
       role: row.rol_juego as GameRole | null,
       // Los CHECK de la base garantizan estos valores.
       titles: describeTitles({
@@ -140,7 +146,7 @@ export const getPublicProfile = cache(async (username: string) => {
         isCaptain: row.es_capitan,
       }),
       membership: formatMembership(
-        row.tipo as MemberType,
+        row.tipo as RosterType,
         row.rol_juego as GameRole | null,
       ),
     })),

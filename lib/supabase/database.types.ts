@@ -975,14 +975,14 @@ isOneToOne: false
                   ]
                 },"perfiles_privados": {
                   Row: {
-                    "actualizado_en": string,"celular": string | null,"fecha_nacimiento": string | null,"perfil_id": string
+                    "actualizado_en": string,"celular": string | null,"fecha_nacimiento": string | null,"mostrar_nacimiento": boolean,"perfil_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"perfil_id": string
+                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"mostrar_nacimiento"?: boolean,"perfil_id": string
                   }
                   Update: {
-                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"perfil_id"?: string
+                    "actualizado_en"?: string,"celular"?: string | null,"fecha_nacimiento"?: string | null,"mostrar_nacimiento"?: boolean,"perfil_id"?: string
                   }
                   Relationships: [
                     {
@@ -1459,7 +1459,7 @@ isOneToOne: false
 { Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_servidores"?: (string)[],"p_tag": string }; Returns: undefined
                            },
 "actualizar_datos_perfil":
-{ Args: { "p_celular"?: string,"p_fecha_nacimiento"?: string,"p_idiomas"?: (string)[],"p_nacionalidad"?: string,"p_servidor"?: string }; Returns: undefined
+{ Args: { "p_celular"?: string,"p_fecha_nacimiento"?: string,"p_idiomas"?: (string)[],"p_mostrar_nacimiento"?: boolean,"p_nacionalidad"?: string,"p_servidor"?: string }; Returns: undefined
                            },
 "actualizar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined
@@ -1625,6 +1625,9 @@ isOneToOne: false
                            },
 "marcar_premio_pagado":
 { Args: { "p_comprobante_ruta": string,"p_pago_id": number }; Returns: undefined
+                           },
+"nacimiento_publico":
+{ Args: { "p_perfil_id": string }; Returns: string
                            },
 "nombrar_capitan":
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined

@@ -99,6 +99,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Un jugador sigue entrando a un torneo con un solo equipo. Quien administra varios equipos puede inscribirlos todos en el mismo torneo, siempre que no juegue en más de uno (por ejemplo, como staff).
 - Los capitanes que había se volvieron propietarios.
 
+## Perfil del jugador (decidido con Carlos, 1 y 2 dic 2026)
+
+- Diseño A: banner con foto, nombre y una línea con nacionalidad · equipo principal · rol principal · fecha de nacimiento y edad; debajo, las redes (solo el ícono, separadas por «·»). Servidor, idiomas, roles y disponibilidad van en la sección "Datos", que se queda.
+- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
+- Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
+
 ## Invitaciones por enlace (decidido con Carlos, 1 dic 2026)
 
 - El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`). Sirve sin límite de usos y sin elegir tipo ni rol.

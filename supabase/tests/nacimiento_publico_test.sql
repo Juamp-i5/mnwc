@@ -1,0 +1,71 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+
+-- El 1 pone su fecha de nacimiento; el 2 intenta cambiar lo del 1.
+
+create function pg_temp.u(n int) returns uuid language sql immutable as
+$$ select ('00000000-0000-0000-0032-' || lpad(n::text, 12, '0'))::uuid $$;
+
+create function pg_temp.como(n int default null) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    case when n is null then '{"role":"anon"}'
+    else json_build_object('sub', pg_temp.u(n), 'role', 'authenticated')::text end, true);
+  perform set_config('role', case when n is null then 'anon' else 'authenticated' end, true);
+end $$;
+
+insert into auth.users (id, email)
+select pg_temp.u(n), 'nacimiento' || n || '@prueba.test' from generate_series(1, 2) n;
+insert into public.perfiles (id, nombre_usuario)
+select pg_temp.u(n), 'prueba_nacimiento' || n from generate_series(1, 2) n;
+
+select pg_temp.como(1);
+select public.actualizar_datos_perfil(
+  p_fecha_nacimiento => '2008-05-20', p_celular => '+525512345678');
+reset role;
+
+select pg_temp.como();
+select is(public.nacimiento_publico(pg_temp.u(1)), null,
+  'Por defecto la fecha de nacimiento no es pública');
+reset role;
+
+select pg_temp.como(1);
+select public.actualizar_datos_perfil(
+  p_fecha_nacimiento => '2008-05-20', p_celular => '+525512345678',
+  p_mostrar_nacimiento => true);
+select is((select mostrar_nacimiento from public.perfiles_privados
+  where perfil_id = pg_temp.u(1)), true, 'El jugador la activa');
+reset role;
+
+select pg_temp.como();
+select is(public.nacimiento_publico(pg_temp.u(1)), '2008-05-20'::date,
+  'Activada, cualquiera la ve');
+select throws_ok($$select celular from public.perfiles_privados$$, '42501', null,
+  'El celular sigue sin verse');
+reset role;
+
+select pg_temp.como(2);
+select is(public.nacimiento_publico(pg_temp.u(1)), '2008-05-20'::date,
+  'Un usuario con sesión también la ve');
+select is((select count(*) from public.perfiles_privados where perfil_id = pg_temp.u(1)),
+  0::bigint, 'Pero no lee la fila privada del otro');
+select is(public.nacimiento_publico(pg_temp.u(2)), null,
+  'Sin fecha guardada no hay nada que mostrar');
+reset role;
+
+select pg_temp.como(1);
+select public.actualizar_datos_perfil(
+  p_fecha_nacimiento => '2008-05-20', p_mostrar_nacimiento => false);
+reset role;
+select pg_temp.como();
+select is(public.nacimiento_publico(pg_temp.u(1)), null, 'Al desactivarla se oculta otra vez');
+reset role;
+
+select pg_temp.como(1);
+select throws_ok($$select public.actualizar_datos_perfil(p_mostrar_nacimiento => true)$$,
+  'P0001', 'Pon tu fecha de nacimiento para mostrarla', 'No se activa sin fecha');
+reset role;
+
+select * from finish();
+rollback;

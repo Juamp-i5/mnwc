@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Cake } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +7,7 @@ import { openDirect } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { DetailColumns } from "@/components/detail-columns";
+import { DotSeparator } from "@/components/dot-separator";
 import { Detail, DetailList } from "@/components/detail-list";
 import { Flag } from "@/components/flag";
 import { OpenChatButton } from "@/components/messages/open-chat-button";
@@ -17,10 +19,12 @@ import { getSession } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
+import { ageOn, formatBirthDate, mainRole, mainTeam } from "@/lib/profile/banner";
 import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 import { RankLabel } from "@/components/rank-label";
+import { toLocalDateTime } from "@/lib/tournaments/dates";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -85,57 +89,78 @@ async function ProfileContent({ params }: { params: Params }) {
     availability,
     teams,
     achievements,
+    birthDate,
   } = profile;
-  // Lo público del perfil; fecha de nacimiento y celular nunca salen aquí.
+  const team = mainTeam(teams);
+  const role = mainRole(roles, team);
+  // El día de hoy en la zona del sitio, para la edad.
+  const today = toLocalDateTime(new Date().toISOString()).slice(0, 10);
+
+  // El banner: nacionalidad, equipo principal, rol principal y, si el jugador
+  // lo activó, fecha de nacimiento y edad. Servidor e idiomas van en Datos.
   const facts = [
-    nationality && countryName(nationality),
-    server && `Juega en ${server}`,
-    languages.length > 0 && languages.map(languageName).join(", "),
+    nationality && (
+      <span key="pais" className="flex items-center gap-2">
+        <Flag code={nationality} height={14} />
+        {countryName(nationality)}
+      </span>
+    ),
+    team && (
+      <span key="equipo" className="flex items-center gap-2">
+        <span className="sr-only">Equipo principal: </span>
+        <TeamBadge name={team.name} logoUrl={team.logoUrl} size={22} />
+        <Link
+          href={`/equipos/${team.slug}`}
+          className="underline decoration-primary decoration-2 underline-offset-4 hover:decoration-current"
+        >
+          {team.name}
+        </Link>
+      </span>
+    ),
+    role && (
+      <span key="rol" className="flex items-center gap-2">
+        <span className="sr-only">Rol principal: </span>
+        <RoleIcon role={role} className="size-4 text-muted-foreground" />
+        {TRANSFER_ROLES[role]}
+      </span>
+    ),
+    birthDate && (
+      <span key="nacimiento" className="flex items-center gap-2">
+        <Cake aria-hidden className="size-4 text-muted-foreground" />
+        <span className="sr-only">Nació el </span>
+        {formatBirthDate(birthDate)}
+        <span className="text-muted-foreground">({ageOn(birthDate, today)} años)</span>
+      </span>
+    ),
   ].filter(Boolean);
   const isMine = session?.profile?.nombre_usuario === username;
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-5 rounded-xl border bg-card p-6 sm:p-7">
+      <header className="flex flex-wrap items-center gap-x-7 gap-y-5 border-b pb-8">
         <Avatar
           url={avatarUrl}
           username={username}
-          size={104}
-          className="size-20 text-4xl sm:size-[104px]"
+          size={112}
+          className="size-20 text-4xl sm:size-28"
         />
         <div className="grid min-w-0 flex-[1_1_26rem] gap-2.5">
           <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
             {username}
           </h1>
           {facts.length > 0 && (
-            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-              {nationality && <Flag code={nationality} height={16} />}
-              <span>{facts.join(" · ")}</span>
-            </p>
-          )}
-          {roles.length > 0 && (
-            <ul aria-label="Roles" className="flex flex-wrap gap-2">
-              {roles.map((role, index) => (
-                <li
-                  key={role}
-                  className={
-                    index === 0
-                      ? "flex items-center gap-1.5 rounded-md bg-primary/15 py-1 pl-2 pr-3 text-sm font-medium text-primary"
-                      : "flex items-center gap-1.5 rounded-md bg-secondary py-1 pl-2 pr-3 text-sm"
-                  }
-                >
-                  <RoleIcon role={role} />
-                  {TRANSFER_ROLES[role]}
-                  {index === 0 && roles.length > 1 && (
-                    <span className="sr-only"> (principal)</span>
-                  )}
+            <ul aria-label="Datos del jugador" className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+              {facts.map((fact, index) => (
+                <li key={index} className="flex items-center gap-2">
+                  {index > 0 && <DotSeparator />}
+                  {fact}
                 </li>
               ))}
             </ul>
           )}
-        </div>
-        <div className="grid justify-items-start gap-3 sm:justify-items-end">
           <SocialLinkList links={links} discord={discord} />
+        </div>
+        <div className="flex flex-wrap gap-2 self-start">
           {session?.profile && !isMine && (
             <OpenChatButton
               action={openDirect}
@@ -145,7 +170,7 @@ async function ProfileContent({ params }: { params: Params }) {
             />
           )}
           {isMine && (
-            <div className="flex flex-wrap gap-2">
+            <>
               <Button asChild>
                 <Link href="/perfil">Editar perfil</Link>
               </Button>
@@ -154,7 +179,7 @@ async function ProfileContent({ params }: { params: Params }) {
                   <Link href="/perfil/riot">Cuentas de Riot</Link>
                 </Button>
               )}
-            </div>
+            </>
           )}
         </div>
       </header>
@@ -180,6 +205,11 @@ async function ProfileContent({ params }: { params: Params }) {
                     ? languages.map(languageName).join(", ")
                     : "Sin indicar"}
                 </Detail>
+                {roles.length > 0 && (
+                  <Detail label="Roles">
+                    {roles.map((value) => TRANSFER_ROLES[value]).join(", ")}
+                  </Detail>
+                )}
                 {availability.length > 0 && (
                   <Detail label="Disponibilidad">
                     {availability.map((value) => AVAILABILITY[value]).join(", ")}

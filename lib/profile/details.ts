@@ -87,6 +87,11 @@ const detailsSchema = z.object({
       .transform((value) => value.replace(/[\s().-]/g, ""))
       .refine((value) => /^\+[1-9][0-9]{7,14}$/.test(value), { error: PHONE_MESSAGE }),
   ),
+  // Una casilla marcada envía "on"; sin marcar, nada.
+  mostrar_nacimiento: z.boolean(),
+}).refine(({ mostrar_nacimiento, fecha_nacimiento }) => !mostrar_nacimiento || fecha_nacimiento, {
+  // Igual que perfiles_privados_mostrar_nacimiento_ck.
+  error: "Pon tu fecha de nacimiento para mostrarla.",
 });
 
 export function parseProfileDetails(formData: FormData):
@@ -96,6 +101,8 @@ export function parseProfileDetails(formData: FormData):
         server: ServerCode | null;
         languages: string[];
         birthDate: string | null;
+        /** Si la fecha y la edad se ven en el perfil público. */
+        showBirthDate: boolean;
         phone: string | null;
       };
       error?: never;
@@ -107,16 +114,19 @@ export function parseProfileDetails(formData: FormData):
     idiomas: formData.getAll("idiomas"),
     fecha_nacimiento: formData.get("fecha_nacimiento") ?? "",
     celular: formData.get("celular") ?? "",
+    mostrar_nacimiento: formData.get("mostrar_nacimiento") === "on",
   });
   if (!result.success) return { error: result.error.issues[0].message };
 
-  const { nacionalidad, servidor, idiomas, fecha_nacimiento, celular } = result.data;
+  const { nacionalidad, servidor, idiomas, fecha_nacimiento, celular, mostrar_nacimiento } =
+    result.data;
   return {
     data: {
       nationality: nacionalidad,
       server: servidor,
       languages: [...new Set(idiomas)],
       birthDate: fecha_nacimiento,
+      showBirthDate: mostrar_nacimiento,
       phone: celular,
     },
   };

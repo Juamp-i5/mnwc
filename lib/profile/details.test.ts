@@ -46,6 +46,7 @@ describe("parseProfileDetails", () => {
         server: "LAN",
         languages: ["es", "en"],
         birthDate: "2008-05-20",
+        showBirthDate: false,
         phone: "+5215512345678",
       },
     });
@@ -58,12 +59,21 @@ describe("parseProfileDetails", () => {
         server: null,
         languages: [],
         birthDate: null,
+        showBirthDate: false,
         phone: null,
       },
     });
   });
 
+  it("la casilla marcada hace pública la fecha", () => {
+    const parsed = parseProfileDetails(
+      form({ ...empty, fecha_nacimiento: "2008-05-20", mostrar_nacimiento: "on" }),
+    );
+    expect(parsed.data?.showBirthDate).toBe(true);
+  });
+
   it.each([
+    [{ mostrar_nacimiento: "on" }, "Pon tu fecha de nacimiento para mostrarla."],
     [{ nacionalidad: "XX" }, "Elige un país de la lista."],
     [{ servidor: "XX" }, "Elige un servidor de la lista."],
     [{ idiomas: ["klingon"] }, "Elige idiomas de la lista."],
