@@ -18,7 +18,7 @@ import { getSession } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
-import { ageOn, mainRole, mainTeam } from "@/lib/profile/banner";
+import { ageOn, mainRole, mainTeam, shortList } from "@/lib/profile/banner";
 import { formatDay, siteToday } from "@/lib/dates";
 import { contractStatus, contractTerms } from "@/lib/teams/contracts";
 import { toLocalDateTime } from "@/lib/tournaments/dates";
@@ -61,12 +61,28 @@ function Section({
   );
 }
 
-/** Un dato del banner: etiqueta arriba, valor abajo. */
-function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {
+/**
+ * Un dato del banner en un solo renglón: hasta dos valores y «+N». La lista
+ * completa va en el título y para los lectores de pantalla.
+ */
+function ProfileDetail({ label, items }: { label: string; items: string[] }) {
+  const { shown, more, full } = shortList(items);
   return (
-    <div className="grid min-w-0 gap-0.5">
+    <div className="grid min-w-0 max-w-full gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words font-medium">{children}</dd>
+      <dd className="truncate font-medium" title={more > 0 ? full : undefined}>
+        {items.length === 0 ? (
+          <span className="font-normal text-muted-foreground">Sin indicar</span>
+        ) : (
+          <>
+            <span aria-hidden={more > 0 || undefined}>
+              {shown}
+              {more > 0 && <span className="text-muted-foreground"> +{more}</span>}
+            </span>
+            {more > 0 && <span className="sr-only">{full}</span>}
+          </>
+        )}
+      </dd>
     </div>
   );
 }
@@ -149,87 +165,76 @@ async function ProfileContent({ params }: { params: Params }) {
   return (
     <>
       <header className="rounded-xl border bg-card">
-        <div className="flex flex-wrap gap-x-10 gap-y-7 p-6 sm:p-7">
-          <div className="flex min-w-0 flex-[2_1_30rem] flex-wrap items-center gap-x-7 gap-y-5">
-            <Avatar
-              url={avatarUrl}
-              username={username}
-              size={112}
-              className="size-20 text-4xl sm:size-28"
-            />
-            <div className="grid min-w-0 flex-1 gap-2.5">
-              <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
-                {username}
-              </h1>
-              {facts.length > 0 && (
-                <ul
-                  aria-label="Datos del jugador"
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
-                >
-                  {facts.map((fact, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      {index > 0 && <DotSeparator />}
-                      {fact}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <SocialLinkList links={links} discord={discord} />
-            </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-7 gap-y-5 p-6 sm:p-7">
+          <Avatar
+            url={avatarUrl}
+            username={username}
+            size={112}
+            className="size-20 text-4xl sm:size-28"
+          />
+          <div className="grid min-w-0 flex-1 gap-2.5">
+            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
+              {username}
+            </h1>
+            {facts.length > 0 && (
+              <ul
+                aria-label="Datos del jugador"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
+              >
+                {facts.map((fact, index) => (
+                  <li key={index} className="flex items-center gap-2">
+                    {index > 0 && <DotSeparator />}
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <SocialLinkList links={links} discord={discord} />
           </div>
+        </div>
 
-          {/* La nacionalidad ya va en la línea de arriba. */}
-          <section
-            aria-labelledby="datos"
-            className="grid min-w-0 flex-[1_1_18rem] content-start gap-3 lg:border-l lg:pl-10"
-          >
-            <h2 id="datos" className="text-sm font-semibold">
+        {/* Al pie: los datos, cada uno en un renglón, y las acciones aparte. */}
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-t px-6 py-4 sm:px-7">
+          <section aria-labelledby="datos" className="min-w-0 flex-1">
+            <h2 id="datos" className="sr-only">
               Datos
             </h2>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <ProfileDetail label="Servidor principal">{server ?? "Sin indicar"}</ProfileDetail>
-              <ProfileDetail label="Idiomas">
-                {languages.length > 0 ? languages.map(languageName).join(", ") : "Sin indicar"}
-              </ProfileDetail>
-              {roles.length > 0 && (
-                <ProfileDetail label="Roles">
-                  {roles.map((value) => TRANSFER_ROLES[value]).join(", ")}
-                </ProfileDetail>
-              )}
+            <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
+              <ProfileDetail label="Servidor principal" items={server ? [server] : []} />
+              <ProfileDetail label="Idiomas" items={languages.map(languageName)} />
               {availability.length > 0 && (
-                <ProfileDetail label="Disponibilidad">
-                  {availability.map((value) => AVAILABILITY[value]).join(", ")}
-                </ProfileDetail>
+                <ProfileDetail
+                  label="Disponibilidad"
+                  items={availability.map((value) => AVAILABILITY[value])}
+                />
               )}
             </dl>
           </section>
-        </div>
-
-        {/* Las acciones, aparte de la información. */}
-        {session?.profile && (
-          <div className="flex flex-wrap justify-end gap-2 border-t px-6 py-3 sm:px-7">
-            {session?.profile && !isMine && (
-              <OpenChatButton
-                action={openDirect}
-                fields={{ nombre_usuario: username }}
-                label="Enviar mensaje"
-                variant="default"
-              />
-            )}
-            {isMine && (
-              <>
-                {isRiotEnabled() && (
-                  <Button asChild variant="outline">
-                    <Link href="/perfil/riot">Cuentas de Riot</Link>
+          {session?.profile && (
+            <div className="flex flex-wrap gap-2">
+              {!isMine && (
+                <OpenChatButton
+                  action={openDirect}
+                  fields={{ nombre_usuario: username }}
+                  label="Enviar mensaje"
+                  variant="default"
+                />
+              )}
+              {isMine && (
+                <>
+                  {isRiotEnabled() && (
+                    <Button asChild variant="outline">
+                      <Link href="/perfil/riot">Cuentas de Riot</Link>
+                    </Button>
+                  )}
+                  <Button asChild>
+                    <Link href="/perfil">Editar perfil</Link>
                   </Button>
-                )}
-                <Button asChild>
-                  <Link href="/perfil">Editar perfil</Link>
-                </Button>
-              </>
-            )}
-          </div>
-        )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
       <DetailColumns
