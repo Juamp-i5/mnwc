@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createProfile } from "@/app/perfil/actions";
-import { CenteredCard } from "@/components/centered-card";
+import { FormPage } from "@/components/form-page";
+import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameForm } from "@/components/username-form";
 import { requireUser } from "@/lib/auth/session";
@@ -16,11 +17,13 @@ async function CreateForm({ searchParams }: { searchParams: SearchParams }) {
   const next = firstParam((await searchParams).next);
 
   return (
-    <UsernameForm
-      action={createProfile}
-      submitLabel="Crear perfil"
-      next={next}
-    />
+    <FormSection
+      id="nombre"
+      title="Tu perfil"
+      description="Es como te verán los demás jugadores. Después podrás agregar tu foto, tus datos y tus redes."
+    >
+      <UsernameForm action={createProfile} submitLabel="Crear perfil" next={next} />
+    </FormSection>
   );
 }
 
@@ -32,14 +35,11 @@ export default function CreateProfilePage({
   return (
     <>
       <SiteHeader />
-      <CenteredCard
-        title="Crea tu perfil"
-        description="Elige cómo te verán los demás jugadores."
-      >
-        <Suspense fallback={<p>Cargando…</p>}>
+      <FormPage title="Crea tu perfil" description="Elige cómo te verán los demás jugadores.">
+        <Suspense fallback={<p className="py-8">Cargando…</p>}>
           <CreateForm searchParams={searchParams} />
         </Suspense>
-      </CenteredCard>
+      </FormPage>
     </>
   );
 }
