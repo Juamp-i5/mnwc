@@ -1,6 +1,6 @@
 import { expect, test, text, uniqueName } from "./fixtures";
 import { expectUnread } from "./notifications";
-import { createTeam, invite, inviteSection } from "./teams";
+import { createTeam, invite, inviteSection, openEdit } from "./teams";
 
 const INVITED = "Te invitaron a un equipo";
 
@@ -33,7 +33,9 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   // La página del equipo es pública y no muestra herramientas del capitán.
   await visitor.goto(team.path);
   await expect(visitor.getByRole("main")).toContainText(guest.username);
-  await expect(visitor.getByRole("main")).toContainText("Suplente · Top");
+  await expect(
+    visitor.getByRole("region", { name: "Roster" }).getByRole("row").filter({ hasText: guest.username }),
+  ).toContainText(/Top\s*Suplente/);
   await expect(text(visitor, "Invitar a un jugador")).toBeHidden();
 });
 
@@ -45,6 +47,7 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
   const second = await newPlayer();
   const late = await newPlayer();
   const team = await createTeam(captain.page);
+  await openEdit(captain.page);
 
   const section = captain.page.getByRole("region", { name: "Invitar con enlace" });
   await section.getByRole("button", { name: "Crear enlace" }).click();
@@ -58,27 +61,32 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
     await expect(guest.page.getByRole("heading", { name: team.name })).toBeVisible();
     await guest.page.getByRole("button", { name: `Unirme a ${team.name}` }).click();
     await expect(guest.page).toHaveURL(new RegExp(`${team.path}$`));
-    const row = guest.page.getByRole("listitem").filter({ hasText: guest.username });
+    const row = guest.page.getByRole("row").filter({ hasText: guest.username });
     await expect(row).toContainText("Sin asignar");
   }
 
   await first.page.goto(link);
   await expect(text(first.page, "Ya estás en este equipo.")).toBeVisible();
 
-  // El propietario lo ve y le da su lugar.
-  await captain.page.reload();
+  // El propietario lo ve en el roster y le da su lugar en Editar equipo.
+  await captain.page.goto(team.path);
   await expect(
     text(captain.page, "2 miembros entraron por el enlace y están sin asignar."),
   ).toBeVisible();
-  const row = captain.page.getByRole("listitem").filter({ hasText: first.username });
-  await row.getByText(`Administrar a ${first.username}`).click();
-  await row.getByLabel("Tipo").selectOption("titular");
-  await row.getByLabel("Rol de juego").selectOption("jungla");
-  await row.getByRole("button", { name: "Guardar rol" }).click();
-  await expect(row).toContainText("Titular · Jungla");
+  await openEdit(captain.page);
+  const tools = captain.page
+    .getByRole("region", { name: "Miembros" })
+    .getByRole("listitem")
+    .filter({ hasText: first.username });
+  await tools.getByText(`Administrar a ${first.username}`).click();
+  await tools.getByLabel("Tipo").selectOption("titular");
+  await tools.getByLabel("Rol de juego").selectOption("jungla");
+  await tools.getByRole("button", { name: "Guardar rol" }).click();
+  await expect(tools).toContainText("Titular · Jungla");
+  await first.page.goto(team.path);
   await expect(
-    text(captain.page, "1 miembro entró por el enlace y está sin asignar."),
-  ).toBeVisible();
+    first.page.getByRole("row").filter({ hasText: first.username }),
+  ).toContainText(/Jungla\s*Titular/);
 
   // Un enlace nuevo apaga el anterior.
   await section.getByRole("button", { name: "Crear enlace nuevo" }).click();
@@ -132,6 +140,7 @@ test("cancelar quita el aviso", async ({ newPlayer }) => {
 test("un error conserva lo escrito y el foco", async ({ newPlayer }) => {
   const { page, username } = await newPlayer();
   await createTeam(page);
+  await openEdit(page);
   const field = page.getByLabel("Nombre de usuario exacto");
 
   // El guion bajo no es comodín: jugX no debe encontrar a jug_.
@@ -189,6 +198,7 @@ test("quien no es capitán no invita aunque tenga el formulario", async ({
   await expect(text(other.page, "Invitar a un jugador")).toBeHidden();
 
   // El formulario del capitán, enviado con la sesión de otra persona.
+  await openEdit(captain.page);
   await captain.context.clearCookies();
   await captain.context.addCookies(await other.context.cookies());
   await invite(captain.page, other.username);

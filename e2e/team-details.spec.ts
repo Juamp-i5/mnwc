@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, text } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { addMember } from "./registrations";
-import { createTeam } from "./teams";
+import { createTeam, openEdit } from "./teams";
 import { addSocial } from "./social";
 import { pick, unpick } from "./pick";
 
@@ -16,6 +16,7 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
 }) => {
   const captain = await newPlayer();
   const team = await createTeam(captain.page);
+  await openEdit(captain.page);
   const tag = `L${uniqueTag()}`;
   const details = captain.page.getByRole("region", { name: "Datos del equipo" });
 
@@ -32,7 +33,9 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   await expect(
     visitor.getByRole("heading", { level: 1, name: `Tag ${tag} ${team.name}` }),
   ).toBeVisible();
-  await expect(text(visitor, "Servidor EUW · Academia")).toBeVisible();
+  await expect(
+    visitor.getByRole("region", { name: `Tag ${tag} ${team.name}` }),
+  ).toContainText(/EUW\s*·\s*Academia/);
   await expect(visitor.getByRole("link", { name: /Twitch/ })).toHaveAttribute(
     "href",
     "https://www.twitch.tv/lobos_lan",
@@ -45,6 +48,7 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   // Otro equipo no repite el tag.
   const other = await newPlayer();
   await createTeam(other.page);
+  await openEdit(other.page);
   const otherDetails = other.page.getByRole("region", { name: "Datos del equipo" });
   await otherDetails.getByLabel("Tag", { exact: true }).fill(tag);
   await otherDetails.getByRole("button", { name: "Guardar datos" }).click();
