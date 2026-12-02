@@ -91,7 +91,7 @@ function ScoreSide({ match, side }: { match: Match; side: Match["a"] }) {
       href={`/equipos/${side.team.slug}`}
       className="grid justify-items-center gap-2 text-center font-semibold [overflow-wrap:anywhere] hover:underline"
     >
-      <TeamBadge name={side.team.nombre} size={56} className="rounded-lg" />
+      <TeamBadge name={side.team.nombre} size={56} />
       <span>
         {side.team.nombre}
         {/* El renglón existe siempre para que los dos lados queden parejos. */}
