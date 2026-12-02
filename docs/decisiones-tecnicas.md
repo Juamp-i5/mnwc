@@ -99,6 +99,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Un jugador sigue entrando a un torneo con un solo equipo. Quien administra varios equipos puede inscribirlos todos en el mismo torneo, siempre que no juegue en más de uno (por ejemplo, como staff).
 - Los capitanes que había se volvieron propietarios.
 
+## Invitaciones por enlace (decidido con Carlos, 1 dic 2026)
+
+- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`). Sirve sin límite de usos y sin elegir tipo ni rol.
+- Quien entra con él queda **sin asignar**: está en el equipo, pero no cuenta como titular ni suplente (inscripciones, cuentas por servidor ni rango) hasta que el propietario o un manager le asignen tipo y rol.
+- Supuestos: el enlace no caduca; hay uno activo por equipo y crear otro desactiva el anterior; también se puede desactivar. La invitación por nombre de usuario se queda; si alguien con una invitación pendiente entra por el enlace, la invitación se cancela. Por ahora no se avisa al propietario cuando alguien entra: lo ve en el roster.
+
 ## Ranking y salón de la fama (30 nov 2026)
 
 - `/ranking` (series jugadas, ganadas y perdidas, % de victorias y podios; se ordena por columna y se busca por nombre) y `/salon-de-la-fama` (equipos con podio, por campeonatos; filtrable por torneo) son públicas.

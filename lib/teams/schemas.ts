@@ -17,7 +17,11 @@ export const GAME_ROLES = {
   fill: "Fill",
 } as const;
 
+/** Además de los que se asignan: quien entra por enlace queda sin asignar. */
+export const ROSTER_TYPES = { ...MEMBER_TYPES, sin_asignar: "Sin asignar" } as const;
+
 export type MemberType = keyof typeof MEMBER_TYPES;
+export type RosterType = keyof typeof ROSTER_TYPES;
 export type GameRole = keyof typeof GAME_ROLES;
 
 const NAME_MESSAGE = "El nombre debe tener entre 3 y 40 caracteres.";
@@ -55,6 +59,9 @@ export const teamSchema = z
   .refine(hasRequiredRole, roleError);
 
 export const idSchema = z.coerce.number().int().positive();
+
+// Igual que enlaces_invitacion_equipos_codigo_ck.
+export const inviteCodeSchema = z.string().regex(/^[0-9a-f]{32}$/);
 
 export const invitationSchema = z
   .object({

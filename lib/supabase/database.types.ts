@@ -323,6 +323,44 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"enlaces_invitacion_equipos": {
+                  Row: {
+                    "codigo": string,"creado_en": string,"creado_por": string,"desactivado_en": string | null,"desactivado_por": string | null,"equipo_id": number,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "codigo": string,"creado_en"?: string,"creado_por": string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id": number,"id"?: never
+                  }
+                  Update: {
+                    "codigo"?: string,"creado_en"?: string,"creado_por"?: string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id"?: number,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "enlaces_invitacion_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enlaces_invitacion_equipos_desactivado_por_fkey"
+      columns: ["desactivado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enlaces_invitacion_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enlaces_invitacion_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    }
+                  ]
                 },"equipos": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"enfoque": string,"id": number,"logo_ruta": string | null,"nombre": string,"slug": string,"tag": string | null
@@ -1496,6 +1534,9 @@ isOneToOne: false
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
+"crear_enlace_invitacion":
+{ Args: { "p_equipo_id": number }; Returns: string
+                           },
 "crear_equipo":
 { Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
                            },
@@ -1504,6 +1545,9 @@ isOneToOne: false
                            },
 "crear_torneo":
 { Args: { "p_datos": Json,"p_slug": string }; Returns: number
+                           },
+"desactivar_enlace_invitacion":
+{ Args: { "p_equipo_id": number }; Returns: undefined
                            },
 "desbloquear_jugador":
 { Args: { "p_nombre_usuario": string }; Returns: undefined
@@ -1666,6 +1710,14 @@ isOneToOne: false
                            },
 "transferir_propiedad":
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"unirse_con_enlace":
+{ Args: { "p_codigo": string }; Returns: string
+                           },
+"ver_enlace_invitacion":
+{ Args: { "p_codigo": string }; Returns: {
+              "equipo_id": number,"logo_ruta": string,"nombre": string,"slug": string,"ya_es_miembro": boolean
+            }[]
                            },
 "verificar_premio":
 { Args: { "p_pago_id": number }; Returns: undefined

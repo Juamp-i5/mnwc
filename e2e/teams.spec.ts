@@ -37,6 +37,61 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
   await expect(text(visitor, "Invitar a un jugador")).toBeHidden();
 });
 
+test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
+  newPlayer,
+}) => {
+  const captain = await newPlayer();
+  const first = await newPlayer();
+  const second = await newPlayer();
+  const late = await newPlayer();
+  const team = await createTeam(captain.page);
+
+  const section = captain.page.getByRole("region", { name: "Invitar con enlace" });
+  await section.getByRole("button", { name: "Crear enlace" }).click();
+  const field = section.getByLabel("Enlace de invitación", { exact: true });
+  await expect(field).toHaveValue(/\/invitacion\/[0-9a-f]{32}$/);
+  const link = new URL(await field.inputValue()).pathname;
+
+  // Sin límite de usos: el mismo enlace sirve para los dos.
+  for (const guest of [first, second]) {
+    await guest.page.goto(link);
+    await expect(guest.page.getByRole("heading", { name: team.name })).toBeVisible();
+    await guest.page.getByRole("button", { name: `Unirme a ${team.name}` }).click();
+    await expect(guest.page).toHaveURL(new RegExp(`${team.path}$`));
+    const row = guest.page.getByRole("listitem").filter({ hasText: guest.username });
+    await expect(row).toContainText("Sin asignar");
+  }
+
+  await first.page.goto(link);
+  await expect(text(first.page, "Ya estás en este equipo.")).toBeVisible();
+
+  // El propietario lo ve y le da su lugar.
+  await captain.page.reload();
+  await expect(
+    text(captain.page, "2 miembros entraron por el enlace y están sin asignar."),
+  ).toBeVisible();
+  const row = captain.page.getByRole("listitem").filter({ hasText: first.username });
+  await row.getByText(`Administrar a ${first.username}`).click();
+  await row.getByLabel("Tipo").selectOption("titular");
+  await row.getByLabel("Rol de juego").selectOption("jungla");
+  await row.getByRole("button", { name: "Guardar rol" }).click();
+  await expect(row).toContainText("Titular · Jungla");
+  await expect(
+    text(captain.page, "1 miembro entró por el enlace y está sin asignar."),
+  ).toBeVisible();
+
+  // Un enlace nuevo apaga el anterior.
+  await section.getByRole("button", { name: "Crear enlace nuevo" }).click();
+  await captain.page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Crear enlace nuevo" })
+    .click();
+  await expect(field).not.toHaveValue(new RegExp(`${link}$`));
+  await late.page.goto(link);
+  await expect(text(late.page, "Este enlace ya no sirve")).toBeVisible();
+  await expect(late.page.getByRole("button", { name: /^Unirme/ })).toHaveCount(0);
+});
+
 test("rechazar no agrega al equipo", async ({ newPlayer }) => {
   const captain = await newPlayer();
   const guest = await newPlayer();

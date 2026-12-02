@@ -1,5 +1,5 @@
 import "server-only";
-import { avatarUrl } from "@/lib/storage-url";
+import { avatarUrl, logoUrl } from "@/lib/storage-url";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -9,12 +9,12 @@ import {
 import { type TeamFocus } from "@/lib/teams/details";
 import { permissionsFor, type Position } from "@/lib/teams/positions";
 import { LOGO_BUCKET } from "@/lib/teams/logo";
-import { type GameRole, type MemberType } from "@/lib/teams/schemas";
+import { type GameRole, type RosterType } from "@/lib/teams/schemas";
 
 // Los CHECK de la base garantizan estos valores.
 function toMembership(row: { tipo: string; rol_juego: string | null }) {
   return {
-    type: row.tipo as MemberType,
+    type: row.tipo as RosterType,
     role: row.rol_juego as GameRole | null,
   };
 }
@@ -157,4 +157,34 @@ export async function getSentInvitations(teamId: number) {
     username: row.perfiles.nombre_usuario,
     ...toMembership(row),
   }));
+}
+
+/** El código del enlace activo; solo lo leen el propietario y los managers. */
+export async function getInviteCode(teamId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("enlaces_invitacion_equipos")
+    .select("codigo")
+    .eq("equipo_id", teamId)
+    .is("desactivado_en", null)
+    .maybeSingle();
+  if (error) fail(error);
+  return data?.codigo ?? null;
+}
+
+/** A qué equipo lleva un enlace, o null si ya no sirve. */
+export async function getInvite(code: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("ver_enlace_invitacion", { p_codigo: code })
+    .maybeSingle();
+  if (error) fail(error);
+  return (
+    data && {
+      name: data.nombre,
+      slug: data.slug,
+      logoUrl: logoUrl(data.logo_ruta),
+      isMember: data.ya_es_miembro,
+    }
+  );
 }

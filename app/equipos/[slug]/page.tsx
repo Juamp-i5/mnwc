@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { invitePlayer, updateTeamDetails } from "@/app/equipos/actions";
+import {
+  createInviteLink,
+  disableInviteLink,
+  invitePlayer,
+  updateTeamDetails,
+} from "@/app/equipos/actions";
 import { dissolveTeam, leaveTeam, updateLogo } from "@/app/equipos/admin-actions";
 import { openTeamChat } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
@@ -11,6 +16,7 @@ import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { ImageUploadForm } from "@/components/image-upload-form";
+import { InviteLink } from "@/components/invite-link";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
@@ -37,8 +43,8 @@ import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
-import { getSentInvitations, getTeam } from "@/lib/teams/queries";
-import { MEMBER_TYPES } from "@/lib/teams/schemas";
+import { getInviteCode, getSentInvitations, getTeam } from "@/lib/teams/queries";
+import { ROSTER_TYPES } from "@/lib/teams/schemas";
 import { RankLabel } from "@/components/rank-label";
 
 type Params = Promise<{ slug: string }>;
@@ -58,7 +64,8 @@ export async function generateMetadata({
   };
 }
 
-const TYPE_ORDER = Object.keys(MEMBER_TYPES);
+// Los que entraron por enlace y nadie ha asignado, al final.
+const TYPE_ORDER = Object.keys(ROSTER_TYPES);
 
 async function TeamContent({ params }: { params: Params }) {
   const { slug } = await params;
@@ -69,6 +76,7 @@ async function TeamContent({ params }: { params: Params }) {
     (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type),
   );
   const me = members.find(({ userId }) => userId === session?.userId);
+  const unassigned = members.filter(({ type }) => type === "sin_asignar").length;
 
   return (
     <>
@@ -134,6 +142,15 @@ async function TeamContent({ params }: { params: Params }) {
             <h2 id="roster" className="text-xl font-semibold">
               Roster
             </h2>
+            {me?.canManage && unassigned > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {unassigned === 1
+                  ? "1 miembro entró por el enlace y está sin asignar."
+                  : `${unassigned} miembros entraron por el enlace y están sin asignar.`}{" "}
+                Dales tipo y rol en «Administrar a…»; mientras, no cuentan como
+                titulares ni suplentes.
+              </p>
+            )}
             <ul className="divide-y rounded-xl border">
               {members.map((member) => (
                 <li
@@ -290,11 +307,13 @@ function Coverage({ team }: { team: Team }) {
 
 /** Para el propietario y los managers; la base lo vuelve a comprobar. */
 async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean }) {
-  const [invitations, servers, ad] = await Promise.all([
+  const [invitations, servers, ad, inviteCode] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
     getTeamAd(team.id),
+    getInviteCode(team.id),
   ]);
+  const teamField = { equipo_id: team.id };
 
   return (
     <>
@@ -340,6 +359,42 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
               ))}
             </ul>
           </>
+        )}
+      </FormSection>
+      <FormSection
+        id="invitar-enlace"
+        title="Invitar con enlace"
+        description="Compártelo donde quieras: sirve para todos los que lo abran. Entran «Sin asignar» y tú o un manager les dan tipo y rol."
+      >
+        {inviteCode ? (
+          <>
+            <InviteLink path={`/invitacion/${inviteCode}`} />
+            <div className="flex flex-wrap gap-2">
+              <ConfirmDialog
+                action={createInviteLink}
+                fields={teamField}
+                label="Crear enlace nuevo"
+                title="¿Crear un enlace nuevo?"
+                description="El enlace de ahora dejará de servir. Quienes ya entraron se quedan en el equipo."
+                confirmLabel="Crear enlace nuevo"
+              />
+              <ConfirmDialog
+                action={disableInviteLink}
+                fields={teamField}
+                label="Desactivar enlace"
+                title="¿Desactivar el enlace?"
+                description="Nadie más podrá entrar con él. Quienes ya entraron se quedan en el equipo."
+                confirmLabel="Desactivar enlace"
+              />
+            </div>
+          </>
+        ) : (
+          <ActionForm action={createInviteLink} submitLabel="Crear enlace">
+            <input type="hidden" name="equipo_id" value={team.id} />
+            <p className="text-sm text-muted-foreground">
+              Tu equipo no tiene un enlace activo.
+            </p>
+          </ActionForm>
         )}
       </FormSection>
       <FormSection
