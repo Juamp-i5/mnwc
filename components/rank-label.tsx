@@ -20,12 +20,12 @@ export function RankLabel({ rank, className }: { rank: string; className?: strin
 /** Un rango buscado, con sus logos: «De [logo] Oro IV a [logo] Diamante II». */
 export function RankRange({ min, max }: { min: string | null; max: string | null }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1">
+    <span className="inline-flex flex-wrap items-center whitespace-pre-wrap">
       {rankRangeParts(min, max).map((part, index) =>
         "rank" in part ? (
           <RankLabel key={index} rank={part.rank} />
         ) : (
-          <span key={index}>{part.text.trim()}</span>
+          <span key={index}>{part.text}</span>
         ),
       )}
     </span>
