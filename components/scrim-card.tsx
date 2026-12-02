@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { LocalTimeRange } from "@/components/local-time";
+import { TeamBadge } from "@/components/team-badge";
 import { type Scrim } from "@/lib/scrims/queries";
 import { describeServers, SCRIM_FORMATS } from "@/lib/scrims/status";
 import { type TeamSummary } from "@/lib/teams/summary";
+import { logoUrl } from "@/lib/storage-url";
 import { formatRankRange } from "@/lib/tournaments/format";
 
 export function scrimTitle({ host, rival }: Scrim) {
@@ -33,8 +35,9 @@ export function ScrimCard({
   const summary = describeSummary(hostSummary);
   return (
     <li className="grid gap-2 rounded-xl border bg-card p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="min-w-0 break-words font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="flex min-w-0 items-center gap-2.5 break-words font-semibold">
+          <TeamBadge name={scrim.host.nombre} logoUrl={logoUrl(scrim.host.logo_ruta)} size={32} />
           <Link
             href={`/scrims/${scrim.id}`}
             className="underline-offset-4 hover:underline"

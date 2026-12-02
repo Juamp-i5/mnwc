@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { invitePlayer, updateTeamDetails } from "@/app/equipos/actions";
 import { dissolveTeam, leaveTeam, updateLogo } from "@/app/equipos/admin-actions";
 import { ActionForm } from "@/components/action-form";
+import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { ImageUploadForm } from "@/components/image-upload-form";
@@ -129,14 +130,22 @@ async function TeamContent({ params }: { params: Params }) {
                   key={member.userId}
                   className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
                 >
-                  <span className="break-all font-medium">
-                    <Link
-                      href={`/jugadores/${member.username}`}
-                      className="underline decoration-primary decoration-2 hover:decoration-current"
-                    >
-                      {member.username}
-                    </Link>
-                    {describeTitles(member) && ` · ${describeTitles(member)}`}
+                  <span className="flex min-w-0 items-center gap-3 break-all font-medium">
+                    <Avatar
+                      url={member.avatarUrl}
+                      username={member.username}
+                      size={36}
+                      className="size-9 text-sm"
+                    />
+                    <span>
+                      <Link
+                        href={`/jugadores/${member.username}`}
+                        className="underline decoration-primary decoration-2 hover:decoration-current"
+                      >
+                        {member.username}
+                      </Link>
+                      {describeTitles(member) && ` · ${describeTitles(member)}`}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     {member.role && <RoleIcon role={member.role} className="size-4" />}

@@ -35,7 +35,7 @@ export async function TopTeams() {
               className="grid grid-cols-[1.25rem_auto_1fr_auto] items-center gap-2.5 py-2"
             >
               <span className="text-muted-foreground">{index + 1}</span>
-              <TeamBadge name={team.name} />
+              <TeamBadge name={team.name} logoUrl={team.logoUrl} />
               <Link
                 href={`/equipos/${team.slug}`}
                 className="font-medium [overflow-wrap:anywhere] hover:underline"
