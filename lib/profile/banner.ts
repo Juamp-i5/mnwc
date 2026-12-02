@@ -30,3 +30,18 @@ export function mainRole(
 ): TransferRole | null {
   return roles[0] ?? team?.role ?? null;
 }
+
+const LIST = new Intl.ListFormat("es", { type: "conjunction" });
+
+/**
+ * Una lista corta para el banner: los primeros `max` y cuántos faltan, para
+ * que no se amontone. `full` es la lista entera, para el título y los
+ * lectores de pantalla.
+ */
+export function shortList(items: string[], max = 2) {
+  return {
+    shown: items.slice(0, max).join(", "),
+    more: Math.max(items.length - max, 0),
+    full: LIST.format(items),
+  };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, mainRole, mainTeam } from "@/lib/profile/banner";
+import { ageOn, mainRole, mainTeam, shortList } from "@/lib/profile/banner";
 
 describe("ageOn", () => {
   it.each([
@@ -51,5 +51,24 @@ describe("mainRole", () => {
   it("sin ficha ni rol en el equipo, ninguno", () => {
     expect(mainRole([], { role: null })).toBeNull();
     expect(mainRole([], null)).toBeNull();
+  });
+});
+
+describe("shortList", () => {
+  it("muestra hasta dos y cuenta el resto, sin perder la lista completa", () => {
+    expect(shortList(["Español", "Inglés", "Francés", "Portugués"])).toEqual({
+      shown: "Español, Inglés",
+      more: 2,
+      full: "Español, Inglés, Francés y Portugués",
+    });
+  });
+
+  it("si caben, no recorta", () => {
+    expect(shortList(["Español", "Inglés"])).toEqual({
+      shown: "Español, Inglés",
+      more: 0,
+      full: "Español e Inglés",
+    });
+    expect(shortList(["Tarde"])).toEqual({ shown: "Tarde", more: 0, full: "Tarde" });
   });
 });
