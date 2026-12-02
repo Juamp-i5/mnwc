@@ -303,6 +303,26 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"discord_perfiles": {
+                  Row: {
+                    "actualizado_en": string,"perfil_id": string,"usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"perfil_id": string,"usuario": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"perfil_id"?: string,"usuario"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "discord_perfiles_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipos": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"enfoque": string,"id": number,"logo_ruta": string | null,"nombre": string,"slug": string,"tag": string | null

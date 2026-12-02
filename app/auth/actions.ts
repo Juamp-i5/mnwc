@@ -41,3 +41,38 @@ export async function signOut() {
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }
+
+/**
+ * Vincula Discord a la cuenta de quien entró con otro proveedor. Discord pide
+ * permiso y regresa a Editar perfil con el usuario ya vinculado.
+ */
+export async function linkDiscord() {
+  const origin = (await headers()).get("origin");
+  if (!origin) redirect("/auth/error");
+  const callback = new URL("/auth/callback", origin);
+  callback.searchParams.set("next", "/perfil");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider: "discord",
+    options: { redirectTo: callback.toString() },
+  });
+  if (error) {
+    logAuthFailure("vincular", error);
+    redirect("/auth/error");
+  }
+  redirect(data.url);
+}
+
+/** Quita Discord; solo si la cuenta tiene otra forma de entrar. */
+export async function unlinkDiscord() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUserIdentities();
+  const identities = data?.identities ?? [];
+  const discord = identities.find(({ provider }) => provider === "discord");
+  if (discord && identities.length > 1) {
+    const { error } = await supabase.auth.unlinkIdentity(discord);
+    if (error) logAuthFailure("desvincular", error);
+  }
+  redirect("/perfil");
+}

@@ -163,6 +163,12 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Los mensajes no se editan ni se borran. Límite de 20 mensajes por minuto por jugador.
 - Sin aviso por mensaje: el encabezado cuenta las conversaciones sin leer y la conversación abierta se actualiza sola cada 5 segundos. Supuesto: sin tiempo real (Supabase Realtime) por ahora.
 
+## Discord en el perfil (decidido con Carlos, 1 dic 2026)
+
+- El usuario de Discord vinculado se ve en Redes del perfil público, para todos, y se copia al picarle. Cambia lo anterior: ya no es solo contacto de scrims confirmadas y duos aceptados.
+- Sale de la identidad de Discord (al entrar con Discord o al pulsar «Vincular Discord» en Editar perfil): lo confirma Discord y no se escribe a mano. Se puede desvincular solo si la cuenta tiene otra forma de entrar.
+- Requiere activar la vinculación manual de cuentas en Supabase (Auth › «Allow manual linking»; `enable_manual_linking` en `supabase/config.toml`).
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.

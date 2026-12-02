@@ -7,6 +7,7 @@ import {
   siYoutube,
   type SimpleIcon,
 } from "simple-icons";
+import { DiscordCopyButton } from "@/components/discord-copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -69,12 +70,26 @@ export function SocialLinkFields({ values }: { values: SocialLinks }) {
   );
 }
 
-/** Los logos de las redes que tienen usuario; nada si no hay ninguna. */
-export function SocialLinkList({ links }: { links: SocialLinks }) {
+/**
+ * Los logos de las redes que tienen usuario; nada si no hay ninguna. Discord,
+ * si está vinculado, va primero y se copia al picarle.
+ */
+export function SocialLinkList({
+  links,
+  discord = null,
+}: {
+  links: SocialLinks;
+  discord?: string | null;
+}) {
   const items = socialLinkList(links);
-  if (items.length === 0) return null;
+  if (items.length === 0 && !discord) return null;
   return (
     <ul aria-label="Redes" className="flex flex-wrap gap-1.5">
+      {discord && (
+        <li>
+          <DiscordCopyButton username={discord} />
+        </li>
+      )}
       {items.map(({ network, label, handle, url }) => (
         <li key={network}>
           <a

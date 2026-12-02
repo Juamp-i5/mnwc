@@ -79,6 +79,7 @@ async function ProfileContent({ params }: { params: Params }) {
     languages,
     accounts,
     links,
+    discord,
     roles,
     availability,
     teams,
@@ -133,7 +134,7 @@ async function ProfileContent({ params }: { params: Params }) {
           )}
         </div>
         <div className="grid justify-items-start gap-3 sm:justify-items-end">
-          <SocialLinkList links={links} />
+          <SocialLinkList links={links} discord={discord} />
           {session?.profile && !isMine && (
             <OpenChatButton
               action={openDirect}

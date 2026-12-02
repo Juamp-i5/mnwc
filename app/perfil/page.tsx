@@ -10,6 +10,7 @@ import {
 } from "@/app/perfil/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
+import { DiscordLink } from "@/components/discord-link";
 import { FormPage } from "@/components/form-page";
 import { FieldRow, FormSection } from "@/components/form-section";
 import { ImageUploadForm } from "@/components/image-upload-form";
@@ -29,7 +30,7 @@ import {
   languageName,
 } from "@/lib/profile/details";
 import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
-import { getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
+import { getMyDiscord, getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
 import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
@@ -38,11 +39,12 @@ export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers, listing] = await Promise.all([
+  const [links, details, servers, listing, discord] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
     getMyListing(userId),
+    getMyDiscord(userId),
   ]);
   return (
     <FormPage
@@ -182,6 +184,7 @@ async function ProfileForm() {
       </FormSection>
 
       <FormSection id="redes" title="Redes" description="Se muestran en tu perfil público con su logo.">
+        <DiscordLink username={discord.username} canUnlink={discord.canUnlink} />
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
           <SocialLinkFields values={links} />
         </ActionForm>

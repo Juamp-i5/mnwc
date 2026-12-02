@@ -81,7 +81,7 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [accounts, links, teams, podiums, listing] = await Promise.all([
+  const [accounts, links, teams, podiums, listing, discord] = await Promise.all([
     getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
@@ -107,10 +107,13 @@ export const getPublicProfile = cache(async (username: string) => {
       .select("roles, disponibilidad")
       .eq("perfil_id", profile.id)
       .maybeSingle(),
+    // Público por decisión: el usuario de Discord vinculado.
+    supabase.from("discord_perfiles").select("usuario").eq("perfil_id", profile.id).maybeSingle(),
   ]);
   if (teams.error) fail(teams.error);
   if (podiums.error) fail(podiums.error);
   if (listing.error) fail(listing.error);
+  if (discord.error) fail(discord.error);
 
   return {
     username: profile.nombre_usuario,
@@ -120,6 +123,7 @@ export const getPublicProfile = cache(async (username: string) => {
     languages: sortLanguages(profile.perfiles_idiomas.map(({ idioma }) => idioma)),
     accounts,
     links,
+    discord: discord.data?.usuario ?? null,
     roles: (listing.data?.roles ?? []) as TransferRole[],
     availability: (listing.data?.disponibilidad ?? []) as Availability[],
     teams: teams.data.map((row) => ({
@@ -157,3 +161,20 @@ export const getPublicProfile = cache(async (username: string) => {
     ),
   };
 });
+
+/**
+ * El Discord vinculado a la cuenta y si lo puede quitar: solo si tiene otra
+ * forma de entrar. El usuario sale de la misma copia que el perfil público.
+ */
+export async function getMyDiscord(userId: string) {
+  const supabase = await createClient();
+  const [discord, identities] = await Promise.all([
+    supabase.from("discord_perfiles").select("usuario").eq("perfil_id", userId).maybeSingle(),
+    supabase.auth.getUserIdentities(),
+  ]);
+  if (discord.error) fail(discord.error);
+  // Si Auth no responde, solo se esconde «Desvincular».
+  const list = identities.data?.identities ?? [];
+  const username = discord.data?.usuario ?? null;
+  return { username, canUnlink: username !== null && list.length > 1 };
+}
