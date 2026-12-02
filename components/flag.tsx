@@ -2,27 +2,28 @@ import { countryName } from "@/lib/profile/details";
 import { cn } from "@/lib/utils";
 
 /**
- * Bandera del país en círculo (flag-icons, versión cuadrada), del mismo
- * tamaño en todo el sitio. Decorativa: el nombre del país va escrito al lado;
- * con `labelled`, la bandera sola lo lleva para lectores de pantalla.
+ * Bandera del país en horizontal (flag-icons 4:3) con esquinas redondeadas.
+ * El tamaño va en style con su proporción, para que no se estire. Decorativa:
+ * el nombre del país va escrito al lado; con `labelled`, la bandera sola lo
+ * lleva para lectores de pantalla.
  */
 export function Flag({
   code,
   labelled = false,
-  size = 20,
+  height = 15,
   className,
 }: {
   code: string;
   labelled?: boolean;
-  /** En píxeles. Va en style: las clases de flag-icons fijan el ancho. */
-  size?: number;
+  /** Alto en píxeles; el ancho sale de la proporción 4:3. */
+  height?: number;
   className?: string;
 }) {
   return (
     <span
-      style={{ width: size, height: size }}
+      style={{ width: Math.round((height * 4) / 3), height }}
       className={cn(
-        `fi fis fi-${code.toLowerCase()} inline-block shrink-0 rounded-full bg-cover ring-1 ring-border`,
+        `fi fi-${code.toLowerCase()} inline-block shrink-0 rounded-[3px] bg-cover bg-center shadow-[0_0_0_1px_hsl(var(--border))]`,
         className,
       )}
       {...(labelled

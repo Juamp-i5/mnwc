@@ -77,10 +77,10 @@ async function TeamContent({ params }: { params: Params }) {
             width={96}
             height={96}
             unoptimized
-            className="size-24 rounded-xl border object-contain"
+            className="size-24 object-contain"
           />
         ) : (
-          <TeamBadge name={team.name} size={96} className="rounded-xl text-3xl" />
+          <TeamBadge name={team.name} size={96} />
         )}
         <div className="grid min-w-0 gap-1">
           <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold tracking-tight">
