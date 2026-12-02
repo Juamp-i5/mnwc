@@ -89,7 +89,7 @@ Resolver antes de construir la función correspondiente.
 
 ### Comunicación
 
-> Hecho el 1 dic 2026: soporte por tickets (ver `decisiones-tecnicas.md`). Faltan los mensajes y Discord.
+> Hecho el 1 dic 2026: soporte por tickets y mensajes directos, de equipo y de scrim (ver `decisiones-tecnicas.md`). Falta la integración con Discord.
 
 - Soporte por tickets: reseñas, sugerencias, reportes.
 - Mensajes entre jugadores, dentro del equipo y entre capitanes rivales.
