@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { invitePlayer, updateTeamDetails } from "@/app/equipos/actions";
 import { dissolveTeam, leaveTeam, updateLogo } from "@/app/equipos/admin-actions";
+import { openTeamChat } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -14,6 +15,7 @@ import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
 import { DetailColumns } from "@/components/detail-columns";
+import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { RoleIcon } from "@/components/role-icon";
 import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
@@ -105,9 +107,16 @@ async function TeamContent({ params }: { params: Params }) {
         <div className="flex flex-wrap items-center gap-3">
           <SocialLinkList links={team.links} />
           {me && (
-            <Button asChild variant="outline">
-              <Link href={`/equipos/${slug}/calendario`}>Calendario del equipo</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/equipos/${slug}/calendario`}>Calendario del equipo</Link>
+              </Button>
+              <OpenChatButton
+                action={openTeamChat}
+                fields={{ equipo_id: team.id }}
+                label="Chat del equipo"
+              />
+            </>
           )}
         </div>
       )}

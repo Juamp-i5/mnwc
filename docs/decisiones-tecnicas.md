@@ -156,6 +156,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Avisos: a los admins cuando llega un ticket; al jugador cuando un admin responde o cierra.
 - Supuesto: sin archivos adjuntos.
 
+## Mensajes (1 dic 2026)
+
+- `/mensajes`: tus conversaciones a la izquierda y la abierta a la derecha. Tres tipos: directa entre dos jugadores (botón «Enviar mensaje» en su perfil), del equipo (la ven sus miembros activos; botón «Chat del equipo») y de la scrim tomada, confirmada o jugada (entre quienes administran a los dos equipos; botón «Chat con el rival»).
+- Bloquear: si uno bloquea al otro, ninguno de los dos le escribe al otro. Para reportar, se abre un ticket en Soporte.
+- Los mensajes no se editan ni se borran. Límite de 20 mensajes por minuto por jugador.
+- Sin aviso por mensaje: el encabezado cuenta las conversaciones sin leer y la conversación abierta se actualiza sola cada 5 segundos. Supuesto: sin tiempo real (Supabase Realtime) por ahora.
+
 ## Fichajes (30 nov 2026)
 
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
