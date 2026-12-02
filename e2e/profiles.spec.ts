@@ -89,7 +89,7 @@ test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
 
-  await page.getByRole("link", { name: "Volver a mi perfil" }).click();
+  await page.getByRole("link", { name: "Ver mi perfil" }).click();
   await expect(page).toHaveURL(`/jugadores/${username}`);
   await expect(page.getByRole("link", { name: /Kick/ })).toHaveAttribute(
     "href",

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createTeam } from "@/app/equipos/actions";
 import { ActionForm } from "@/components/action-form";
-import { CenteredCard } from "@/components/centered-card";
+import { FormPage } from "@/components/form-page";
+import { FormSection } from "@/components/form-section";
 import { MembershipFields } from "@/components/membership-fields";
 import { SiteHeader } from "@/components/site-header";
 import { Input } from "@/components/ui/input";
@@ -15,23 +16,28 @@ async function CreateForm() {
   await requireProfile();
   return (
     <ActionForm action={createTeam} submitLabel="Crear equipo">
-      <div className="grid gap-2">
-        <Label htmlFor="nombre">Nombre del equipo</Label>
-        <Input
-          id="nombre"
-          name="nombre"
-          autoComplete="off"
-          required
-          minLength={3}
-          maxLength={40}
-        />
-      </div>
-      <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm text-muted-foreground">
-          Tu lugar en el equipo. Serás su propietario y su capitán.
-        </legend>
-        <MembershipFields />
-      </fieldset>
+      <FormSection
+        group
+        id="equipo-nuevo"
+        title="Tu equipo"
+        description="Serás su propietario y su capitán. Después podrás invitar jugadores, subir el logo y elegir sus servidores."
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="nombre">Nombre del equipo</Label>
+          <Input
+            id="nombre"
+            name="nombre"
+            autoComplete="off"
+            required
+            minLength={3}
+            maxLength={40}
+          />
+        </div>
+        <fieldset className="grid gap-3">
+          <legend className="mb-3 text-sm text-muted-foreground">Tu lugar en el equipo.</legend>
+          <MembershipFields />
+        </fieldset>
+      </FormSection>
     </ActionForm>
   );
 }
@@ -40,11 +46,11 @@ export default function CreateTeamPage() {
   return (
     <>
       <SiteHeader />
-      <CenteredCard title="Crear equipo">
-        <Suspense fallback={<p>Cargando…</p>}>
+      <FormPage title="Crear equipo" back={{ href: "/equipos", label: "Mis equipos" }}>
+        <Suspense fallback={<p className="py-8">Cargando…</p>}>
           <CreateForm />
         </Suspense>
-      </CenteredCard>
+      </FormPage>
     </>
   );
 }
