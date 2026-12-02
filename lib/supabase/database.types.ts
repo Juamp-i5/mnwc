@@ -1625,6 +1625,9 @@ isOneToOne: false
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
+"correo_de_perfil":
+{ Args: { "p_perfil_id": string }; Returns: string
+                           },
 "crear_enlace_invitacion":
 { Args: { "p_equipo_id": number }; Returns: string
                            },

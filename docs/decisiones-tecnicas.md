@@ -105,6 +105,13 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
 - Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
 
+## Correo de la cuenta (decidido con Carlos, 2 dic 2026)
+
+- El correo del perfil es el de la cuenta: el de Google o Discord con que entró. Se ve en Editar perfil, con el proveedor del que viene; no se escribe a mano.
+- Es privado: solo lo ven el jugador y los admins (en los tickets de soporte, con `correo_de_perfil`).
+- También sirve para entrar: en "Entrar" se pide un enlace a ese correo y abre la misma cuenta. Supuesto: solo para cuentas que ya existen (`shouldCreateUser: false`); las nuevas se crean con Google o Discord. El mensaje es el mismo exista o no la cuenta.
+- Producción: hay que activar el inicio por correo en Supabase (Authentication → Providers → Email), poner el dominio en las URL de redirección y configurar un servicio de envío (SMTP propio): el que trae Supabase solo manda unos pocos correos por hora.
+
 ## Contratos al fichar (decidido con Carlos, 1 dic 2026)
 
 - Al invitar (por nombre o desde Fichajes), el equipo puede proponer un contrato hasta una fecha (incluida) o por un número de torneos (1 a 20), no los dos. El jugador lo ve en la invitación; al aceptar, empieza.
