@@ -130,6 +130,7 @@ test("contrato al fichar: público y, si sale antes, queda registrado", async ({
   await guest.page
     .getByRole("button", { name: `Aceptar la invitación de ${team.name}` })
     .click();
+  await expect(text(guest.page, "Contrato por 2 torneos.")).toBeHidden();
 
   // Es público: en el roster y en su perfil.
   await visitor.goto(team.path);
