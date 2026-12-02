@@ -8,7 +8,6 @@ import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { DetailColumns } from "@/components/detail-columns";
 import { DotSeparator } from "@/components/dot-separator";
-import { Detail, DetailList } from "@/components/detail-list";
 import { Flag } from "@/components/flag";
 import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { RoleIcon } from "@/components/role-icon";
@@ -59,6 +58,16 @@ function Section({
       </h2>
       {children}
     </section>
+  );
+}
+
+/** Un dato del banner: etiqueta arriba, valor abajo. */
+function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="break-words font-medium">{children}</dd>
+    </div>
   );
 }
 
@@ -139,86 +148,93 @@ async function ProfileContent({ params }: { params: Params }) {
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-5 border-b pb-8">
-        <Avatar
-          url={avatarUrl}
-          username={username}
-          size={112}
-          className="size-20 text-4xl sm:size-28"
-        />
-        <div className="grid min-w-0 flex-[1_1_26rem] gap-2.5">
-          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
-            {username}
-          </h1>
-          {facts.length > 0 && (
-            <ul aria-label="Datos del jugador" className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              {facts.map((fact, index) => (
-                <li key={index} className="flex items-center gap-2">
-                  {index > 0 && <DotSeparator />}
-                  {fact}
-                </li>
-              ))}
-            </ul>
-          )}
-          <SocialLinkList links={links} discord={discord} />
-        </div>
-        <div className="flex flex-wrap gap-2 self-start">
-          {session?.profile && !isMine && (
-            <OpenChatButton
-              action={openDirect}
-              fields={{ nombre_usuario: username }}
-              label="Enviar mensaje"
-              variant="default"
+      <header className="rounded-xl border bg-card">
+        <div className="flex flex-wrap gap-x-10 gap-y-7 p-6 sm:p-7">
+          <div className="flex min-w-0 flex-[2_1_30rem] flex-wrap items-center gap-x-7 gap-y-5">
+            <Avatar
+              url={avatarUrl}
+              username={username}
+              size={112}
+              className="size-20 text-4xl sm:size-28"
             />
-          )}
-          {isMine && (
-            <>
-              <Button asChild>
-                <Link href="/perfil">Editar perfil</Link>
-              </Button>
-              {isRiotEnabled() && (
-                <Button asChild variant="outline">
-                  <Link href="/perfil/riot">Cuentas de Riot</Link>
-                </Button>
+            <div className="grid min-w-0 flex-1 gap-2.5">
+              <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
+                {username}
+              </h1>
+              {facts.length > 0 && (
+                <ul
+                  aria-label="Datos del jugador"
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
+                >
+                  {facts.map((fact, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      {index > 0 && <DotSeparator />}
+                      {fact}
+                    </li>
+                  ))}
+                </ul>
               )}
-            </>
-          )}
+              <SocialLinkList links={links} discord={discord} />
+            </div>
+          </div>
+
+          {/* La nacionalidad ya va en la línea de arriba. */}
+          <section
+            aria-labelledby="datos"
+            className="grid min-w-0 flex-[1_1_18rem] content-start gap-3 lg:border-l lg:pl-10"
+          >
+            <h2 id="datos" className="text-sm font-semibold">
+              Datos
+            </h2>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <ProfileDetail label="Servidor principal">{server ?? "Sin indicar"}</ProfileDetail>
+              <ProfileDetail label="Idiomas">
+                {languages.length > 0 ? languages.map(languageName).join(", ") : "Sin indicar"}
+              </ProfileDetail>
+              {roles.length > 0 && (
+                <ProfileDetail label="Roles">
+                  {roles.map((value) => TRANSFER_ROLES[value]).join(", ")}
+                </ProfileDetail>
+              )}
+              {availability.length > 0 && (
+                <ProfileDetail label="Disponibilidad">
+                  {availability.map((value) => AVAILABILITY[value]).join(", ")}
+                </ProfileDetail>
+              )}
+            </dl>
+          </section>
         </div>
+
+        {/* Las acciones, aparte de la información. */}
+        {session?.profile && (
+          <div className="flex flex-wrap justify-end gap-2 border-t px-6 py-3 sm:px-7">
+            {session?.profile && !isMine && (
+              <OpenChatButton
+                action={openDirect}
+                fields={{ nombre_usuario: username }}
+                label="Enviar mensaje"
+                variant="default"
+              />
+            )}
+            {isMine && (
+              <>
+                {isRiotEnabled() && (
+                  <Button asChild variant="outline">
+                    <Link href="/perfil/riot">Cuentas de Riot</Link>
+                  </Button>
+                )}
+                <Button asChild>
+                  <Link href="/perfil">Editar perfil</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </header>
 
       <DetailColumns
         side={
           <>
-            <Section id="datos" title="Datos">
-              <DetailList>
-                <Detail label="Nacionalidad">
-                  {nationality ? (
-                    <span className="flex items-center gap-2">
-                      <Flag code={nationality} height={14} />
-                      {countryName(nationality)}
-                    </span>
-                  ) : (
-                    "Sin indicar"
-                  )}
-                </Detail>
-                <Detail label="Servidor principal">{server ?? "Sin indicar"}</Detail>
-                <Detail label="Idiomas">
-                  {languages.length > 0
-                    ? languages.map(languageName).join(", ")
-                    : "Sin indicar"}
-                </Detail>
-                {roles.length > 0 && (
-                  <Detail label="Roles">
-                    {roles.map((value) => TRANSFER_ROLES[value]).join(", ")}
-                  </Detail>
-                )}
-                {availability.length > 0 && (
-                  <Detail label="Disponibilidad">
-                    {availability.map((value) => AVAILABILITY[value]).join(", ")}
-                  </Detail>
-                )}
-              </DetailList>
-            </Section>
             <Section id="cuentas" title="Cuentas de Riot">
               {accounts.length === 0 ? (
                 <Empty>Sin cuenta de Riot vinculada</Empty>
