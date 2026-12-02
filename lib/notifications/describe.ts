@@ -17,7 +17,7 @@ const HREFS = {
   partido_apelado: "/torneos",
   partido_apelacion_resuelta: "/torneos",
   premio_pagado: "/torneos",
-  duo_postulacion: "/duo",
+  duo_postulacion: "/duo/publicar",
   duo_aceptada: "/duo",
   duo_rechazada: "/duo",
 } as const;

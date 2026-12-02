@@ -176,7 +176,7 @@ describe("notificationHref", () => {
     ["partido_resuelto", undefined, "/torneos"],
     ["partido_apelado", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["premio_pagado", "copa", "/torneos/copa"],
-    ["duo_postulacion", undefined, "/duo"],
+    ["duo_postulacion", undefined, "/duo/publicar"],
     ["duo_aceptada", undefined, "/duo"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
