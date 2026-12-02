@@ -36,6 +36,7 @@ import {
   type TransferFilters,
 } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
+import { RankLabel, RankRange } from "@/components/rank-label";
 
 export const metadata: Metadata = {
   title: "Fichajes",
@@ -92,15 +93,8 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
             </div>
             <RoleTags roles={ad.roles} labels={TRANSFER_ROLES} />
             <p className="text-sm text-muted-foreground">
-              {[
-                ad.servers.join(", "),
-                ad.minRank || ad.maxRank
-                  ? `SoloQ ${ad.minRank ?? "cualquiera"} a ${ad.maxRank ?? "cualquiera"}`
-                  : "Cualquier rango",
-                ad.languages.length > 0 && ad.languages.map(languageName).join(", "),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {ad.servers.join(", ")} · SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
+              {ad.languages.length > 0 && ` · ${ad.languages.map(languageName).join(", ")}`}
             </p>
             <p className="whitespace-pre-line break-words">
               <LinkedText text={ad.description} />
@@ -175,7 +169,7 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
             <ul className="grid gap-0.5 text-sm">
               {player.accounts.map(({ riotId, server, rank }) => (
                 <li key={server}>
-                  <span className="font-semibold">{riotId}</span> · {server} · {rank}
+                  <span className="font-semibold">{riotId}</span> · {server} · <RankLabel rank={rank} />
                 </li>
               ))}
             </ul>

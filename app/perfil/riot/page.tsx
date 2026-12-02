@@ -15,6 +15,7 @@ import {
   getVerification,
   isRiotEnabled,
 } from "@/lib/riot/server";
+import { RankLabel } from "@/components/rank-label";
 
 export const metadata: Metadata = { title: "Cuentas de Riot" };
 
@@ -50,7 +51,9 @@ function LinkedAccount({ id, riotId, server, rank }: Account) {
         </div>
         <div>
           <dt className="text-muted-foreground">Rango de SoloQ</dt>
-          <dd>{rank}</dd>
+          <dd>
+            <RankLabel rank={rank} />
+          </dd>
         </div>
       </dl>
       <ConfirmDialog

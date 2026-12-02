@@ -9,10 +9,10 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
 import { getMyTeams } from "@/lib/teams/queries";
-import { formatRankRange } from "@/lib/tournaments/format";
 import { getTournament, type Tournament } from "@/lib/tournaments/queries";
 import { getRegistrations } from "@/lib/tournaments/registration-queries";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
+import { RankRange } from "@/components/rank-label";
 
 export const metadata: Metadata = { title: "Inscribir equipo" };
 
@@ -82,7 +82,7 @@ async function Registration({ params }: { params: Params }) {
         <p className="text-muted-foreground">
           Se necesitan 5 titulares con una cuenta de Riot vinculada y un rango
           permitido. Los suplentes que no cumplan quedan fuera. Rango:{" "}
-          {formatRankRange(tournament.minRank, tournament.maxRank)}.
+          <RankRange min={tournament.minRank} max={tournament.maxRank} />.
         </p>
       </div>
       {isOpen(tournament, now) ? (

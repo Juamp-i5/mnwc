@@ -6,11 +6,11 @@ import { home } from "@/lib/site-content";
 import {
   formatEntryFee,
   formatPrizePool,
-  formatRankRange,
 } from "@/lib/tournaments/format";
 import { FORMATS } from "@/lib/tournaments/options";
 import { getTournaments, type Tournament } from "@/lib/tournaments/queries";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
+import { RankRange } from "@/components/rank-label";
 
 /** Sin torneos: el lema y a dónde ir mientras se anuncia el primero. */
 function Welcome({ text }: { text: string }) {
@@ -101,7 +101,7 @@ export async function FeaturedTournament() {
         <div>
           <dt className="text-xs text-muted-foreground">Rango</dt>
           <dd className="mt-0.5 text-sm font-semibold">
-            {formatRankRange(tournament.minRank, tournament.maxRank)}
+            <RankRange min={tournament.minRank} max={tournament.maxRank} />
           </dd>
         </div>
       </dl>

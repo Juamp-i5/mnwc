@@ -39,6 +39,7 @@ import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
 import { getSentInvitations, getTeam } from "@/lib/teams/queries";
 import { MEMBER_TYPES } from "@/lib/teams/schemas";
+import { RankLabel } from "@/components/rank-label";
 
 type Params = Promise<{ slug: string }>;
 type Team = NonNullable<Awaited<ReturnType<typeof getTeam>>>;
@@ -216,7 +217,12 @@ async function Reviews({ teamId }: { teamId: number }) {
         {summary?.rating != null
           ? `${summary.rating.toFixed(1)} de 10, de ${summary.reviews} ${summary.reviews === 1 ? "reseña" : "reseñas"}.`
           : "Todavía no lo califica ningún equipo."}
-        {summary?.averageRank && ` Rango promedio: ${summary.averageRank.name}.`}
+        {summary?.averageRank && (
+          <>
+            {" "}
+            Rango promedio: <RankLabel rank={summary.averageRank.name} />.
+          </>
+        )}
       </p>
       {reviews.length > 0 && (
         <ul className="divide-y rounded-xl border">

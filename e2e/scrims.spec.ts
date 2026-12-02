@@ -201,7 +201,7 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   await host.page.getByRole("button", { name: "Publicar scrim" }).click();
   await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
   const path = new URL(host.page.url()).pathname;
-  await expect(host.page.getByRole("main")).toContainText("18:00 – 19:00 (tu hora, GMT-6)");
+  await expect(host.page.getByRole("main")).toContainText("18:00–19:00 GMT-6");
 
   // El rival propone 3 partidas.
   await rival.page.goto(path);

@@ -60,7 +60,7 @@ test("portada, fin del torneo y calendario de partidos", async ({
   await expect(visitor.getByRole("img", { name: `Portada de ${tournament.name}` })).toBeVisible();
   await expect(visitor.getByRole("main")).toContainText("Termina");
   const calendar = visitor.getByRole("region", { name: "Calendario" });
-  await expect(calendar).toContainText("18:00 (tu hora, GMT-6)");
+  await expect(calendar).toContainText("18:00 GMT-6");
   await expect(calendar).toContainText(`${teams[0].name} contra ${teams[3].name}`);
   await visitor.getByRole("link", { name: teams[0].name, exact: true }).first().click();
   await expect(visitor).toHaveURL(teams[0].path);

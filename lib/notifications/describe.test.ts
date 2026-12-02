@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   describeNotification,
   formatElapsed,
@@ -62,7 +62,10 @@ describe("describeNotification de una inscripción", () => {
 describe("describeNotification de una scrim", () => {
   // 20:00 del 5 de diciembre en el centro de México.
   const scrim = { id: 3, host: "Lobos", startsAt: "2026-12-06T02:00:00Z" };
-  const date = "5 de diciembre de 2026 a las 20:00";
+  const date = "5 dic · 20:00 GMT-6";
+  // El año solo se escribe si no es el actual.
+  beforeAll(() => vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z") }));
+  afterAll(() => vi.useRealTimers());
 
   it.each([
     ["scrim_tomada", `Aceptaron tu scrim del ${date}. Confírmala o recházala.`],

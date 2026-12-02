@@ -44,11 +44,21 @@ export function rankName({ liga, division }: Rank): string {
   return division ? `${liga} ${division}` : liga;
 }
 
-export function formatRankRange(
-  min: string | null,
-  max: string | null,
-): string {
-  if (min && max) return min === max ? `Solo ${min}` : `De ${min} a ${max}`;
-  if (min) return `${min} o más`;
-  return max ? `Hasta ${max}` : "Sin límite";
+export type RankRangePart = { text: string } | { rank: string };
+
+/** «De Oro IV a Oro I», en partes: los rangos aparte para poder ponerles su logo. */
+export function rankRangeParts(min: string | null, max: string | null): RankRangePart[] {
+  if (min && max) {
+    return min === max
+      ? [{ text: "Solo " }, { rank: min }]
+      : [{ text: "De " }, { rank: min }, { text: " a " }, { rank: max }];
+  }
+  if (min) return [{ rank: min }, { text: " o más" }];
+  return max ? [{ text: "Hasta " }, { rank: max }] : [{ text: "Sin límite" }];
+}
+
+export function formatRankRange(min: string | null, max: string | null): string {
+  return rankRangeParts(min, max)
+    .map((part) => ("rank" in part ? part.rank : part.text))
+    .join("");
 }

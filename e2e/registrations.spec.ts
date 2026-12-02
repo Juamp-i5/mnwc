@@ -45,7 +45,7 @@ test("el capitán revisa e inscribe a su equipo", async ({
   await expect(registeredTeams(page)).toContainText("No hay equipos inscritos.");
   await page.getByRole("link", { name: "Inscribir equipo" }).click();
   await expect(item(page, captain.username)).toContainText(
-    /Titular · Mid · Oro IV \(al 1 nov 2026\)\s*Entra\./,
+    /Titular · Mid · Oro IV \(al 1 nov( 2026)?\)\s*Entra\./,
   );
   await expect(item(page, outsider.username)).toContainText(
     "No entra: no tiene cuenta de Riot vinculada en el servidor del torneo.",

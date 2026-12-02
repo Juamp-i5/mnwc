@@ -20,6 +20,7 @@ import { describePlacement } from "@/lib/profile/achievements";
 import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
+import { RankLabel } from "@/components/rank-label";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -201,7 +202,7 @@ async function ProfileContent({ params }: { params: Params }) {
                           {riotId}
                         </span>
                         <span className="text-muted-foreground">
-                          {server} · {rank}
+                          {server} · <RankLabel rank={rank} />
                         </span>
                       </span>
                       <CopyButton value={riotId} label={`Copiar ${riotId}`} />

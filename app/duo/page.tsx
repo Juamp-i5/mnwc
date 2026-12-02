@@ -33,6 +33,7 @@ import { isServerCode } from "@/lib/riot/servers";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
 import { getRanks } from "@/lib/tournaments/queries";
+import { RankLabel } from "@/components/rank-label";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -100,7 +101,7 @@ function AdCard({
             </Link>
           </h3>
           <p className="text-sm text-muted-foreground">
-            {ad.server} · {ad.rank} · publicado{" "}
+            {ad.server} · <RankLabel rank={ad.rank} /> · publicado{" "}
             {formatElapsed(new Date(ad.updatedAt), now)}
           </p>
         </div>
