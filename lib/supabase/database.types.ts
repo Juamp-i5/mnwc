@@ -42,6 +42,12 @@ isOneToOne: false
       referencedRelation: "cuentas_riot"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "anuncios_duo_cuenta_riot_id_fkey"
+      columns: ["cuenta_riot_id"]
+isOneToOne: false
+      referencedRelation: "ladder_soloq"
+      referencedColumns: ["cuenta_id"]
+    },{
       foreignKeyName: "anuncios_duo_perfil_id_fkey"
       columns: ["perfil_id"]
 isOneToOne: false
@@ -311,14 +317,14 @@ isOneToOne: true
                   ]
                 },"cuentas_riot": {
                   Row: {
-                    "actualizado_en": string,"creado_en": string,"creado_por": string,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"perfil_id": string | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"derrotas": number | null,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"partidas_recientes": NonNullable<Json>,"perfil_id": string | null,"puntos_liga": number | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null,"victorias": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"perfil_id"?: string | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"derrotas"?: number | null,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"perfil_id"?: string | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"derrotas"?: number | null,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Relationships: [
                     {
@@ -591,6 +597,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "cuentas_riot"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inscripciones_jugadores_cuenta_riot_id_fkey"
+      columns: ["cuenta_riot_id"]
+isOneToOne: false
+      referencedRelation: "ladder_soloq"
+      referencedColumns: ["cuenta_id"]
     },{
       foreignKeyName: "inscripciones_jugadores_inscripcion_fk"
       columns: ["inscripcion_id","torneo_id"]
@@ -1522,6 +1534,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ladder_soloq": {
+                  Row: {
+                    "avatar_ruta": string | null,"cuenta_id": number,"derrotas": number | null,"division": string | null,"etiqueta": string,"liga": string,"nacionalidad": string | null,"nombre_juego": string,"nombre_usuario": string,"posicion": number | null,"puntos_liga": number | null,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"victorias": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "cuentas_riot_rango_id_fkey"
+      columns: ["rango_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cuentas_riot_region_fk"
+      columns: ["region"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -1554,6 +1586,9 @@ isOneToOne: false
                            },
 "actualizar_portada_torneo":
 { Args: { "p_ruta"?: string,"p_torneo_id": number }; Returns: undefined
+                           },
+"actualizar_rango_riot":
+{ Args: { "p_cuenta_id": number,"p_derrotas"?: number,"p_partidas"?: Json,"p_puntos"?: number,"p_rango_id"?: number,"p_victorias"?: number }; Returns: undefined
                            },
 "anonimizar_perfil":
 { Args: { "p_perfil_id": string }; Returns: undefined
@@ -1624,6 +1659,9 @@ isOneToOne: false
                            },
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
+                           },
+"correo_de_perfil":
+{ Args: { "p_perfil_id": string }; Returns: string
                            },
 "crear_enlace_invitacion":
 { Args: { "p_equipo_id": number }; Returns: string
