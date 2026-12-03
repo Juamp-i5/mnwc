@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { SOCIAL_ICON_CLASS } from "@/components/social-icon-class";
 
 /**
  * El logo de una red sin página de perfil (Discord, WeChat, LINE…): al
@@ -38,7 +39,7 @@ export function CopyHandleButton({
         onClick={copy}
         aria-label={`Copiar el ${label} ${handle}`}
         title={`${label}: ${handle} (clic para copiar)`}
-        className="grid size-10 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className={SOCIAL_ICON_CLASS}
       >
         {copied ? <Check aria-hidden className="size-[18px] text-available" /> : children}
       </button>

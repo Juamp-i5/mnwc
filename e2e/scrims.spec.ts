@@ -3,7 +3,7 @@ import { checkAccessibility } from "./accessibility";
 import { runInDatabase } from "./database";
 import { expect, test } from "./fixtures";
 import { expectUnread, notification, openNotifications } from "./notifications";
-import { createTeam, type Player } from "./teams";
+import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
 import { pick, unpick } from "./pick";
 
@@ -153,6 +153,7 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
   const host = await newPlayer();
   const hostTeam = await createTeam(host.page);
   // El anfitrión juega en LAN y NA.
+  await openEdit(host.page);
   const details = host.page.getByRole("region", { name: "Datos del equipo" });
   await pick(details, "Servidores", "NA");
   await details.getByRole("button", { name: "Guardar datos" }).click();
@@ -238,7 +239,11 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   await expect(rating.getByRole("button", { name: "Enviar calificación" })).toHaveCount(0);
 
   await rival.page.goto(hostTeam.path);
-  const reviews = rival.page.getByRole("region", { name: "Calificación en scrims" });
+  await rival.page
+    .getByRole("navigation", { name: "Secciones del equipo" })
+    .getByRole("link", { name: "Reputación" })
+    .click();
+  const reviews = rival.page.getByRole("region", { name: "Reputación" });
   await expect(reviews).toContainText("9.0 de 10, de 1 reseña.");
   await expect(reviews).toContainText("Puntuales y buen ambiente");
 });

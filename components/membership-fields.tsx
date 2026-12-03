@@ -4,7 +4,7 @@ import {
   GAME_ROLES,
   MEMBER_TYPES,
   type GameRole,
-  type MemberType,
+  type RosterType,
 } from "@/lib/teams/schemas";
 
 /** El servidor valida que el rol esté presente salvo en staff. */
@@ -15,7 +15,8 @@ export function MembershipFields({
 }: {
   /** Distingue los ids si hay varios en la página. */
   idPrefix?: string;
-  type?: MemberType;
+  /** Con "sin_asignar", el tipo empieza vacío: hay que elegir uno. */
+  type?: RosterType;
   role?: GameRole | null;
 }) {
   const typeId = `${idPrefix}-tipo`;
@@ -28,8 +29,9 @@ export function MembershipFields({
         <Select
           id={typeId}
           name="tipo"
-          defaultValue={type}
+          defaultValue={type === "sin_asignar" ? "" : type}
         >
+          {type === "sin_asignar" && <option value="">Sin asignar</option>}
           {Object.entries(MEMBER_TYPES).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
