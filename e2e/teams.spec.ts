@@ -100,6 +100,60 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
   await expect(late.page.getByRole("button", { name: /^Unirme/ })).toHaveCount(0);
 });
 
+test("contrato al fichar: público y, si sale antes, queda registrado", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const captain = await newPlayer();
+  const guest = await newPlayer();
+  const team = await createTeam(captain.page);
+  await openEdit(captain.page);
+
+  const section = inviteSection(captain.page);
+  await section.getByLabel("Nombre de usuario exacto").fill(guest.username);
+  await section.getByLabel("Tipo").selectOption("suplente");
+  await section.getByLabel("Rol de juego").selectOption("top");
+  await section.getByLabel("Hasta el día").fill("2099-12-31");
+  await section.getByLabel("O por torneos").fill("2");
+  await section.getByRole("button", { name: "Enviar invitación" }).click();
+  await expect(
+    text(captain.page, "Elige un contrato por fecha o por torneos, no los dos."),
+  ).toBeVisible();
+  await section.getByLabel("Hasta el día").fill("");
+  await section.getByRole("button", { name: "Enviar invitación" }).click();
+  await expect(text(captain.page, `Invitaste a ${guest.username}.`)).toBeVisible();
+  await expect(section).toContainText("Contrato por 2 torneos");
+
+  // El jugador ve el contrato antes de aceptar.
+  await guest.page.goto("/equipos");
+  await expect(text(guest.page, "Contrato por 2 torneos.")).toBeVisible();
+  await guest.page
+    .getByRole("button", { name: `Aceptar la invitación de ${team.name}` })
+    .click();
+  await expect(text(guest.page, "Contrato por 2 torneos.")).toBeHidden();
+
+  // Es público: en el roster y en su perfil.
+  await visitor.goto(team.path);
+  await expect(
+    visitor.getByRole("row").filter({ hasText: guest.username }),
+  ).toContainText("0 de 2 torneos");
+  await visitor.goto(`/jugadores/${guest.username}`);
+  await expect(visitor.getByRole("region", { name: "Equipos" })).toContainText(
+    "Contrato: 0 de 2 torneos",
+  );
+
+  // Puede salir, pero queda registrado.
+  await guest.page.goto(team.path);
+  await guest.page.getByRole("button", { name: "Salir del equipo" }).click();
+  await guest.page.getByRole("dialog").getByRole("button", { name: "Salir del equipo" }).click();
+  await expect(guest.page).toHaveURL("/equipos");
+  await visitor.reload();
+  const past = visitor.getByRole("region", { name: "Contratos anteriores" });
+  await expect(past).toContainText(team.name);
+  await expect(past).toContainText("contrato por 2 torneos");
+  await expect(past).toContainText("Salió antes de terminar su contrato");
+});
+
 test("rechazar no agrega al equipo", async ({ newPlayer }) => {
   const captain = await newPlayer();
   const guest = await newPlayer();

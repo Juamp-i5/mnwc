@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, formatBirthDate, mainRole, mainTeam } from "@/lib/profile/banner";
+import { ageOn, mainRole, mainTeam, shortList } from "@/lib/profile/banner";
 
 describe("ageOn", () => {
   it.each([
@@ -11,13 +11,6 @@ describe("ageOn", () => {
     ["2008-02-29", "2026-03-01", 18],
   ])("nacido el %s, el %s tiene %i", (birth, today, age) => {
     expect(ageOn(birth, today)).toBe(age);
-  });
-});
-
-describe("formatBirthDate", () => {
-  it("usa el día de la fecha, sin moverla por la zona horaria", () => {
-    expect(formatBirthDate("2008-05-20")).toBe("20 may 2008");
-    expect(formatBirthDate("2000-01-01")).toBe("1 ene 2000");
   });
 });
 
@@ -58,5 +51,24 @@ describe("mainRole", () => {
   it("sin ficha ni rol en el equipo, ninguno", () => {
     expect(mainRole([], { role: null })).toBeNull();
     expect(mainRole([], null)).toBeNull();
+  });
+});
+
+describe("shortList", () => {
+  it("muestra hasta dos y cuenta el resto, sin perder la lista completa", () => {
+    expect(shortList(["Español", "Inglés", "Francés", "Portugués"])).toEqual({
+      shown: "Español, Inglés",
+      more: 2,
+      full: "Español, Inglés, Francés y Portugués",
+    });
+  });
+
+  it("si caben, no recorta", () => {
+    expect(shortList(["Español", "Inglés"])).toEqual({
+      shown: "Español, Inglés",
+      more: 0,
+      full: "Español e Inglés",
+    });
+    expect(shortList(["Tarde"])).toEqual({ shown: "Tarde", more: 0, full: "Tarde" });
   });
 });

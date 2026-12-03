@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { describeSummary } from "@/components/scrim-card";
 import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
+import { ContractFields } from "@/components/contract-fields";
 import { MembershipFields } from "@/components/membership-fields";
 import { RoleTags } from "@/components/role-tags";
 import { PageHeading } from "@/components/page-heading";
@@ -201,6 +202,7 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
                     options={managed.map(({ team }): Option => [team.id, team.nombre])}
                   />
                   <MembershipFields idPrefix={player.userId} />
+                  <ContractFields idPrefix={`contrato-${player.userId}`} />
                   <div className="grid gap-2">
                     <Label htmlFor={`nota-${player.userId}`}>Nota (opcional)</Label>
                     <Textarea

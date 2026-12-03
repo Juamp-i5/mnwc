@@ -26,6 +26,8 @@ import { describeTitles } from "@/lib/teams/positions";
 import { getTeam } from "@/lib/teams/queries";
 import { GAME_ROLES, ROSTER_TYPES } from "@/lib/teams/schemas";
 import { cn } from "@/lib/utils";
+import { siteToday } from "@/lib/dates";
+import { contractStatus } from "@/lib/teams/contracts";
 import { RankLabel } from "@/components/rank-label";
 
 type Params = Promise<{ slug: string }>;
@@ -74,6 +76,7 @@ async function TeamContent({
   const unassigned = members.filter(({ type }) => type === "sin_asignar").length;
   const summary = (await getTeamSummaries([{ id: team.id }])).get(team.id);
   const view: View = vista === "reputacion" ? "reputacion" : "roster";
+  const today = siteToday();
 
   return (
     <>
@@ -198,6 +201,7 @@ async function TeamContent({
                   <th scope="col" className="px-4 py-3 font-medium">Rol</th>
                   <th scope="col" className="px-4 py-3 font-medium">Lugar</th>
                   <th scope="col" className="px-4 py-3 font-medium">Rango SoloQ</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Contrato</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -251,6 +255,9 @@ async function TeamContent({
                       ) : (
                         <span className="text-muted-foreground">Sin rango</span>
                       )}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {member.contract ? contractStatus(member.contract, today) : "—"}
                     </td>
                   </tr>
                 ))}
