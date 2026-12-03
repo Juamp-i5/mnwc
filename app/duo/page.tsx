@@ -186,15 +186,18 @@ function AdRow({
                   title={`${championName(champion)}: ${wins} de ${games} ganadas`}
                   className="grid w-9 shrink-0 justify-items-center gap-0.5"
                 >
-                  {/* Cuadrada y fija: dentro del círculo no se estira. */}
-                  <Image
-                    src={championIconUrl(champion)}
-                    alt=""
-                    width={32}
-                    height={32}
-                    unoptimized
-                    className="size-8 max-w-none shrink-0 rounded-full object-cover ring-1 ring-border"
-                  />
+                  {/* El ícono de Riot trae un marco oscuro en la orilla: ampliado
+                      dentro del círculo, el marco queda fuera. */}
+                  <span className="block size-8 shrink-0 overflow-hidden rounded-full ring-1 ring-border">
+                    <Image
+                      src={championIconUrl(champion)}
+                      alt=""
+                      width={32}
+                      height={32}
+                      unoptimized
+                      className="size-8 max-w-none scale-[1.15] object-cover"
+                    />
+                  </span>
                   <span className="sr-only">{championName(champion)}:</span>
                   <span className="text-[11px] tabular-nums text-muted-foreground">
                     {Math.round((wins / games) * 100)}%
