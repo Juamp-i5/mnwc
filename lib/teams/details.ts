@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseSocialLinks, type SocialLinks } from "@/lib/profile/social";
+import { isServerCode, type ServerCode } from "@/lib/riot/servers";
 import { idSchema } from "@/lib/teams/schemas";
 
 /** Los de equipos_enfoque_ck. */
@@ -24,11 +25,20 @@ const detailsSchema = z.object({
   enfoque: z.enum(Object.keys(TEAM_FOCUS) as TeamFocus[], {
     error: "Elige el enfoque del equipo.",
   }),
+  servidores: z
+    .array(z.custom<ServerCode>(isServerCode, "Elige servidores de la lista."))
+    .min(1, "Elige al menos un servidor."),
 });
 
 export function parseTeamDetails(formData: FormData):
   | {
-      data: { teamId: number; tag: string; focus: TeamFocus; links: SocialLinks };
+      data: {
+        teamId: number;
+        tag: string;
+        focus: TeamFocus;
+        servers: ServerCode[];
+        links: SocialLinks;
+      };
       error?: never;
     }
   | { error: string; data?: never } {
@@ -36,12 +46,21 @@ export function parseTeamDetails(formData: FormData):
     equipo_id: formData.get("equipo_id"),
     tag: formData.get("tag") ?? "",
     enfoque: formData.get("enfoque"),
+    servidores: formData.getAll("servidores"),
   });
   if (!result.success) return { error: result.error.issues[0].message };
 
   const links = parseSocialLinks(formData);
   if (links.error !== undefined) return { error: links.error };
 
-  const { equipo_id, tag, enfoque } = result.data;
-  return { data: { teamId: equipo_id, tag, focus: enfoque, links: links.data } };
+  const { equipo_id, tag, enfoque, servidores } = result.data;
+  return {
+    data: {
+      teamId: equipo_id,
+      tag,
+      focus: enfoque,
+      servers: [...new Set(servidores)],
+      links: links.data,
+    },
+  };
 }

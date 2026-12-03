@@ -154,7 +154,11 @@ export type NotificationContent =
       ref?: string;
     };
 
-export function describeNotification(content: NotificationContent): {
+/** timeZone: la del dispositivo, para las fechas; sin ella, la del centro de México. */
+export function describeNotification(
+  content: NotificationContent,
+  timeZone?: string,
+): {
   text: string;
   status: string | null;
 } {
@@ -200,7 +204,9 @@ export function describeNotification(content: NotificationContent): {
       const { text, fallback } = SCRIM_TEXTS[content.type];
       const { scrim } = content;
       return {
-        text: scrim ? text(scrim.host, formatDateTime(scrim.startsAt)) : fallback,
+        text: scrim
+          ? text(scrim.host, formatDateTime(scrim.startsAt, timeZone))
+          : fallback,
         status: null,
       };
     }

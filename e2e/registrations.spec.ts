@@ -48,7 +48,7 @@ test("el capitán revisa e inscribe a su equipo", async ({
     /Titular · Mid · Oro IV \(al 1 nov 2026\)\s*Entra\./,
   );
   await expect(item(page, outsider.username)).toContainText(
-    "No entra: no tiene una cuenta de Riot vinculada.",
+    "No entra: no tiene cuenta de Riot vinculada en el servidor del torneo.",
   );
   await register(page, team);
 
@@ -116,7 +116,7 @@ test("inscrito, ni se repite ni se disuelve ni se desvincula la cuenta", async (
     dialog.getByText("El equipo está inscrito en un torneo que no ha terminado."),
   ).toBeVisible();
   await page.goto("/perfil/riot");
-  await page.getByRole("button", { name: "Desvincular" }).click();
+  await page.getByRole("button", { name: /^Desvincular / }).click();
   await page.getByRole("button", { name: "Sí, desvincular" }).click();
   await expect(
     text(page, "La cuenta está inscrita en un torneo que no ha terminado."),

@@ -1,4 +1,5 @@
 import "server-only";
+import { type ServerCode } from "@/lib/riot/servers";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { type ScrimFormat, type ScrimState } from "@/lib/scrims/status";
@@ -8,7 +9,7 @@ const LIST_LIMIT = 50;
 const ACTIVE: ScrimState[] = ["disponible", "tomada", "confirmada"];
 
 const COLUMNS =
-  "id, inicio_en, formato, servidor, estado, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division)";
+  "id, inicio_en, formato, servidor, estado, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division), ofrecidos:scrims_servidores(servidor)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer las scrims", { cause: error });
@@ -20,7 +21,7 @@ type Row = {
   id: number;
   inicio_en: string;
   formato: string;
-  servidor: string;
+  servidor: string | null;
   estado: string;
   equipo_anfitrion_id: number;
   equipo_rival_id: number | null;
@@ -28,6 +29,7 @@ type Row = {
   rival: Team | null;
   rango_min: Rank | null;
   rango_max: Rank | null;
+  ofrecidos: { servidor: string }[];
 };
 
 // Los CHECK de la base garantizan estos valores.
@@ -36,7 +38,9 @@ function toScrim(row: Row) {
     id: row.id,
     startsAt: row.inicio_en,
     format: row.formato as ScrimFormat,
+    /** Donde se juega; nulo mientras se busque en varios. */
     server: row.servidor,
+    offeredServers: row.ofrecidos.map(({ servidor }) => servidor).toSorted(),
     state: row.estado as ScrimState,
     hostId: row.equipo_anfitrion_id,
     rivalId: row.equipo_rival_id,
@@ -49,17 +53,27 @@ function toScrim(row: Row) {
 
 export type Scrim = ReturnType<typeof toScrim>;
 
-/** Las que se pueden aceptar, de la más próxima a la más lejana. */
-export async function getAvailableScrims() {
+/** Las que se pueden aceptar, de la más próxima a la más lejana; sin servidor, de todos. */
+export async function getAvailableScrims(server?: ServerCode) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let request = supabase
     .from("scrims")
     .select(COLUMNS)
     .eq("estado", "disponible")
-    .eq("servidor", "LAN")
-    .gt("inicio_en", new Date().toISOString())
-    .order("inicio_en")
-    .limit(LIST_LIMIT);
+    .gt("inicio_en", new Date().toISOString());
+  if (server) {
+    // Las que se buscan en ese servidor, aunque también en otros.
+    const { data: offered, error: offeredError } = await supabase
+      .from("scrims_servidores")
+      .select("scrim_id")
+      .eq("servidor", server);
+    if (offeredError) fail(offeredError);
+    request = request.in(
+      "id",
+      offered.map(({ scrim_id }) => scrim_id),
+    );
+  }
+  const { data, error } = await request.order("inicio_en").limit(LIST_LIMIT);
   if (error) fail(error);
   return data.map(toScrim);
 }

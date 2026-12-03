@@ -4,7 +4,7 @@
 export const site = {
   name: "Mythical Northwest Carnaval",
   shortName: "MNWC",
-  description: "Torneos y scrims de esports en la región LAN.",
+  description: "Torneos de League of Legends en LAN y scrims para equipos de todos los servidores.",
 };
 
 // Lo exigen las políticas de Riot ("Legal Jibber Jabber"): el original en

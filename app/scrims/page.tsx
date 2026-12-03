@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ScrimCard } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { getSession } from "@/lib/auth/session";
+import { isServerCode } from "@/lib/riot/servers";
+import { firstParam, type SearchParams } from "@/lib/search-params";
+import { getServers } from "@/lib/servers";
 import { getAvailableScrims, getTeamScrims } from "@/lib/scrims/queries";
 import { scrimView } from "@/lib/scrims/status";
 import { getMyTeams } from "@/lib/teams/queries";
@@ -12,7 +18,7 @@ import { getMyTeams } from "@/lib/teams/queries";
 export const metadata: Metadata = {
   title: "Scrims",
   description:
-    "Scrims de League of Legends entre equipos en la región LAN: publica una o acepta la de otro equipo.",
+    "Scrims de League of Legends entre equipos de cualquier servidor: publica una o acepta la de otro equipo.",
 };
 
 async function getCaptainedIds() {
@@ -77,16 +83,45 @@ async function TeamScrims() {
   );
 }
 
-async function AvailableScrims() {
-  const scrims = await getAvailableScrims();
+async function AvailableScrims({ searchParams }: { searchParams: SearchParams }) {
+  const requested = firstParam((await searchParams).servidor);
+  // Un servidor desconocido se ignora.
+  const server = isServerCode(requested) ? requested : undefined;
+  const [scrims, servers] = await Promise.all([
+    getAvailableScrims(server),
+    getServers(),
+  ]);
   return (
     <section aria-labelledby="disponibles" className="grid gap-3">
       <h2 id="disponibles" className="text-xl font-semibold">
         Disponibles
       </h2>
+      <Form
+        key={server}
+        action="/scrims"
+        aria-label="Filtrar scrims"
+        className="flex flex-wrap items-end gap-3"
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="servidor">Servidor</Label>
+          <Select id="servidor" name="servidor" defaultValue={server ?? ""}>
+            <option value="">Todos los servidores</option>
+            {servers.map(({ code, name }) => (
+              <option key={code} value={code}>
+                {code} · {name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button type="submit" variant="outline">
+          Filtrar
+        </Button>
+      </Form>
       {scrims.length === 0 && (
         <p className="text-muted-foreground">
-          No hay scrims disponibles por ahora.
+          {server
+            ? `No hay scrims disponibles en ${server} por ahora.`
+            : "No hay scrims disponibles por ahora."}
         </p>
       )}
       <ul className="grid gap-3">
@@ -98,7 +133,11 @@ async function AvailableScrims() {
   );
 }
 
-export default function ScrimsPage() {
+export default function ScrimsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <>
       <SiteHeader />
@@ -115,7 +154,7 @@ export default function ScrimsPage() {
           <TeamScrims />
         </Suspense>
         <Suspense fallback={<p>Cargando…</p>}>
-          <AvailableScrims />
+          <AvailableScrims searchParams={searchParams} />
         </Suspense>
       </main>
     </>

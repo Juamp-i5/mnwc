@@ -123,6 +123,7 @@ export async function updateTeamDetails(
     p_tag: data.tag,
     p_enfoque: data.focus,
     p_redes: data.links,
+    p_servidores: data.servers,
   });
   if (error) return { error: databaseErrorMessage(error) };
 

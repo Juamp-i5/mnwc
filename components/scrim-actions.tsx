@@ -4,6 +4,7 @@ import {
   respondScrim,
 } from "@/app/scrims/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SelectField, type Option } from "@/components/form-fields";
 import { ReasonField } from "@/components/reason-field";
 import { type Scrim } from "@/lib/scrims/queries";
 import { type scrimView } from "@/lib/scrims/status";
@@ -52,7 +53,16 @@ export function ScrimActions({
             description={`Se avisará al propietario de ${scrim.host.nombre}. La scrim queda apartada para ${team} hasta que la confirme o la rechace.`}
             confirmLabel="Aceptar scrim"
             variant="default"
-          />
+          >
+            {scrim.offeredServers.length > 1 && (
+              <SelectField
+                name="servidor"
+                id={`servidor-${teamId}`}
+                label="¿En qué servidor la juegan?"
+                options={scrim.offeredServers.map((code): Option => [code, code])}
+              />
+            )}
+          </ConfirmDialog>
         );
       })}
       {view.canRespond && (

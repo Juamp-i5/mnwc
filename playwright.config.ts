@@ -14,7 +14,14 @@ export default defineConfig({
   // En GitHub, Playwright usaría solo uno.
   workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
-  use: { baseURL, locale: "es-MX", trace: "retain-on-failure" },
+  // Las fechas se ven en la zona del navegador: una fija para que las
+  // pruebas no dependan de dónde corren.
+  use: {
+    baseURL,
+    locale: "es-MX",
+    timezoneId: "America/Mexico_City",
+    trace: "retain-on-failure",
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {

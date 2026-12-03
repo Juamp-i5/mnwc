@@ -144,7 +144,8 @@ select is_empty('select * from public.leer_verificacion_riot(pg_temp.u(2))',
 select throws_ok($$select pg_temp.iniciar(1, 'r-1', null)$$, 'P0001', null,
   'No se inicia sin saber el ícono actual');
 select throws_ok($$select public.iniciar_verificacion_riot(
-    pg_temp.u(1), 'r-1', 'Nombre', 'NA1', 'NA', 5000)$$, '23514', null, 'Solo LAN');
+    pg_temp.u(1), 'r-1', 'Nombre', 'XX1', 'XX', 5000)$$, '23503', null,
+  'Solo servidores que existen');
 reset role;
 
 -- El ícono es al azar: se repite lo suficiente para notar si saliera el actual.
@@ -229,7 +230,8 @@ select lives_ok($$select pg_temp.vincular(2, 'r-2')$$, 'Vincula');
 select is_empty('select * from public.leer_verificacion_riot(pg_temp.u(2))',
   'Vincular consume la verificación');
 select throws_ok($$select pg_temp.iniciar(2, 'r-9')$$, 'P0001',
-  'Desvincula tu cuenta actual antes de agregar otra', 'Una cuenta vinculada a la vez');
+  'Ya tienes una cuenta vinculada en ese servidor; desvincúlala antes',
+  'Una cuenta vinculada por servidor');
 select throws_ok($$select pg_temp.iniciar(3, 'r-2')$$, 'P0001',
   'Esa cuenta de Riot ya está vinculada a otro perfil', 'No se pide una cuenta ajena');
 reset role;
@@ -237,7 +239,7 @@ reset role;
 select is(pg_temp.ultimo(2), now() - interval '6 minutes', 'Vincular conserva el último intento');
 
 select pg_temp.como(2);
-select lives_ok('select public.desvincular_cuenta_riot()', 'El dueño desvincula');
+select lives_ok('select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))', 'El dueño desvincula');
 reset role;
 select is(pg_temp.ultimo(2), now() - interval '6 minutes', 'Desvincular también');
 

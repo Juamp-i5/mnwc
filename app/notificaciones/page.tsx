@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { openNotification } from "@/app/notificaciones/actions";
 import { MarkAllRead } from "@/components/mark-all-read";
+import { NotificationText } from "@/components/notification-text";
 import { SiteHeader } from "@/components/site-header";
 import { requireProfile } from "@/lib/auth/session";
 import {
@@ -22,7 +23,7 @@ function NotificationItem({
   notification: Notification;
   now: Date;
 }) {
-  const { text, status } = describeNotification(content);
+  const { status } = describeNotification(content);
   const details = [status, formatElapsed(new Date(createdAt), now)];
 
   return (
@@ -42,7 +43,7 @@ function NotificationItem({
         >
           <span className={cn("break-words", isUnread && "font-medium")}>
             {isUnread && <span className="text-primary">Sin leer: </span>}
-            {text}
+            <NotificationText content={content} />
           </span>
           <span className="text-sm text-muted-foreground">
             {details.filter(Boolean).join(" · ")}

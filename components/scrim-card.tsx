@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TournamentDate } from "@/components/tournament-date";
 import { type Scrim } from "@/lib/scrims/queries";
-import { SCRIM_FORMATS } from "@/lib/scrims/status";
+import { describeServers, SCRIM_FORMATS } from "@/lib/scrims/status";
 import { formatRankRange } from "@/lib/tournaments/format";
 
 export function scrimTitle({ host, rival }: Scrim) {
@@ -28,7 +28,7 @@ export function ScrimCard({ scrim, label }: { scrim: Scrim; label: string }) {
       <p className="text-sm text-muted-foreground">
         {[
           SCRIM_FORMATS[scrim.format],
-          scrim.server,
+          describeServers(scrim),
           `Rango buscado: ${formatRankRange(scrim.minRank, scrim.maxRank)}`,
         ].join(" · ")}
       </p>

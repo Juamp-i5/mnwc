@@ -21,22 +21,24 @@ function fail(error: unknown): never {
   throw new Error("No se pudo leer la cuenta de Riot", { cause: error });
 }
 
-export async function getLinkedAccount(userId: string) {
+/** Sus cuentas vinculadas, una por servidor, en orden de servidor. */
+export async function getLinkedAccounts(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cuentas_riot")
-    .select("nombre_juego, etiqueta, rangos(liga, division)")
+    .select("id, nombre_juego, etiqueta, region, rangos(liga, division)")
     .eq("perfil_id", userId)
-    .maybeSingle();
+    .order("region");
   if (error) fail(error);
-  if (!data) return null;
 
-  return {
-    riotId: `${data.nombre_juego}#${data.etiqueta}`,
-    rank: data.rangos
-      ? [data.rangos.liga, data.rangos.division].filter(Boolean).join(" ")
+  return data.map((row) => ({
+    id: row.id,
+    riotId: `${row.nombre_juego}#${row.etiqueta}`,
+    server: row.region,
+    rank: row.rangos
+      ? [row.rangos.liga, row.rangos.division].filter(Boolean).join(" ")
       : "Sin clasificar",
-  };
+  }));
 }
 
 /** Verificación pendiente, o la última si falló; null si no hay. */

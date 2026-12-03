@@ -22,10 +22,13 @@ export async function publishScrim(
   formData: FormData,
 ): Promise<FormState> {
   await requireProfile();
-  const parsed = publishSchema.safeParse(Object.fromEntries(formData));
+  const parsed = publishSchema.safeParse({
+    ...Object.fromEntries(formData),
+    servidores: formData.getAll("servidores"),
+  });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { equipo_id, inicio_en, formato, rango_min_id, rango_max_id } =
+  const { equipo_id, inicio_en, formato, rango_min_id, rango_max_id, servidores } =
     parsed.data;
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("publicar_scrim", {
@@ -34,6 +37,7 @@ export async function publishScrim(
     p_formato: formato,
     p_rango_min_id: rango_min_id ?? undefined,
     p_rango_max_id: rango_max_id ?? undefined,
+    p_servidores: servidores,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -53,6 +57,7 @@ export async function acceptScrim(
   const { error } = await supabase.rpc("aceptar_scrim", {
     p_scrim_id: parsed.data.scrim_id,
     p_equipo_id: parsed.data.equipo_id,
+    p_servidor: parsed.data.servidor,
   });
   if (error) return { error: databaseErrorMessage(error) };
 

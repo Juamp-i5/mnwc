@@ -53,18 +53,24 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "rangos"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cuentas_riot_region_fk"
+      columns: ["region"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
     }
                   ]
                 },"equipos": {
                   Row: {
-                    "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"enfoque": string,"id": number,"logo_ruta": string | null,"nombre": string,"region": string,"slug": string,"tag": string | null
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"disuelto_en": string | null,"enfoque": string,"id": number,"logo_ruta": string | null,"nombre": string,"slug": string,"tag": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre": string,"region"?: string,"slug": string,"tag"?: string | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre": string,"slug": string,"tag"?: string | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre"?: string,"region"?: string,"slug"?: string,"tag"?: string | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"disuelto_en"?: string | null,"enfoque"?: string,"id"?: never,"logo_ruta"?: string | null,"nombre"?: string,"slug"?: string,"tag"?: string | null
                   }
                   Relationships: [
                     {
@@ -73,6 +79,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"equipos_servidores": {
+                  Row: {
+                    "creado_en": string,"equipo_id": number,"servidor": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"equipo_id": number,"servidor": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"equipo_id"?: number,"servidor"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipos_servidores_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipos_servidores_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "equipos_servidores_servidor_fkey"
+      columns: ["servidor"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
     }
                   ]
                 },"etapas": {
@@ -605,14 +643,14 @@ isOneToOne: false
                   ]
                 },"scrims": {
                   Row: {
-                    "actualizado_en": string,"cancelada_en": string | null,"cancelada_por": string | null,"creado_en": string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id": number | null,"estado": string,"formato": string,"id": number,"inicio_en": string,"rango_max_id": number | null,"rango_min_id": number | null,"servidor": string
+                    "actualizado_en": string,"cancelada_en": string | null,"cancelada_por": string | null,"creado_en": string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id": number | null,"estado": string,"formato": string,"id": number,"inicio_en": string,"rango_max_id": number | null,"rango_min_id": number | null,"servidor": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id"?: number | null,"estado"?: string,"formato": string,"id"?: never,"inicio_en": string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string
+                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_anfitrion_id": number,"equipo_rival_id"?: number | null,"estado"?: string,"formato": string,"id"?: never,"inicio_en": string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_anfitrion_id"?: number,"equipo_rival_id"?: number | null,"estado"?: string,"formato"?: string,"id"?: never,"inicio_en"?: string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string
+                    "actualizado_en"?: string,"cancelada_en"?: string | null,"cancelada_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_anfitrion_id"?: number,"equipo_rival_id"?: number | null,"estado"?: string,"formato"?: string,"id"?: never,"inicio_en"?: string,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"servidor"?: string | null
                   }
                   Relationships: [
                     {
@@ -663,7 +701,53 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "rangos"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scrims_servidor_fk"
+      columns: ["servidor"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
     }
+                  ]
+                },"scrims_servidores": {
+                  Row: {
+                    "scrim_id": number,"servidor": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "scrim_id": number,"servidor": string
+                  }
+                  Update: {
+                    "scrim_id"?: number,"servidor"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scrims_servidores_scrim_id_fkey"
+      columns: ["scrim_id"]
+isOneToOne: false
+      referencedRelation: "scrims"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scrims_servidores_servidor_fkey"
+      columns: ["servidor"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
+    }
+                  ]
+                },"servidores": {
+                  Row: {
+                    "codigo": string,"nombre": string,"orden": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "codigo": string,"nombre": string,"orden": number
+                  }
+                  Update: {
+                    "codigo"?: string,"nombre"?: string,"orden"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"torneos": {
                   Row: {
@@ -695,6 +779,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "rangos"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "torneos_region_fk"
+      columns: ["region"]
+isOneToOne: false
+      referencedRelation: "servidores"
+      referencedColumns: ["codigo"]
     }
                   ]
                 }
@@ -710,7 +800,7 @@ isOneToOne: false
                   ]
                 },"estadisticas_equipos": {
                   Row: {
-                    "campeonatos": number | null,"disuelto_en": string | null,"equipo_id": number,"ganadas": number | null,"jugadas": number | null,"logo_ruta": string | null,"nombre": string,"perdidas": number | null,"podios": number | null,"porcentaje_victorias": number | null,"region": string,"slug": string,"subcampeonatos": number | null,"terceros": number | null
+                    "campeonatos": number | null,"disuelto_en": string | null,"equipo_id": number,"ganadas": number | null,"jugadas": number | null,"logo_ruta": string | null,"nombre": string,"perdidas": number | null,"podios": number | null,"porcentaje_victorias": number | null,"slug": string,"subcampeonatos": number | null,"terceros": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -720,10 +810,10 @@ isOneToOne: false
           }
           Functions: {
             "aceptar_scrim":
-{ Args: { "p_equipo_id": number,"p_scrim_id": number }; Returns: undefined
+{ Args: { "p_equipo_id": number,"p_scrim_id": number,"p_servidor"?: string }; Returns: undefined
                            },
 "actualizar_datos_equipo":
-{ Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_tag": string }; Returns: undefined
+{ Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_servidores"?: (string)[],"p_tag": string }; Returns: undefined
                            },
 "actualizar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined
@@ -773,7 +863,7 @@ isOneToOne: false
 { Args: { "p_etapa_id": number,"p_motivo": string,"p_participantes": (number)[] }; Returns: undefined
                            },
 "desvincular_cuenta_riot":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+{ Args: { "p_cuenta_id": number }; Returns: undefined
                            },
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
@@ -829,7 +919,7 @@ isOneToOne: false
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
                            },
 "publicar_scrim":
-{ Args: { "p_equipo_id": number,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number }; Returns: number
+{ Args: { "p_equipo_id": number,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_servidores"?: (string)[] }; Returns: number
                            },
 "publicar_torneo":
 { Args: { "p_torneo_id": number }; Returns: undefined

@@ -39,7 +39,7 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
   await expect(detail(page, "Bolsa")).toContainText(/USD\s50\.50/);
   await expect(detail(page, "Bolsa")).toContainText(/1\.º lugar: 100\s%/);
   await expect(detail(page, "Empieza")).toContainText(
-    "18:00 (hora del centro de México)",
+    "18:00 (tu hora, GMT-6)",
   );
   await expect(text(page, "la primera")).toBeVisible();
 
@@ -286,4 +286,22 @@ test("las páginas de torneos son accesibles", async ({ newAdmin }) => {
     await checkAccessibility(page, url);
     await page.setViewportSize({ width: 1280, height: 720 });
   }
+});
+
+test("cada quien ve la hora del torneo en su zona horaria", async ({
+  browser,
+  newAdmin,
+}) => {
+  const { page } = await newAdmin();
+  const { path } = await createDraft(page);
+  await publish(page);
+  // El admin la capturó a las 18:00 en el centro de México (UTC-6).
+  await expect(detail(page, "Empieza")).toContainText("18:00 (tu hora, GMT-6)");
+
+  const tokyo = await browser.newContext({ timezoneId: "Asia/Tokyo" });
+  const visitor = await tokyo.newPage();
+  await visitor.goto(path);
+  // En Tokio (UTC+9) son las 09:00 del día siguiente.
+  await expect(detail(visitor, "Empieza")).toContainText("09:00 (tu hora, GMT+9)");
+  await tokyo.close();
 });

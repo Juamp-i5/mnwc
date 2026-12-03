@@ -1,5 +1,5 @@
 import { checkAccessibility } from "./accessibility";
-import { runInDatabase } from "./database";
+import { queryDatabase, runInDatabase } from "./database";
 import { expect, test, text, uniqueName } from "./fixtures";
 import {
   expectUnread,
@@ -50,20 +50,25 @@ async function pass({ username }: Player, seconds: number) {
   );
 }
 
-async function search({ page }: Player, value: string) {
+async function search({ page }: Player, value: string, server = "LAN") {
+  await page.getByLabel("Servidor").selectOption(server);
   await page.getByLabel("Riot ID").fill(value);
   await page.getByRole("button", { name: /^Buscar/ }).click();
 }
 
 /** Busca la cuenta y devuelve el número del ícono que pide la página. */
-async function startVerification(player: Player, account: RiotAccount) {
+async function startVerification(
+  player: Player,
+  account: RiotAccount,
+  server = "LAN",
+) {
   const { page } = player;
   // El ícono vive en el CDN de Riot; aquí no se descarga.
   await page.route("https://ddragon.leagueoflegends.com/**", (route) =>
     route.abort(),
   );
   await page.goto("/perfil/riot");
-  await search(player, riotId(account));
+  await search(player, riotId(account), server);
   await expect(
     page.getByRole("heading", { name: `Verifica ${riotId(account)}` }),
   ).toBeVisible();
@@ -89,6 +94,24 @@ async function link(player: Player, account: RiotAccount) {
   await comeBack(player);
   await expect(status(player)).toHaveText(LINKED);
 }
+
+test("se vincula una cuenta de otro servidor", async ({ newPlayer }) => {
+  const player = await newPlayer();
+  const account = await setAccount({ tagLine: "NA1" });
+  const icon = await startVerification(player, account, "NA");
+  await setAccount({ ...account, icon });
+  await comeBack(player);
+  await expect(status(player)).toHaveText(LINKED);
+
+  expect(player.username).toMatch(/^\w+$/);
+  expect(
+    await queryDatabase(
+      `select c.region from public.cuentas_riot c
+       join public.perfiles p on p.id = c.perfil_id
+       where p.nombre_usuario = '${player.username}'`,
+    ),
+  ).toBe("NA");
+});
 
 test("sin sesión lleva a entrar", async ({ page }) => {
   await page.goto("/perfil/riot");
@@ -129,9 +152,14 @@ test("con la página abierta se vincula sola a los 6 minutos", async ({
     main.getByText(riotId(account), { exact: true }),
   ).toBeVisible();
   await expect(main.getByText("Oro II")).toBeVisible();
-  await expect(page.getByLabel("Riot ID")).toHaveCount(0);
+  // Una por servidor: LAN ya no se ofrece para otra.
+  await expect(
+    page.getByLabel("Servidor").locator('option[value="LAN"]'),
+  ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Desvincular" }).click();
+  await page
+    .getByRole("button", { name: `Desvincular ${riotId(account)}` })
+    .click();
   await page.getByRole("button", { name: "Sí, desvincular" }).click();
   await expect(page.getByLabel("Riot ID")).toBeVisible();
   await expect(status(player)).toBeEmpty();

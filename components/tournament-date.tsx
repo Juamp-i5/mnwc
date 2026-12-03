@@ -1,9 +1,6 @@
-import { formatDateTime, TIME_ZONE_LABEL } from "@/lib/tournaments/dates";
+import { LocalDateTime } from "@/components/local-time";
 
+/** Día y hora en la zona horaria de quien mira. */
 export function TournamentDate({ iso }: { iso: string }) {
-  return (
-    <time dateTime={iso}>
-      {formatDateTime(iso)} ({TIME_ZONE_LABEL})
-    </time>
-  );
+  return <LocalDateTime iso={iso} />;
 }

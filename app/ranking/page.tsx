@@ -19,7 +19,7 @@ import { getRanking } from "@/lib/teams/stats";
 export const metadata: Metadata = {
   title: "Ranking de equipos",
   description:
-    "Series jugadas, ganadas y perdidas, porcentaje de victorias y podios de los equipos de la región LAN.",
+    "Series jugadas, ganadas y perdidas, porcentaje de victorias y podios de los equipos en los torneos de Mythical Northwest Carnaval.",
 };
 
 function sortHref(sort: RankingSort, query: string) {

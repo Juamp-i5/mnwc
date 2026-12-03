@@ -58,16 +58,16 @@ describe("createRiotApi", () => {
     expect(requests).toEqual([{ path: ACCOUNT, token: "clave-secreta" }]);
   });
 
-  it("lee el ícono actual en LAN", async () => {
+  it("lee el ícono actual en el servidor de la cuenta", async () => {
     replies[SUMMONER] = { body: { puuid: "p-1", profileIconId: 5176 } };
-    expect(await api().findIcon("p-1")).toEqual({ ok: true, data: 5176 });
+    expect(await api().findIcon("p-1", "LAN")).toEqual({ ok: true, data: 5176 });
   });
 
   it("lee el rango de SoloQ", async () => {
     replies[ENTRIES] = {
       body: [{ queueType: "RANKED_SOLO_5x5", tier: "GOLD", rank: "II" }],
     };
-    expect(await api().findSoloRank("p-1")).toEqual({
+    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
       ok: true,
       data: { league: "Oro", division: "II" },
     });
@@ -75,7 +75,7 @@ describe("createRiotApi", () => {
 
   it("sin clasificar responde nulo, no un error", async () => {
     replies[ENTRIES] = { body: [] };
-    expect(await api().findSoloRank("p-1")).toEqual({ ok: true, data: null });
+    expect(await api().findSoloRank("p-1", "LAN")).toEqual({ ok: true, data: null });
   });
 
   it.each([
@@ -88,7 +88,7 @@ describe("createRiotApi", () => {
     [503, "unavailable"],
   ])("el estado %i es %s", async (status, reason) => {
     replies[SUMMONER] = { status, body: { status: { message: "x" } } };
-    expect(await api().findIcon("p-1")).toEqual({ ok: false, reason });
+    expect(await api().findIcon("p-1", "LAN")).toEqual({ ok: false, reason });
   });
 
   it.each([
@@ -97,7 +97,7 @@ describe("createRiotApi", () => {
     ["que no es JSON", "<html>"],
   ])("una respuesta %s no está disponible", async (_name, body) => {
     replies[SUMMONER] = { body };
-    expect(await api().findIcon("p-1")).toEqual({
+    expect(await api().findIcon("p-1", "LAN")).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -107,7 +107,7 @@ describe("createRiotApi", () => {
     replies[ENTRIES] = {
       body: [{ queueType: "RANKED_SOLO_5x5", tier: "NUEVA", rank: "I" }],
     };
-    expect(await api().findSoloRank("p-1")).toEqual({
+    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -115,7 +115,7 @@ describe("createRiotApi", () => {
 
   it("deja de esperar si Riot tarda", async () => {
     replies[SUMMONER] = { body: { profileIconId: 7 }, delay: 1000 };
-    expect(await api(50).findIcon("p-1")).toEqual({
+    expect(await api(50).findIcon("p-1", "LAN")).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -124,7 +124,7 @@ describe("createRiotApi", () => {
   it("registra el fallo sin la clave, el puuid ni el Riot ID", async () => {
     replies[SUMMONER] = { status: 403 };
     replies[ACCOUNT] = { status: 500 };
-    await api().findIcon("p-1");
+    await api().findIcon("p-1", "LAN");
     await findAccount();
 
     const log = JSON.stringify(vi.mocked(console.error).mock.calls);
@@ -134,7 +134,7 @@ describe("createRiotApi", () => {
   });
 
   it("no registra un 404: es una respuesta normal", async () => {
-    await api().findIcon("p-1");
+    await api().findIcon("p-1", "LAN");
     expect(console.error).not.toHaveBeenCalled();
   });
 
@@ -153,14 +153,18 @@ describe("createRiotApi", () => {
       .mockImplementation(async () => Response.json([]));
     const real = createRiotApi({ apiKey: "x" });
     await real.findAccount({ gameName: "a", tagLine: "b" });
-    await real.findIcon("p-1");
-    await real.findSoloRank("p-1");
+    await real.findIcon("p-1", "LAN");
+    await real.findSoloRank("p-1", "LAN");
+    await real.findIcon("p-1", "EUNE");
+    await real.findSoloRank("p-1", "KR");
     expect(
       fetchMock.mock.calls.map(([url]) => new URL(String(url)).origin),
     ).toEqual([
       "https://americas.api.riotgames.com",
       "https://la1.api.riotgames.com",
       "https://la1.api.riotgames.com",
+      "https://eun1.api.riotgames.com",
+      "https://kr.api.riotgames.com",
     ]);
   });
 });

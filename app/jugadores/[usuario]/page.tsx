@@ -54,7 +54,7 @@ async function ProfileContent({ params }: { params: Params }) {
     redirect(`/jugadores/${profile.username}`);
   }
 
-  const { username, riot, links, teams, achievements } = profile;
+  const { username, accounts, links, teams, achievements } = profile;
 
   return (
     <>
@@ -63,18 +63,20 @@ async function ProfileContent({ params }: { params: Params }) {
         <h1 className="text-4xl font-black leading-[1.1] tracking-tight [font-stretch:112%] [overflow-wrap:anywhere] sm:text-5xl">
           {username}
         </h1>
-        <p className="text-lg text-muted-foreground">
-          {riot ? (
-            <>
-              <span className="font-semibold text-foreground">
-                {riot.riotId}
-              </span>{" "}
-              · {riot.rank}
-            </>
-          ) : (
-            "Sin cuenta de Riot vinculada"
-          )}
-        </p>
+        {accounts.length === 0 ? (
+          <p className="text-lg text-muted-foreground">Sin cuenta de Riot vinculada</p>
+        ) : (
+          <ul aria-label="Cuentas de Riot" className="grid gap-1 text-lg text-muted-foreground">
+            {accounts.map(({ id, riotId, server, rank }) => (
+              <li key={id}>
+                <span className="font-semibold text-foreground [overflow-wrap:anywhere]">
+                  {riotId}
+                </span>{" "}
+                · {server} · {rank}
+              </li>
+            ))}
+          </ul>
+        )}
         <SocialLinkList links={links} />
       </header>
 

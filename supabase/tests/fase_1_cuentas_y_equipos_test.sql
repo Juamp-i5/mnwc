@@ -338,7 +338,8 @@ select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, 
   pg_temp.u(10), 'p-2', 'Nombre', 'LAN', 'LAN', 'rso'), '23505', null,
   'Un perfil, una cuenta');
 select throws_ok(format('select public.vincular_cuenta_riot(%L, %L, %L, %L, %L, %L)',
-  pg_temp.u(11), 'p-3', 'Nombre', 'NA1', 'NA', 'rso'), '23514', null, 'Solo LAN');
+  pg_temp.u(11), 'p-3', 'Nombre', 'XX1', 'XX', 'rso'), '23503', null,
+  'Solo servidores que existen');
 select throws_ok('insert into public.equipos (nombre, slug, creado_por) values (null, null, null)',
   '42501', null, 'El servidor tampoco escribe directo');
 reset role;
@@ -353,12 +354,12 @@ select results_eq('select nombre_juego, rango_id::int from public.cuentas_riot
   $$values ('Nombre2', 6)$$, 'El Riot ID y el rango son públicos');
 select throws_ok('select puuid from public.cuentas_riot', '42501', null,
   'Un usuario no lee puuid');
-select throws_ok('select public.desvincular_cuenta_riot()', 'P0001', null,
+select throws_ok('select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))', 'P0001', null,
   'No se desvincula lo que no se tiene');
 reset role;
 
 select pg_temp.como(10);
-select lives_ok('select public.desvincular_cuenta_riot()', 'El dueño desvincula');
+select lives_ok('select public.desvincular_cuenta_riot((select c.id from public.cuentas_riot c where c.perfil_id = (select auth.uid())))', 'El dueño desvincula');
 select is_empty($$select id from public.cuentas_riot where nombre_juego = 'Nombre2'$$,
   'Una cuenta suelta no es pública');
 reset role;

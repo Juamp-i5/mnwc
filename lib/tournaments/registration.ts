@@ -2,7 +2,7 @@ import { type MemberType } from "@/lib/teams/schemas";
 
 // Los que devuelve revisar_inscripcion.
 const PROBLEMS = {
-  sin_cuenta: "no tiene una cuenta de Riot vinculada",
+  sin_cuenta: "no tiene cuenta de Riot vinculada en el servidor del torneo",
   ya_inscrito: "ya está inscrito con otro equipo",
   sin_rango: "su cuenta no está clasificada en SoloQ",
   rango_bajo: "su rango es menor que el mínimo",
@@ -11,7 +11,8 @@ const PROBLEMS = {
 
 export type Problem = keyof typeof PROBLEMS;
 
-const STARTERS = 5;
+/** Titulares que exige un torneo. */
+export const STARTERS = 5;
 
 type Candidate = { type: MemberType; problem: Problem | null };
 

@@ -6,17 +6,40 @@ import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { formatWait } from "@/lib/riot/rules";
 
 // Si una comprobación no llega al servidor, se repite sola.
 const RETRY_MS = 30_000;
 
-export function RiotSearchForm({ isRetry }: { isRetry: boolean }) {
+export function RiotSearchForm({
+  isRetry,
+  servers,
+}: {
+  isRetry: boolean;
+  servers: { code: string; name: string }[];
+}) {
   const [state, formAction, pending] = useActionState(findRiotAccount, {});
   const label = isRetry ? "Buscar otra cuenta" : "Buscar cuenta";
 
   return (
     <form action={formAction} className="grid gap-4">
+      <div className="grid gap-2">
+        <Label htmlFor="servidor">Servidor</Label>
+        <Select
+          id="servidor"
+          name="servidor"
+          // Un select no controlado no sigue los cambios de defaultValue.
+          key={state.server}
+          defaultValue={state.server ?? "LAN"}
+        >
+          {servers.map(({ code, name }) => (
+            <option key={code} value={code}>
+              {code} · {name}
+            </option>
+          ))}
+        </Select>
+      </div>
       <div className="grid gap-2">
         <Label htmlFor="riot_id">Riot ID</Label>
         <Input
@@ -32,7 +55,8 @@ export function RiotSearchForm({ isRetry }: { isRetry: boolean }) {
           aria-describedby="riot_id_ayuda riot_id_estado"
         />
         <p id="riot_id_ayuda" className="text-sm text-muted-foreground">
-          Con la etiqueta después de #. La cuenta debe jugar en LAN.
+          Con la etiqueta después de #. Para jugar torneos, la cuenta debe ser
+          de LAN.
         </p>
         <div id="riot_id_estado">
           <FormMessage error={state.error} />
