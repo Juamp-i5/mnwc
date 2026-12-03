@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDateTime,
+  formatCompactDate,
+  formatCompactDateTime,
+  formatCompactRange,
   formatShortDateTime,
   formatTime,
   isTimeZone,
@@ -116,6 +119,32 @@ describe("formatShortDateTime", () => {
     );
     expect(formatShortDateTime("2026-12-13T00:30:00Z", "America/Bogota")).toBe(
       "sáb 12 dic · 19:30",
+    );
+  });
+});
+
+describe("formatos compactos", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const zone = "America/Mexico_City";
+
+  it("día y mes, con el año solo si no es el de hoy", () => {
+    expect(formatCompactDate("2026-12-14T00:00:00Z", zone, now)).toBe("13 dic");
+    expect(formatCompactDate("2027-01-20T18:00:00Z", zone, now)).toBe("20 ene 2027");
+  });
+
+  it("fecha, hora y zona: 13 dic · 18:00 GMT-6", () => {
+    expect(formatCompactDateTime("2026-12-14T00:00:00Z", zone, now)).toBe("13 dic · 18:00 GMT-6");
+    expect(formatCompactDateTime("2026-12-14T00:00:00Z", "America/Bogota", now)).toBe(
+      "13 dic · 19:00 GMT-5",
+    );
+  });
+
+  it("una franja: 13 dic · 18:00–19:00 GMT-6", () => {
+    expect(
+      formatCompactRange("2026-12-14T00:00:00Z", "2026-12-14T01:00:00Z", zone, now),
+    ).toBe("13 dic · 18:00–19:00 GMT-6");
+    expect(formatCompactRange("2026-12-14T00:00:00Z", null, zone, now)).toBe(
+      "13 dic · 18:00 GMT-6",
     );
   });
 });

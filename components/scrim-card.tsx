@@ -5,7 +5,7 @@ import { type Scrim } from "@/lib/scrims/queries";
 import { describeServers, SCRIM_FORMATS } from "@/lib/scrims/status";
 import { type TeamSummary } from "@/lib/teams/summary";
 import { logoUrl } from "@/lib/storage-url";
-import { formatRankRange } from "@/lib/tournaments/format";
+import { RankRange } from "@/components/rank-label";
 
 export function scrimTitle({ host, rival }: Scrim) {
   return rival ? `${host.nombre} contra ${rival.nombre}` : host.nombre;
@@ -51,11 +51,8 @@ export function ScrimCard({
         <LocalTimeRange start={scrim.startsAt} end={scrim.endsAt} />
       </p>
       <p className="text-sm text-muted-foreground">
-        {[
-          SCRIM_FORMATS[scrim.format],
-          describeServers(scrim),
-          `Rango buscado: ${formatRankRange(scrim.minRank, scrim.maxRank)}`,
-        ].join(" · ")}
+        {SCRIM_FORMATS[scrim.format]} · {describeServers(scrim)} · Rango buscado:{" "}
+        <RankRange min={scrim.minRank} max={scrim.maxRank} />
       </p>
       {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
     </li>

@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/lib/tournaments/dates";
+import { formatCompactDateTime } from "@/lib/tournaments/dates";
 import { formatMoney } from "@/lib/tournaments/format";
 
 const HREFS = {
@@ -290,7 +290,7 @@ export function describeNotification(
       const { scrim } = content;
       return {
         text: scrim
-          ? text(scrim.host, formatDateTime(scrim.startsAt, timeZone))
+          ? text(scrim.host, formatCompactDateTime(scrim.startsAt, timeZone))
           : fallback,
         status: null,
       };

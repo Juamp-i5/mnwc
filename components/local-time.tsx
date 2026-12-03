@@ -5,10 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   FALLBACK_TIME_ZONE_LABEL,
-  formatDate,
-  formatDateTime,
+  formatCompactDate,
+  formatCompactDateTime,
+  formatCompactRange,
   formatShortDateTime,
-  formatTime,
   parseLocalDateTime,
   timeZoneLabel,
   toLocalDateTime,
@@ -28,14 +28,21 @@ export function useTimeZone(): string | null {
   );
 }
 
-/** Día y hora en la zona de quien mira, con la zona escrita. */
+/**
+ * El año de referencia: el de hoy en el navegador. Antes de conocer la zona
+ * (servidor e hidratación) se usa la misma fecha, para no leer la hora al
+ * dibujar en el servidor.
+ */
+function referenceNow(iso: string, timeZone: string | null) {
+  return timeZone ? new Date() : new Date(iso);
+}
+
+/** "13 dic · 18:00 GMT-6" en la zona de quien mira. */
 export function LocalDateTime({ iso }: { iso: string }) {
   const timeZone = useTimeZone();
   return (
     <time dateTime={iso}>
-      {timeZone
-        ? `${formatDateTime(iso, timeZone)} (tu hora, ${timeZoneLabel(iso, timeZone)})`
-        : `${formatDateTime(iso)} (${FALLBACK_TIME_ZONE_LABEL})`}
+      {formatCompactDateTime(iso, timeZone ?? undefined, referenceNow(iso, timeZone))}
     </time>
   );
 }
@@ -46,18 +53,12 @@ export function LocalShortDateTime({ iso }: { iso: string }) {
   return <time dateTime={iso}>{formatShortDateTime(iso, timeZone ?? undefined)}</time>;
 }
 
-/** Inicio y, si hay franja, su fin: "… a las 18:00 – 19:00 (tu hora, GMT-6)". */
+/** Inicio y, si hay franja, su fin: "13 dic · 18:00–19:00 GMT-6". */
 export function LocalTimeRange({ start, end }: { start: string; end: string | null }) {
   const timeZone = useTimeZone();
-  const zone = timeZone ?? undefined;
-  const until = end ? ` – ${formatTime(end, zone)}` : "";
   return (
     <time dateTime={start}>
-      {formatDateTime(start, zone)}
-      {until}{" "}
-      {timeZone
-        ? `(tu hora, ${timeZoneLabel(start, timeZone)})`
-        : `(${FALLBACK_TIME_ZONE_LABEL})`}
+      {formatCompactRange(start, end, timeZone ?? undefined, referenceNow(start, timeZone))}
     </time>
   );
 }
@@ -68,10 +69,14 @@ export function TimeZoneInput() {
   return <input type="hidden" name="zona" value={timeZone ?? ""} />;
 }
 
-/** Solo el día, en la zona de quien mira. */
+/** Solo el día, "13 dic", en la zona de quien mira. */
 export function LocalDate({ iso }: { iso: string }) {
   const timeZone = useTimeZone();
-  return <time dateTime={iso}>{formatDate(iso, timeZone ?? undefined)}</time>;
+  return (
+    <time dateTime={iso}>
+      {formatCompactDate(iso, timeZone ?? undefined, referenceNow(iso, timeZone))}
+    </time>
+  );
 }
 
 /**

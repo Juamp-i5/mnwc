@@ -1,4 +1,5 @@
 import { LocalDate } from "@/components/local-time";
+import { RankLabel } from "@/components/rank-label";
 
 /** Rango de SoloQ y cuándo se leyó de Riot. */
 export function PlayerRank({
@@ -10,7 +11,7 @@ export function PlayerRank({
 }) {
   return (
     <>
-      {rank ?? "Sin clasificar"}
+      <RankLabel rank={rank ?? "Sin clasificar"} />
       {updatedAt && (
         <>
           {" "}

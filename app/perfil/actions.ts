@@ -112,6 +112,7 @@ export async function updateProfileDetails(
     p_idiomas: data.languages,
     p_fecha_nacimiento: data.birthDate ?? undefined,
     p_celular: data.phone ?? undefined,
+    p_mostrar_nacimiento: data.showBirthDate,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
