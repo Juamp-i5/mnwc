@@ -9,7 +9,10 @@ import {
 import { type TeamFocus } from "@/lib/teams/details";
 import { permissionsFor, type Position } from "@/lib/teams/positions";
 import { LOGO_BUCKET } from "@/lib/teams/logo";
+import { type ContractPlan, toContract } from "@/lib/teams/contracts";
+import { playerRankId } from "@/lib/teams/rank";
 import { type GameRole, type RosterType } from "@/lib/teams/schemas";
+import { rankName } from "@/lib/tournaments/format";
 
 // Los CHECK de la base garantizan estos valores.
 function toMembership(row: { tipo: string; rol_juego: string | null }) {
@@ -17,6 +20,15 @@ function toMembership(row: { tipo: string; rol_juego: string | null }) {
     type: row.tipo as RosterType,
     role: row.rol_juego as GameRole | null,
   };
+}
+
+/** El contrato que propone una invitación, o null si no propone ninguno. */
+function toContractPlan(row: {
+  contrato_hasta: string | null;
+  contrato_torneos: number | null;
+}): ContractPlan | null {
+  if (!row.contrato_hasta && !row.contrato_torneos) return null;
+  return { endsOn: row.contrato_hasta, tournaments: row.contrato_torneos };
 }
 
 /** Cargo, etiqueta de capitán y lo que permiten. */
@@ -37,7 +49,9 @@ export const getMyInvitations = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("invitaciones_equipos")
-    .select("id, tipo, rol_juego, nota, equipos(nombre, slug, logo_ruta)")
+    .select(
+      "id, tipo, rol_juego, nota, contrato_hasta, contrato_torneos, equipos(nombre, slug, logo_ruta)",
+    )
     .eq("perfil_id", userId)
     .eq("estado", "pendiente")
     .order("creado_en");
@@ -47,6 +61,7 @@ export const getMyInvitations = cache(async (userId: string) => {
     id: row.id,
     team: row.equipos,
     note: row.nota,
+    contract: toContractPlan(row),
     ...toMembership(row),
   }));
 });
@@ -89,29 +104,45 @@ export const getTeam = cache(async (slug: string) => {
   const { data: members, error: membersError } = await supabase
     .from("jugadores_equipos")
     .select(
-      "perfil_id, tipo, rol_juego, es_capitan, cargo, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario, avatar_ruta)",
+      "perfil_id, tipo, rol_juego, es_capitan, cargo, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario, avatar_ruta, nacionalidad)",
     )
     .eq("equipo_id", team.id)
     .is("salida_en", null)
     .order("creado_en");
   if (membersError) fail(membersError);
 
-  // De qué servidores tiene cuenta cada miembro: dice si el equipo puede jugar.
-  const { data: accounts, error: accountsError } = await supabase
-    .from("cuentas_riot")
-    .select("perfil_id, region")
-    .in(
-      "perfil_id",
-      members.map(({ perfil_id }) => perfil_id),
-    );
+  // De qué servidores tiene cuenta cada miembro (dice si el equipo puede
+  // jugar) y con qué rango.
+  const [
+    { data: accounts, error: accountsError },
+    { data: ranks, error: ranksError },
+    { data: contracts, error: contractsError },
+  ] = await Promise.all([
+      supabase
+        .from("cuentas_riot")
+        .select("perfil_id, region, rango_id")
+        .in(
+          "perfil_id",
+          members.map(({ perfil_id }) => perfil_id),
+        ),
+      supabase.from("rangos").select("id, liga, division"),
+      // Los contratos vigentes: públicos, como el roster.
+      supabase
+        .from("contratos_con_torneos")
+        .select("perfil_id, termina_el, torneos, torneos_jugados")
+        .eq("equipo_id", team.id)
+        .is("salida_en", null),
+    ]);
   if (accountsError) fail(accountsError);
+  if (ranksError) fail(ranksError);
+  if (contractsError) fail(contractsError);
+  const servers = team.equipos_servidores.map(({ servidor }) => servidor).toSorted();
+  const rankNames = new Map(ranks.map((rank) => [rank.id, rankName(rank)]));
 
   return {
     id: team.id,
     name: team.nombre,
-    servers: team.equipos_servidores
-      .map(({ servidor }) => servidor)
-      .toSorted(),
+    servers,
     logoUrl:
       team.logo_ruta &&
       supabase.storage.from(LOGO_BUCKET).getPublicUrl(team.logo_ruta).data
@@ -126,16 +157,25 @@ export const getTeam = cache(async (slug: string) => {
         team.redes_equipos.find(({ red }) => red === network)?.usuario ?? "",
       ]),
     ) as SocialLinks,
-    members: members.map((row) => ({
-      userId: row.perfil_id,
-      username: row.perfiles.nombre_usuario,
-      avatarUrl: avatarUrl(row.perfiles.avatar_ruta),
-      accountServers: accounts
-        .filter(({ perfil_id }) => perfil_id === row.perfil_id)
-        .map(({ region }) => region),
-      ...toPosition(row),
-      ...toMembership(row),
-    })),
+    members: members.map((row) => {
+      const own = accounts.filter(({ perfil_id }) => perfil_id === row.perfil_id);
+      // El de su cuenta en el primer servidor del equipo o, sin ella, su mejor rango.
+      const rankId = playerRankId(
+        own.map(({ region, rango_id }) => ({ server: region, rankId: rango_id })),
+        servers[0],
+      );
+      return {
+        userId: row.perfil_id,
+        username: row.perfiles.nombre_usuario,
+        avatarUrl: avatarUrl(row.perfiles.avatar_ruta),
+        nationality: row.perfiles.nacionalidad,
+        rank: rankId === null ? null : (rankNames.get(rankId) ?? null),
+        contract: toContract(contracts.find(({ perfil_id }) => perfil_id === row.perfil_id)),
+        accountServers: own.map(({ region }) => region),
+        ...toPosition(row),
+        ...toMembership(row),
+      };
+    }),
   };
 });
 
@@ -145,7 +185,7 @@ export async function getSentInvitations(teamId: number) {
   const { data, error } = await supabase
     .from("invitaciones_equipos")
     .select(
-      "id, tipo, rol_juego, perfiles!invitaciones_equipos_perfil_id_fkey(nombre_usuario)",
+      "id, tipo, rol_juego, contrato_hasta, contrato_torneos, perfiles!invitaciones_equipos_perfil_id_fkey(nombre_usuario)",
     )
     .eq("equipo_id", teamId)
     .eq("estado", "pendiente")
@@ -155,6 +195,7 @@ export async function getSentInvitations(teamId: number) {
   return data.map((row) => ({
     id: row.id,
     username: row.perfiles.nombre_usuario,
+    contract: toContractPlan(row),
     ...toMembership(row),
   }));
 }

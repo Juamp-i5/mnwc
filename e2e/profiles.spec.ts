@@ -49,6 +49,10 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   await expect(
     visitor.getByRole("region", { name: "Equipos" }).getByRole("link"),
   ).toContainText([`${team.name}Propietario · Capitán · Titular · Mid`]);
+  // El banner: su equipo principal y, sin ficha de fichajes, el rol de ese equipo.
+  const facts = visitor.getByRole("list", { name: "Datos del jugador" });
+  await expect(facts).toContainText(team.name);
+  await expect(facts).toContainText("Mid");
   await expect(
     text(visitor, "Todavía sin podios en torneos terminados."),
   ).toBeVisible();
@@ -127,7 +131,8 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await data.getByLabel("Servidor principal").selectOption("LAN");
   await pick(data, "Idiomas", "Español");
   await pick(data, "Idiomas", "Inglés");
-  await data.getByLabel("Fecha de nacimiento").fill("2008-05-20");
+  await pick(data, "Idiomas", "Portugués");
+  await data.getByLabel("Fecha de nacimiento", { exact: true }).fill("2008-05-20");
   await data.getByLabel("Celular").fill("5512345678");
   await data.getByRole("button", { name: "Guardar datos" }).click();
   await expect(data.getByText("Escribe el celular con lada internacional")).toBeVisible();
@@ -160,12 +165,19 @@ test("datos y foto: los públicos se ven y los privados no", async ({
 
   // El dueño vuelve a ver lo que guardó.
   await page.reload();
-  await expect(data.getByLabel("Fecha de nacimiento")).toHaveValue("2008-05-20");
+  await expect(data.getByLabel("Fecha de nacimiento", { exact: true })).toHaveValue("2008-05-20");
   await expect(data.getByLabel("Celular")).toHaveValue("+525512345678");
 
   await visitor.goto(`/jugadores/${username}`);
-  const header = visitor.getByRole("main").locator("header");
-  await expect(header).toContainText("México · Juega en LAN · Español, Inglés");
+  // Servidor e idiomas, en Datos; el banner lleva la nacionalidad.
+  const facts = visitor.getByRole("list", { name: "Datos del jugador" });
+  await expect(facts).toContainText("México");
+  await expect(facts).not.toContainText("LAN");
+  const details = visitor.getByRole("region", { name: "Datos" });
+  await expect(details).toContainText("LAN");
+  // Hasta dos idiomas y «+N»; la lista completa queda para lectores de pantalla.
+  await expect(details).toContainText("Español, Inglés +1");
+  await expect(details).toContainText("Español, Inglés y Portugués");
   const photo = visitor.getByRole("img", { name: `Foto de ${username}` });
   await expect(photo).toBeVisible();
   // Se guardó el recorte, no la original: 150 px de alto con zoom 1.25.
@@ -173,5 +185,18 @@ test("datos y foto: los públicos se ven y los privados no", async ({
     .poll(() => photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
     .toEqual([120, 120]);
   await expect(visitor.getByRole("main")).not.toContainText("2008");
+  await expect(visitor.getByRole("main")).not.toContainText("1234");
+
+  // Si lo activa, se ven la fecha y la edad; el celular, nunca.
+  await data.getByLabel("Mostrar mi fecha de nacimiento y mi edad").check();
+  await data.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(data.getByText("Datos guardados.")).toBeVisible();
+  await visitor.reload();
+  const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" })
+    .format(new Date())
+    .split("-")
+    .map(Number);
+  const age = year - 2008 - (month < 5 || (month === 5 && day < 20) ? 1 : 0);
+  await expect(facts).toContainText(`20 may 2008(${age} años)`);
   await expect(visitor.getByRole("main")).not.toContainText("1234");
 });

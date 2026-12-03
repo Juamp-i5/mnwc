@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { isAdmin, requireProfile } from "@/lib/auth/session";
+import { getProfileEmail } from "@/lib/profile/queries";
 import { TICKET_STATES, TICKET_TYPES } from "@/lib/support/options";
 import { getTicket } from "@/lib/support/queries";
 import { idSchema } from "@/lib/teams/schemas";
@@ -27,6 +28,8 @@ async function Ticket({ params }: { params: Params }) {
   // Para quien no es su dueño ni admin, la RLS no lo muestra.
   if (!ticket) notFound();
   const isOwner = ticket.ownerId === userId;
+  // Para responder por fuera si hace falta; solo un admin lo ve.
+  const authorEmail = admin && !isOwner ? await getProfileEmail(ticket.ownerId) : null;
   const isClosed = ticket.state === "cerrado";
 
   return (
@@ -45,6 +48,11 @@ async function Ticket({ params }: { params: Params }) {
           {TICKET_TYPES[ticket.type]} · {TICKET_STATES[ticket.state]}
           {!isOwner && ` · de ${ticket.author}`}
         </p>
+        {authorEmail && (
+          <p className="text-sm">
+            Correo de {ticket.author}: <span className="break-all font-medium">{authorEmail}</span>
+          </p>
+        )}
         {(ticket.reportedPlayer || ticket.reportedTeam) && (
           <p className="text-sm">
             Reporta a{" "}

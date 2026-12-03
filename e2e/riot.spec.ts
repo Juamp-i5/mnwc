@@ -6,6 +6,7 @@ import {
   notification,
   openNotifications,
 } from "./notifications";
+import { pick } from "./pick";
 import { RIOT_API_URL } from "./riot-env";
 import { createTeam, type Player } from "./teams";
 
@@ -15,6 +16,7 @@ type RiotAccount = {
   tagLine: string;
   icon?: number;
   entries?: unknown[];
+  games?: { champion: string; win: boolean }[];
   status?: number;
 };
 
@@ -111,6 +113,87 @@ test("se vincula una cuenta de otro servidor", async ({ newPlayer }) => {
        where p.nombre_usuario = '${player.username}'`,
     ),
   ).toBe("NA");
+});
+
+const solo = (tier: string, rank: string, leaguePoints: number, wins: number, losses: number) => [
+  { queueType: "RANKED_SOLO_5x5", tier, rank, leaguePoints, wins, losses },
+];
+
+test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const player = await newPlayer();
+  const account = await setAccount({ entries: solo("GOLD", "II", 40, 12, 8) });
+  await link(player, account);
+  const linked = player.page.getByRole("list", { name: "Cuentas vinculadas" });
+  await expect(linked).toContainText("40 LP");
+  await expect(linked).toContainText("12 V – 8 D (60%)");
+
+  // Recién vinculada: hay que esperar para no gastar la clave de Riot.
+  const refresh = linked.getByRole("button", { name: "Actualizar rango" });
+  await refresh.click();
+  await expect(linked).toContainText("Ya se actualizó hace poco.");
+
+  await setAccount({ ...account, entries: solo("DIAMOND", "IV", 10, 20, 10) });
+  await runInDatabase(
+    `update public.cuentas_riot set rango_actualizado_en = now() - interval '11 minutes'
+     where puuid = '${account.puuid}'`,
+  );
+  await player.page.reload();
+  await refresh.click();
+  await expect(linked).toContainText("Diamante IV");
+  await expect(linked).toContainText("10 LP");
+
+  await visitor.goto("/soloq");
+  const row = visitor.getByRole("row").filter({ hasText: player.username });
+  await expect(row).toContainText("Diamante IV");
+  await expect(row).toContainText("10 LP");
+  await expect(row).toContainText("20 – 10");
+  await expect(row).toContainText("67%");
+});
+
+test("en Duo se ven sus campeones recientes y su winrate", async ({
+  newPlayer,
+  page: visitor,
+}) => {
+  const player = await newPlayer();
+  const game = (champion: string, win: boolean, kills: number, deaths: number, assists: number) => ({
+    champion,
+    win,
+    kills,
+    deaths,
+    assists,
+  });
+  const account = await setAccount({
+    entries: solo("GOLD", "II", 40, 12, 8),
+    games: [
+      game("Ahri", true, 10, 2, 5),
+      game("Ahri", true, 4, 4, 8),
+      game("MonkeyKing", false, 1, 6, 9),
+      game("Lux", true, 6, 1, 3),
+      game("Ahri", false, 3, 3, 3),
+    ],
+  });
+  await link(player, account);
+
+  await player.page.goto("/duo/publicar");
+  const mine = player.page.getByRole("region", { name: "Tu anuncio" });
+  await mine.getByRole("combobox", { name: "Tu rol" }).selectOption("mid");
+  await pick(mine, "Roles que buscas en tu duo", "Jungla");
+  await mine.getByRole("button", { name: "Publicar anuncio" }).click();
+  await expect(mine.getByText("Anuncio publicado. Vence en 7 días.")).toBeVisible();
+
+  await visitor.goto("/duo");
+  const row = visitor.getByRole("row").filter({ hasText: player.username });
+  await expect(row).toContainText("12 victorias y 8 derrotas en SoloQ");
+  await expect(row).toContainText("60%");
+  await expect(row).toContainText("2 victorias seguidas");
+  // KDA promedio de sus últimas partidas y su proporción.
+  await expect(row).toContainText("4.8 / 3.2 / 5.6");
+  await expect(row).toContainText("3.25");
+  const champions = row.getByRole("list", { name: "Campeones recientes" });
+  await expect(champions.getByRole("listitem")).toHaveText(["Ahri:67%", "Wukong:0%", "Lux:100%"]);
 });
 
 test("sin sesión lleva a entrar", async ({ page }) => {

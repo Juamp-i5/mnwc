@@ -4,6 +4,10 @@ import {
   hasRiotKeys,
   riotIdSchema,
   soloRank,
+  soloStats,
+  recentChampions,
+  parseRecentGames,
+  summarizeGames,
 } from "@/lib/riot/rules";
 
 const entry = (tier: string, rank: string, queueType = "RANKED_SOLO_5x5") => ({
@@ -85,6 +89,121 @@ describe("soloRank", () => {
     ["una fila sin liga", { queueType: "RANKED_SOLO_5x5" }],
   ])("%s es un error, no sin clasificar", (_name, row) => {
     expect(() => soloRank([row])).toThrow();
+  });
+});
+
+describe("soloStats", () => {
+  it("lleva el rango con sus LP, victorias y derrotas de SoloQ", () => {
+    const row = { ...entry("GOLD", "II"), leaguePoints: 54, wins: 30, losses: 25 };
+    const flex = { ...entry("DIAMOND", "I", "RANKED_FLEX_SR"), leaguePoints: 9, wins: 1, losses: 1 };
+    expect(soloStats([flex, row])).toEqual({
+      rank: { league: "Oro", division: "II" },
+      points: 54,
+      wins: 30,
+      losses: 25,
+    });
+  });
+
+  it("sin clasificar queda nulo", () => {
+    expect(soloStats([])).toBeNull();
+  });
+
+  it("si Riot no manda los números, quedan vacíos", () => {
+    expect(soloStats([entry("SILVER", "IV")])).toEqual({
+      rank: { league: "Plata", division: "IV" },
+      points: null,
+      wins: null,
+      losses: null,
+    });
+  });
+});
+
+describe("recentChampions", () => {
+  const game = (champion: string, win: boolean) => ({ champion, win });
+
+  it("los más jugados primero, con sus partidas y victorias", () => {
+    expect(
+      recentChampions([
+        game("Ahri", true),
+        game("Lux", false),
+        game("Ahri", false),
+        game("Zed", true),
+        game("Ahri", true),
+        game("Lux", true),
+      ]),
+    ).toEqual([
+      { champion: "Ahri", games: 3, wins: 2 },
+      { champion: "Lux", games: 2, wins: 1 },
+      { champion: "Zed", games: 1, wins: 1 },
+    ]);
+  });
+
+  it("solo los tres primeros; en empate, el que jugó más recientemente", () => {
+    expect(
+      recentChampions(["Ahri", "Lux", "Zed", "Jinx"].map((name) => game(name, false))).map(
+        ({ champion }) => champion,
+      ),
+    ).toEqual(["Ahri", "Lux", "Zed"]);
+  });
+
+  it("sin partidas, ninguno", () => {
+    expect(recentChampions([])).toEqual([]);
+  });
+});
+
+describe("summarizeGames", () => {
+  const game = (champion: string, win: boolean, kills = 0, deaths = 0, assists = 0) => ({
+    champion,
+    win,
+    kills,
+    deaths,
+    assists,
+  });
+
+  it("junta campeones, KDA promedio y racha de sus últimas partidas", () => {
+    expect(
+      summarizeGames([
+        game("Ahri", true, 10, 2, 5),
+        game("Ahri", true, 4, 4, 8),
+        game("Lux", false, 1, 6, 9),
+        game("Ahri", true, 6, 1, 3),
+      ]),
+    ).toEqual({
+      games: 4,
+      champions: [
+        { champion: "Ahri", games: 3, wins: 3 },
+        { champion: "Lux", games: 1, wins: 0 },
+      ],
+      kda: { kills: 5.3, deaths: 3.3, assists: 6.3 },
+      streak: 2,
+    });
+  });
+
+  it("una racha de derrotas es negativa", () => {
+    expect(summarizeGames([game("Zed", false), game("Zed", false), game("Zed", true)]).streak).toBe(-2);
+  });
+
+  it("sin partidas no hay KDA ni racha", () => {
+    expect(summarizeGames([])).toEqual({ games: 0, champions: [], kda: null, streak: 0 });
+  });
+});
+
+describe("parseRecentGames", () => {
+  it("lee el resumen guardado", () => {
+    const saved = {
+      games: 2,
+      champions: [{ champion: "Ahri", games: 2, wins: 1 }],
+      kda: { kills: 3, deaths: 2, assists: 1 },
+      streak: -1,
+    };
+    expect(parseRecentGames(saved)).toEqual(saved);
+  });
+
+  it("algo inválido queda como sin partidas, sin romper la página", () => {
+    const empty = { games: 0, champions: [], kda: null, streak: 0 };
+    expect(parseRecentGames({})).toEqual(empty);
+    expect(parseRecentGames(null)).toEqual(empty);
+    expect(parseRecentGames({ games: 1, champions: "Ahri" })).toEqual(empty);
   });
 });
 
