@@ -8,7 +8,7 @@ Resolver antes de construir la función correspondiente.
 
 | Pide el roadmap | Decidido hoy | Dónde |
 |---|---|---|
-| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fuera de la v1 | Alcance |
+| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fichajes (30 nov 2026) y buscador de duo (1 dic 2026) hechos; lo demás sigue fuera de la v1 | Alcance |
 | Varios servidores; lema "la mejor liga amateur del continente" | Resuelto: torneos solo en LAN; la plataforma, para todos los servidores. El lema es aspiración de marca (30 nov 2026) | Alcance |
 | Hora local de cada jugador | Resuelto: cada quien ve y captura las fechas en la zona de su dispositivo (30 nov 2026) | Torneos |
 | Español, inglés y portugués de Brasil | Interfaz en español | `CLAUDE.md` |
@@ -18,7 +18,7 @@ Resolver antes de construir la función correspondiente.
 | Limpiar la caja de notificaciones | Sin borrado manual; 50 más recientes, 90 días | Notificaciones |
 | Avatar, nacionalidad, región, idiomas en el perfil | Resuelto: públicos (30 nov 2026) | Pregunta 28 |
 | Fecha de nacimiento y celular | Resuelto: opcionales y privados, solo los ve el dueño (30 nov 2026) | Pregunta 2 |
-| Check-in y apelaciones de partidos | 15 min para empezar; un admin decide si los reportes no coinciden | Partidos |
+| Check-in y apelaciones de partidos | Resuelto: sin check-in, derrota; apelaciones que resuelve un admin (30 nov 2026) | Partidos |
 | Scrims con contrapropuesta y calificación 0–10 | Resuelto: con contrapropuesta y calificaciones (30 nov 2026) | Scrims |
 | Roles de juego (top, jungla…) y de organización (propietario, manager) | Resuelto: propietario, manager y la etiqueta de capitán (30 nov 2026) | Base de datos |
 
@@ -68,6 +68,9 @@ Resolver antes de construir la función correspondiente.
 - Filtros; los equipos solicitan al jugador con nota opcional y el jugador acepta o no.
 
 ### Buscador de duo
+
+> Hecho el 1 dic 2026, salvo campeones recientes y winrate (clave de producción de Riot). Ver `decisiones-tecnicas.md`.
+
 - Publicación con: nombre, rol, región, cuenta de esa región, rango, roles buscados en el duo, campeones recientes, winrate, nota, antigüedad del anuncio, micrófono.
 - Filtros; aplicar con nota opcional y editar la postulación.
 - Copiar Riot ID o usuario de Discord.
@@ -77,11 +80,17 @@ Resolver antes de construir la función correspondiente.
 - Franja horizontal de partidas programadas; punto rojo en las que se transmiten mientras están en vivo.
 
 ### Organización
+
+> Hecho el 1 dic 2026: calendario de equipos y jugadores con eventos de equipo y disponibilidad por bloques (ver `decisiones-tecnicas.md`). Faltan las herramientas del manager.
+
 - Calendario de equipos y jugadores, conectado con partidos, scrims y eventos del equipo.
 - Disponibilidad por bloques de hora (disponible, quizá, ocupado) con notas; zona horaria.
 - Herramientas del manager o propietario (después).
 
 ### Comunicación
+
+> Hecho el 1 dic 2026: soporte por tickets y mensajes directos, de equipo y de scrim (ver `decisiones-tecnicas.md`). Falta la integración con Discord.
+
 - Soporte por tickets: reseñas, sugerencias, reportes.
 - Mensajes entre jugadores, dentro del equipo y entre capitanes rivales.
 - Integración con Discord.

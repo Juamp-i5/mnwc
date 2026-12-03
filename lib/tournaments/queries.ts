@@ -8,7 +8,7 @@ import { type TournamentState } from "@/lib/tournaments/status";
 const LIST_LIMIT = 50;
 
 const COLUMNS =
-  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, equipos_por_grupo, clasifican_por_grupo, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division), inscripciones(count)";
+  "id, nombre, slug, descripcion, formato, region, rango_min_id, rango_max_id, tipo_horario, inscripcion_abre_en, inscripcion_cierra_en, inicio_en, fin_en, portada_ruta, cupo_equipos, minimo_equipos, cuota_centavos, tipo_bolsa, bolsa_fija_centavos, bolsa_variable_pb, equipos_por_grupo, clasifican_por_grupo, estado, publicado_en, rango_min:rangos!torneos_rango_min_id_fkey(liga, division), rango_max:rangos!torneos_rango_max_id_fkey(liga, division), inscripciones(count)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los torneos", { cause: error });
@@ -27,6 +27,8 @@ type Row = {
   inscripcion_abre_en: string;
   inscripcion_cierra_en: string;
   inicio_en: string;
+  fin_en: string | null;
+  portada_ruta: string | null;
   cupo_equipos: number;
   minimo_equipos: number;
   cuota_centavos: number;
@@ -64,6 +66,10 @@ function toTournament(row: Row) {
     opensAt: row.inscripcion_abre_en,
     closesAt: row.inscripcion_cierra_en,
     startsAt: row.inicio_en,
+    /** Cuándo termina; opcional e informativo. */
+    endsAt: row.fin_en,
+    /** Ruta de la portada en Storage; coverUrl la vuelve URL. */
+    coverPath: row.portada_ruta,
     registered: row.inscripciones[0].count,
     capacity: row.cupo_equipos,
     minimum: row.minimo_equipos,

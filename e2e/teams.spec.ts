@@ -22,7 +22,7 @@ test("invitar, avisar y aceptar", async ({ newPlayer, page: visitor }) => {
 
   await guest.page.goto("/");
   await expectUnread(guest.page, 1);
-  await guest.page.getByRole("link", { name: "Equipos" }).click();
+  await guest.page.getByRole("banner").getByRole("link", { name: "Equipos" }).click();
   await expect(text(guest.page, INVITED)).toBeVisible();
   await guest.page
     .getByRole("button", { name: `Aceptar la invitación de ${team.name}` })

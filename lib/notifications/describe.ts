@@ -14,7 +14,15 @@ const HREFS = {
   resultado_reportado: "/torneos",
   partido_en_revision: "/torneos",
   partido_resuelto: "/torneos",
+  partido_apelado: "/torneos",
+  partido_apelacion_resuelta: "/torneos",
   premio_pagado: "/torneos",
+  duo_postulacion: "/duo/publicar",
+  duo_aceptada: "/duo",
+  duo_rechazada: "/duo",
+  ticket_nuevo: "/soporte",
+  ticket_respondido: "/soporte",
+  ticket_cerrado: "/soporte",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
@@ -66,6 +74,57 @@ const SCRIM_TEXTS = {
   { text: (host: string, date: string) => string; fallback: string }
 >;
 
+export type DuoNotificationType = Extract<NotificationType, `duo_${string}`>;
+
+/** player: el otro jugador; null si ya no se puede ver. */
+const DUO_TEXTS = {
+  duo_postulacion: {
+    text: (player: string) => `${player} se postuló a tu anuncio de duo.`,
+    fallback: "Alguien se postuló a tu anuncio de duo.",
+  },
+  duo_aceptada: {
+    text: (player: string) =>
+      `${player} aceptó tu postulación de duo. Ya puedes ver su contacto.`,
+    fallback: "Aceptaron una de tus postulaciones de duo.",
+  },
+  duo_rechazada: {
+    text: (player: string) => `${player} rechazó tu postulación de duo.`,
+    fallback: "Rechazaron una de tus postulaciones de duo.",
+  },
+} satisfies Record<
+  DuoNotificationType,
+  { text: (player: string) => string; fallback: string }
+>;
+
+export function isDuoNotification(type: NotificationType): type is DuoNotificationType {
+  return type.startsWith("duo_");
+}
+
+export type TicketNotificationType = Extract<NotificationType, `ticket_${string}`>;
+
+/** subject: el asunto del ticket; null si ya no se puede ver. */
+const TICKET_TEXTS = {
+  ticket_nuevo: {
+    text: (subject: string) => `Nuevo ticket de soporte: «${subject}».`,
+    fallback: "Llegó un ticket de soporte.",
+  },
+  ticket_respondido: {
+    text: (subject: string) => `Un admin respondió tu ticket «${subject}».`,
+    fallback: "Un admin respondió uno de tus tickets.",
+  },
+  ticket_cerrado: {
+    text: (subject: string) => `Un admin cerró tu ticket «${subject}».`,
+    fallback: "Un admin cerró uno de tus tickets.",
+  },
+} satisfies Record<
+  TicketNotificationType,
+  { text: (subject: string) => string; fallback: string }
+>;
+
+export function isTicketNotification(type: NotificationType): type is TicketNotificationType {
+  return type.startsWith("ticket_");
+}
+
 export type MatchNotificationType = Exclude<
   NotificationType,
   | ScrimNotificationType
@@ -74,6 +133,8 @@ export type MatchNotificationType = Exclude<
   | "invitacion_equipo"
   | "inscripcion_torneo"
   | "premio_pagado"
+  | DuoNotificationType
+  | TicketNotificationType
 >;
 
 const MATCH_TEXTS = {
@@ -92,6 +153,14 @@ const MATCH_TEXTS = {
   partido_resuelto: {
     text: (match: string) => `Un admin resolvió ${match}.`,
     fallback: "Un admin resolvió uno de tus partidos.",
+  },
+  partido_apelado: {
+    text: (match: string) => `Apelaron ${match}. Revisa la apelación.`,
+    fallback: "Apelaron un partido. Revisa la apelación.",
+  },
+  partido_apelacion_resuelta: {
+    text: (match: string) => `Un admin respondió tu apelación de ${match}.`,
+    fallback: "Un admin respondió una de tus apelaciones.",
   },
 } satisfies Record<
   MatchNotificationType,
@@ -147,6 +216,8 @@ export type NotificationContent =
       } | null;
       ref?: string;
     }
+  | { type: DuoNotificationType; player: string | null }
+  | { type: TicketNotificationType; subject: string | null; ref?: string }
   // prize es null si ya no puede ver el pago.
   | {
       type: "premio_pagado";
@@ -190,10 +261,24 @@ export function describeNotification(
           : "Se pagó uno de tus premios.",
         status: null,
       };
+    case "duo_postulacion":
+    case "duo_aceptada":
+    case "duo_rechazada": {
+      const { text, fallback } = DUO_TEXTS[content.type];
+      return { text: content.player ? text(content.player) : fallback, status: null };
+    }
+    case "ticket_nuevo":
+    case "ticket_respondido":
+    case "ticket_cerrado": {
+      const { text, fallback } = TICKET_TEXTS[content.type];
+      return { text: content.subject ? text(content.subject) : fallback, status: null };
+    }
     case "partido_listo":
     case "resultado_reportado":
     case "partido_en_revision":
-    case "partido_resuelto": {
+    case "partido_resuelto":
+    case "partido_apelado":
+    case "partido_apelacion_resuelta": {
       const { text, fallback } = MATCH_TEXTS[content.type];
       const { match } = content;
       if (!match) return { text: fallback, status: null };

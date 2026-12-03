@@ -1,3 +1,4 @@
+import { FormSection } from "@/components/form-section";
 import {
   InputField,
   SelectField,
@@ -26,11 +27,11 @@ function Group({
   title: string;
   children: React.ReactNode;
 }) {
+  const id = `torneo-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
-    <fieldset className="grid gap-4 rounded-xl border p-4">
-      <legend className="px-1 font-semibold">{title}</legend>
+    <FormSection group id={id} title={title}>
       {children}
-    </fieldset>
+    </FormSection>
   );
 }
 
@@ -110,6 +111,12 @@ export async function TournamentFields({
             name="inicio_en"
             label="Empieza el torneo"
             defaultIso={tournament?.startsAt}
+          />
+          <DateTimeField
+            name="fin_en"
+            label="Termina el torneo (opcional)"
+            defaultIso={tournament?.endsAt ?? undefined}
+            optional
           />
         </div>
       </Group>

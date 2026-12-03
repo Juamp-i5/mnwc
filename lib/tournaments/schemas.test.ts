@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  appealSchema,
   cancelSchema,
   registrationSchema,
   releaseSchema,
+  resolveAppealSchema,
+  scheduleSchema,
   tieSchema,
   tournamentSchema,
 } from "@/lib/tournaments/schemas";
@@ -48,6 +51,7 @@ describe("tournamentSchema", () => {
       inscripcion_abre_en: "2026-12-01T16:00:00.000Z",
       inscripcion_cierra_en: "2026-12-08T16:00:00.000Z",
       inicio_en: "2026-12-09T16:00:00.000Z",
+      fin_en: null,
       cupo_equipos: 16,
       minimo_equipos: 4,
       cuota_centavos: 0,
@@ -57,6 +61,13 @@ describe("tournamentSchema", () => {
       equipos_por_grupo: null,
       clasifican_por_grupo: null,
     });
+  });
+
+  it("la fecha de fin es opcional", () => {
+    expect(parse({ fin_en: "2026-12-12T16:00:00.000Z" }).data?.fin_en).toBe(
+      "2026-12-12T16:00:00.000Z",
+    );
+    expect(parse({ fin_en: "" }).data?.fin_en).toBeNull();
   });
 
   it("guarda los grupos solo con formato de grupos", () => {
@@ -125,6 +136,7 @@ describe("tournamentSchema", () => {
     [{ inicio_en: "x" }, "inicio"],
     [{ inscripcion_abre_en: form.inscripcion_cierra_en }, "después de abrir"],
     [{ inicio_en: "2026-12-07T16:00:00.000Z" }, "antes del cierre"],
+    [{ fin_en: "2026-12-09T16:00:00.000Z" }, "termina después de empezar"],
     [{ minimo_equipos: "3" }, "al menos 4"],
     [{ minimo_equipos: "" }, "al menos 4"],
     [{ minimo_equipos: "17" }, "mayor que el cupo"],
@@ -225,5 +237,55 @@ describe("tieSchema", () => {
         otro: "x",
       }),
     ).toEqual({ etapa_id: 4, motivo: "Partido extra", places: { 10: 2, 20: 1 } });
+  });
+});
+
+describe("scheduleSchema", () => {
+  it("programa un partido o le quita la hora", () => {
+    expect(
+      scheduleSchema.parse({ partido_id: "9", programado_en: "2026-12-06T01:00:00.000Z" }),
+    ).toEqual({ partido_id: 9, programado_en: "2026-12-06T01:00:00.000Z" });
+    expect(scheduleSchema.parse({ partido_id: "9", programado_en: "" })).toEqual({
+      partido_id: 9,
+      programado_en: null,
+    });
+    expect(
+      scheduleSchema.safeParse({ partido_id: "9", programado_en: "2026-12-05T19:00" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("appealSchema", () => {
+  it("apela por el resultado o por otro problema", () => {
+    expect(
+      appealSchema.parse({ partido_id: "7", tipo: "resultado", descripcion: "  El marcador está mal  " }),
+    ).toEqual({ partido_id: 7, tipo: "resultado", descripcion: "El marcador está mal" });
+  });
+
+  it.each([
+    [{ tipo: "trampa" }, "Elige de qué es la apelación."],
+    [{ descripcion: "Corto" }, "Cuenta qué pasó en al menos 10 caracteres."],
+    [{ descripcion: "a".repeat(2001) }, "La descripción debe tener hasta 2000 caracteres."],
+  ])("rechaza %o", (change, message) => {
+    expect(
+      appealSchema.safeParse({
+        partido_id: "7",
+        tipo: "otro",
+        descripcion: "Algo pasó en el partido",
+        ...change,
+      }).error?.issues[0].message,
+    ).toBe(message);
+  });
+});
+
+describe("resolveAppealSchema", () => {
+  it("acepta o rechaza con respuesta", () => {
+    expect(
+      resolveAppealSchema.parse({ apelacion_id: "3", aceptar: "false", respuesta: " Sin pruebas " }),
+    ).toEqual({ apelacion_id: 3, aceptar: false, respuesta: "Sin pruebas" });
+    expect(
+      resolveAppealSchema.safeParse({ apelacion_id: "3", aceptar: "true", respuesta: "  " })
+        .error?.issues[0].message,
+    ).toBe("Escribe la respuesta.");
   });
 });

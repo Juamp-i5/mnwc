@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { TournamentDate } from "@/components/tournament-date";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -29,9 +30,9 @@ function Medal({ place, className }: { place: number; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center rounded-full font-display",
+        "grid shrink-0 place-items-center rounded-full font-bold",
         place === 1
-          ? "bg-feria-bermellon text-feria-lona"
+          ? "bg-primary text-primary-foreground"
           : "border-2 border-current",
         className,
       )}
@@ -79,8 +80,9 @@ async function AllTime() {
           <div className="grid min-w-0">
             <Link
               href={`/equipos/${team.slug}`}
-              className="font-semibold decoration-feria-bermellon decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+              className="inline-flex items-center gap-2.5 font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
             >
+              <TeamBadge name={team.name} logoUrl={team.logoUrl} size={32} />
               {team.name}
             </Link>
             {team.isDissolved && (
@@ -112,10 +114,10 @@ async function TournamentPodium({ slug }: { slug: string }) {
   return (
     <section aria-labelledby="podio" className="grid gap-4">
       <div className="grid gap-1">
-        <h2 id="podio" className="font-display text-2xl uppercase">
+        <h2 id="podio" className="text-xl font-semibold">
           <Link
             href={`/torneos/${podium.slug}`}
-            className="underline decoration-feria-bermellon decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:decoration-current"
+            className="underline decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:decoration-current"
           >
             {podium.name}
           </Link>
@@ -147,10 +149,11 @@ async function TournamentPodium({ slug }: { slug: string }) {
                       <Link
                         href={`/equipos/${team.slug}`}
                         className={cn(
-                          "font-semibold decoration-feria-bermellon decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline",
+                          "inline-flex items-center gap-2 font-semibold decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline",
                           place === 1 && "text-lg",
                         )}
                       >
+                        <TeamBadge name={team.name} logoUrl={team.logoUrl} size={place === 1 ? 40 : 32} />
                         {team.name}
                       </Link>
                     </li>
@@ -163,11 +166,11 @@ async function TournamentPodium({ slug }: { slug: string }) {
                   "grid h-16 w-full content-center justify-items-center gap-1 rounded-t-sm shadow-[0_12px_24px_-14px_rgb(0_0_0/0.7)]",
                   STEP[place],
                   place === 1
-                    ? "bg-feria-bermellon text-feria-lona"
+                    ? "bg-primary text-primary-foreground"
                     : "border-x border-t bg-card",
                 )}
               >
-                <span aria-hidden className="font-display text-3xl leading-none sm:text-4xl">
+                <span aria-hidden className="text-3xl font-bold leading-none sm:text-4xl">
                   {place}
                 </span>
                 <span className="text-xs font-semibold uppercase tracking-wide">
@@ -195,7 +198,7 @@ async function HallOfFame({ searchParams }: { searchParams: SearchParams }) {
           key={slug}
           action="/salon-de-la-fama"
           aria-label="Filtrar por torneo"
-          className="flex flex-wrap items-end gap-3"
+          className="filtros"
         >
           <div className="grid gap-2">
             <Label htmlFor="torneo">Torneo</Label>
@@ -226,17 +229,17 @@ export default function HallOfFamePage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-4xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-2">
-            <h1 className="font-display text-4xl uppercase">Salón de la fama</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Salón de la fama</h1>
             <p className="max-w-[60ch] text-muted-foreground">
               Los podios de los torneos terminados.
             </p>
           </div>
           <Link
             href="/ranking"
-            className="font-semibold underline decoration-feria-bermellon decoration-2 underline-offset-4 hover:decoration-current"
+            className="font-semibold underline decoration-primary decoration-2 underline-offset-4 hover:decoration-current"
           >
             Ver el ranking
           </Link>

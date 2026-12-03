@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,7 +50,7 @@ function SortHeader({
         href={sortHref(column, query)}
         className={
           active
-            ? "underline decoration-feria-bermellon decoration-2 underline-offset-4"
+            ? "underline decoration-primary decoration-2 underline-offset-4"
             : "text-muted-foreground hover:text-foreground"
         }
       >
@@ -73,7 +74,7 @@ async function Ranking({ searchParams }: { searchParams: SearchParams }) {
         action="/ranking"
         role="search"
         aria-label="Buscar equipos"
-        className="flex flex-wrap items-end gap-3"
+        className="filtros"
       >
         <input type="hidden" name="orden" value={sort} />
         <div className="grid gap-2">
@@ -135,8 +136,9 @@ async function Ranking({ searchParams }: { searchParams: SearchParams }) {
                   <th scope="row" className="sticky left-12 bg-background px-3 py-2.5 text-left font-semibold">
                     <Link
                       href={`/equipos/${team.slug}`}
-                      className="decoration-feria-bermellon decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+                      className="inline-flex items-center gap-2.5 decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
                     >
+                      <TeamBadge name={team.name} logoUrl={team.logoUrl} size={28} />
                       {team.name}
                     </Link>
                     {team.isDissolved && (
@@ -170,10 +172,10 @@ export default function RankingPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-4xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-2">
-            <h1 className="font-display text-4xl uppercase">Ranking</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Ranking</h1>
             <p className="max-w-[60ch] text-muted-foreground">
               Series de torneos en curso y terminados. Los torneos cancelados
               no cuentan.
@@ -181,7 +183,7 @@ export default function RankingPage({
           </div>
           <Link
             href="/salon-de-la-fama"
-            className="font-semibold underline decoration-feria-bermellon decoration-2 underline-offset-4 hover:decoration-current"
+            className="font-semibold underline decoration-primary decoration-2 underline-offset-4 hover:decoration-current"
           >
             Salón de la fama
           </Link>

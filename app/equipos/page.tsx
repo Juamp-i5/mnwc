@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AnswerInvitation } from "@/components/invitation-actions";
 import { SiteHeader } from "@/components/site-header";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
+import { logoUrl } from "@/lib/storage-url";
 import { requireProfile } from "@/lib/auth/session";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
@@ -25,13 +27,15 @@ async function Teams() {
           <h2 id="invitaciones" className="text-xl font-semibold">
             Te invitaron a un equipo
           </h2>
-          <ul className="grid gap-3">
-            {invitations.map(({ id, team, type, role }) => (
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {invitations.map(({ id, team, type, role, note }) => (
               <li
                 key={id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary p-4"
               >
-                <div>
+                <div className="flex min-w-0 items-start gap-3">
+                  <TeamBadge name={team.nombre} logoUrl={logoUrl(team.logo_ruta)} size={40} />
+                  <div className="min-w-0">
                   <Link
                     href={`/equipos/${team.slug}`}
                     className="break-words font-medium underline-offset-4 hover:underline"
@@ -41,6 +45,8 @@ async function Teams() {
                   <p className="text-sm text-muted-foreground">
                     {formatMembership(type, role)}
                   </p>
+                  {note && <p className="mt-1 break-words text-sm">«{note}»</p>}
+                  </div>
                 </div>
                 <AnswerInvitation id={id} team={team.nombre} />
               </li>
@@ -55,20 +61,23 @@ async function Teams() {
         {teams.length === 0 && (
           <p className="text-muted-foreground">Todavía no tienes equipos.</p>
         )}
-        <ul className="grid gap-3">
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {teams.map(({ team, type, role, position, isCaptain }) => (
-            <li key={team.slug} className="rounded-xl border p-4">
-              <Link
-                href={`/equipos/${team.slug}`}
-                className="break-words font-medium underline-offset-4 hover:underline"
-              >
-                {team.nombre}
-              </Link>
-              <p className="text-sm text-muted-foreground">
-                {[formatMembership(type, role), describeTitles({ position, isCaptain })]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+            <li key={team.slug} className="flex items-center gap-4 rounded-xl border bg-card p-4">
+              <TeamBadge name={team.nombre} logoUrl={logoUrl(team.logo_ruta)} size={48} />
+              <div className="min-w-0">
+                <Link
+                  href={`/equipos/${team.slug}`}
+                  className="break-words font-medium underline-offset-4 hover:underline"
+                >
+                  {team.nombre}
+                </Link>
+                <p className="text-sm text-muted-foreground">
+                  {[formatMembership(type, role), describeTitles({ position, isCaptain })]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
             </li>
           ))}
         </ul>
@@ -81,9 +90,9 @@ export default function TeamsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Mis equipos</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Mis equipos</h1>
           <Button asChild>
             <Link href="/equipos/crear">Crear equipo</Link>
           </Button>

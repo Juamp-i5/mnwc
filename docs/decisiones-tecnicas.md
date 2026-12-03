@@ -119,6 +119,58 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Rango promedio de un equipo: el de sus titulares, con la cuenta de cada uno en el servidor de la scrim o, si no tiene, su mejor rango. Se calcula, no se guarda.
 - La lista de scrims se filtra por servidor, día (en la zona de quien busca) y rango promedio del anfitrión.
 
+## Torneos completos, parte 1 (30 nov 2026)
+
+- Portada: imagen pública que sube un admin (bucket `portadas`, hasta 2 MB).
+- Fecha de fin opcional, solo informativa.
+- Calendario: un admin pone fecha y hora a cada partido (`programado_en`, auditado). Sale en el calendario del torneo, en la llave y en el partido. Si un partido está programado, el plazo para empezar y reportar cuenta desde esa hora y no desde que quedó listo.
+- En la llave, cada equipo lleva a su página.
+- Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin.
+- Apelaciones: el propietario, un manager o el capitán de uno de los dos equipos apela un partido (por el resultado o por otro problema) mientras el torneo está en curso; una abierta a la vez por equipo y partido. Un admin la acepta o la rechaza, siempre con respuesta y auditada. Si aceptarla cambia el resultado, lo corrige con "Corregir resultado". La ven los dos equipos y los admins; se avisa a los admins al abrirla y a quien apeló al resolverla.
+
+## Buscador de duo (1 dic 2026)
+
+- Antes fuera de la v1; Carlos pidió construirlo. Página pública `/duo` con filtros de servidor, rol que juega, rol que busca, rango y micrófono.
+- Un anuncio por cuenta de Riot, así que uno por servidor: rol, roles buscados, micrófono y nota. El rango y el Riot ID salen de la cuenta; el Riot ID se puede copiar.
+- Supuesto: el anuncio vence a los 7 días de publicarlo y volver a publicarlo lo renueva. Así la lista no se llena de anuncios viejos.
+- Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso.
+- Aceptada la postulación, cada uno ve el usuario, el Riot ID en ese servidor y el Discord del otro, como en las scrims confirmadas.
+- Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
+- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+
+## Calendario (1 dic 2026)
+
+- `/calendario`: la semana (de lunes a domingo) de cada jugador, con los partidos programados, las scrims tomadas o confirmadas y los eventos de todos sus equipos, en la hora de su dispositivo. `/equipos/[slug]/calendario`: lo mismo de un equipo; solo lo ven sus miembros.
+- Eventos de equipo (`eventos_equipos`): de una sola vez (supuesto: sin repetición), con título, inicio, duración de hasta 12 horas y nota. Los crea y borra el propietario o un manager; no se crean eventos que ya terminaron.
+- Los miembros activos ven las scrims de su equipo (fecha, formato, rival) para su calendario; el Discord del rival sigue siendo solo para quien administra.
+
+## Disponibilidad (1 dic 2026)
+
+- Cada jugador marca bloques de hasta 24 horas como disponible, quizás u ocupado, con nota opcional, desde `/calendario`. Sus bloques no se enciman (restricción de exclusión en la base); para cambiar uno, se borra y se vuelve a marcar.
+- Supuesto: no es pública. La ven el dueño y sus compañeros de algún equipo activo, en la tabla «Disponibilidad del equipo» del calendario del equipo. Al eliminar la cuenta, sus bloques se borran.
+
+## Soporte (1 dic 2026)
+
+- `/soporte`: cualquier jugador abre un ticket (reseña, sugerencia o reporte) con asunto y mensaje; en un reporte puede señalar a un jugador o equipo. Es una conversación privada entre quien lo abrió y los admins; los admins ven todos y los filtran por estado.
+- Estado: abierto (espera a un admin), respondido (espera al jugador) y cerrado. Solo un admin cierra; cerrado no recibe mensajes. Los mensajes no se editan ni se borran.
+- Avisos: a los admins cuando llega un ticket; al jugador cuando un admin responde o cierra.
+- Supuesto: sin archivos adjuntos.
+
+## Mensajes (1 dic 2026)
+
+- `/mensajes`: tus conversaciones a la izquierda y la abierta a la derecha. Tres tipos: directa entre dos jugadores (botón «Enviar mensaje» en su perfil), del equipo (la ven sus miembros activos; botón «Chat del equipo») y de la scrim tomada, confirmada o jugada (entre quienes administran a los dos equipos; botón «Chat con el rival»).
+- Bloquear: si uno bloquea al otro, ninguno de los dos le escribe al otro. Para reportar, se abre un ticket en Soporte.
+- Los mensajes no se editan ni se borran. Límite de 20 mensajes por minuto por jugador.
+- Sin aviso por mensaje: el encabezado cuenta las conversaciones sin leer y la conversación abierta se actualiza sola cada 5 segundos. Supuesto: sin tiempo real (Supabase Realtime) por ahora.
+
+## Fichajes (30 nov 2026)
+
+- Antes fuera de la v1; Carlos pidió construirlo. Página pública `/fichajes` con dos vistas: equipos que buscan jugadores y jugadores que buscan equipo, con filtros de rol, servidor, idioma y rango.
+- Anuncio de equipo (uno por equipo): lo publica o retira el propietario o un manager. Roles buscados (de juego, coach, staff o manager), servidores, rango de SoloQ, idiomas y descripción con enlaces (solo http y https). Muestra el roster y la calificación del equipo. Se borra si el equipo se disuelve.
+- Ficha de jugador (una por jugador): roles en orden de prioridad (hasta tres), servidores, disponibilidad y nota. El rango, las cuentas y los idiomas salen de su perfil; el contacto, de su perfil público. Se borra si elimina su cuenta.
+- Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
+- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+
 ## Brackets (decidido 26 nov 2026)
 
 Se evaluó brackets-manager.js 1.11.1 (MIT). Trae eliminación directa, doble y round robin por grupos, pero no suizo ni play-ins. Corre solo en Node, sin transacciones ni bloqueos, y guarda en su propio modelo de seis tablas. Usarlo obligaba a mantener una capa de traducción a nuestras tablas atada a su modelo interno, y aun así suizo y play-ins serían propios: dos sistemas y una dependencia de un solo autor.

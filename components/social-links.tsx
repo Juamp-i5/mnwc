@@ -1,4 +1,12 @@
-import { ExternalLink } from "lucide-react";
+import {
+  siInstagram,
+  siKick,
+  siTiktok,
+  siTwitch,
+  siX,
+  siYoutube,
+  type SimpleIcon,
+} from "simple-icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -6,18 +14,44 @@ import {
   SOCIAL_NETWORKS,
   socialLinkList,
   type SocialLinks,
+  type SocialNetwork,
 } from "@/lib/profile/social";
+
+// Logos oficiales de cada red, de Simple Icons (CC0).
+const ICONS: Record<SocialNetwork, SimpleIcon> = {
+  twitch: siTwitch,
+  youtube: siYoutube,
+  kick: siKick,
+  x: siX,
+  tiktok: siTiktok,
+  instagram: siInstagram,
+};
+
+export function SocialIcon({
+  network,
+  className,
+}: {
+  network: SocialNetwork;
+  className?: string;
+}) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d={ICONS[network].path} />
+    </svg>
+  );
+}
 
 /** Un campo por red, para el formulario de un perfil o de un equipo. */
 export function SocialLinkFields({ values }: { values: SocialLinks }) {
   return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-1 text-sm text-muted-foreground">
+    <fieldset className="grid gap-4 sm:grid-cols-2">
+      <legend className="mb-3 text-sm text-muted-foreground">
         Escribe solo el usuario; deja vacía la que no quieras mostrar.
       </legend>
       {SOCIAL_NETWORK_KEYS.map((network) => (
-        <div key={network} className="grid gap-2">
-          <Label htmlFor={`red-${network}`}>
+        <div key={network} className="grid content-start gap-2">
+          <Label htmlFor={`red-${network}`} className="flex items-center gap-2">
+            <SocialIcon network={network} className="size-4 text-muted-foreground" />
             {SOCIAL_NETWORKS[network].label}
           </Label>
           <Input
@@ -35,24 +69,25 @@ export function SocialLinkFields({ values }: { values: SocialLinks }) {
   );
 }
 
-/** Los enlaces a las redes que tienen usuario; nada si no hay ninguna. */
+/** Los logos de las redes que tienen usuario; nada si no hay ninguna. */
 export function SocialLinkList({ links }: { links: SocialLinks }) {
   const items = socialLinkList(links);
   if (items.length === 0) return null;
   return (
-    <ul aria-label="Redes" className="flex flex-wrap gap-x-5 gap-y-2">
+    <ul aria-label="Redes" className="flex flex-wrap gap-1.5">
       {items.map(({ network, label, handle, url }) => (
         <li key={network}>
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-feria-bermellon decoration-2 hover:decoration-current"
+            title={`${label}: ${handle}`}
+            className="grid size-10 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            {label}
-            <span className="font-normal text-muted-foreground">{handle}</span>
-            <ExternalLink aria-hidden className="size-3.5" />
-            <span className="sr-only">(se abre en otra pestaña)</span>
+            <SocialIcon network={network} className="size-[18px]" />
+            <span className="sr-only">
+              {label} {handle} (se abre en otra pestaña)
+            </span>
           </a>
         </li>
       ))}

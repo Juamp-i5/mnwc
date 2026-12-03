@@ -4,16 +4,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { invitePlayer, updateTeamDetails } from "@/app/equipos/actions";
-import { dissolveTeam, leaveTeam } from "@/app/equipos/admin-actions";
+import { dissolveTeam, leaveTeam, updateLogo } from "@/app/equipos/admin-actions";
+import { openTeamChat } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
+import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CancelInvitation } from "@/components/invitation-actions";
-import { LogoForm } from "@/components/logo-form";
+import { ImageUploadForm } from "@/components/image-upload-form";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
 import { LocalDate } from "@/components/local-time";
+import { DetailColumns } from "@/components/detail-columns";
+import { OpenChatButton } from "@/components/messages/open-chat-button";
+import { RoleIcon } from "@/components/role-icon";
+import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
+import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { TeamBadge } from "@/components/team-badge";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -21,7 +30,9 @@ import { getSession } from "@/lib/auth/session";
 import { getServers } from "@/lib/servers";
 import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
+import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { getTeamSummaries } from "@/lib/teams/summary";
+import { getTeamAd } from "@/lib/transfers/queries";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
 import { formatMembership } from "@/lib/teams/format";
@@ -49,10 +60,8 @@ export async function generateMetadata({
 const TYPE_ORDER = Object.keys(MEMBER_TYPES);
 
 async function TeamContent({ params }: { params: Params }) {
-  const [team, session] = await Promise.all([
-    params.then(({ slug }) => getTeam(slug)),
-    getSession(),
-  ]);
+  const { slug } = await params;
+  const [team, session] = await Promise.all([getTeam(slug), getSession()]);
   if (!team) notFound();
 
   const members = team.members.toSorted(
@@ -63,7 +72,7 @@ async function TeamContent({ params }: { params: Params }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-4">
-        {team.logoUrl && (
+        {team.logoUrl ? (
           // Sin optimizar: viene de Storage, ya limitado a 1 MB.
           <Image
             src={team.logoUrl}
@@ -71,79 +80,122 @@ async function TeamContent({ params }: { params: Params }) {
             width={96}
             height={96}
             unoptimized
-            className="size-24 rounded-xl border object-contain"
+            className="size-24 object-contain"
           />
+        ) : (
+          <TeamBadge name={team.name} size={96} />
         )}
         <div className="grid min-w-0 gap-1">
-          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold">
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-3xl font-bold tracking-tight">
             {team.tag && (
               // El tag, como placa pintada junto al nombre.
-              <span className="rounded-sm bg-feria-bermellon px-2 py-0.5 font-display text-xl font-normal text-feria-lona">
+              <span className="rounded-md bg-primary/15 px-2 py-0.5 text-base font-semibold text-primary">
                 <span className="sr-only">Tag </span>
                 {team.tag}
               </span>
             )}
             {team.name}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="max-w-[75ch] text-muted-foreground">
             {team.isDissolved
               ? "Equipo disuelto"
               : `${team.servers.length === 1 ? "Servidor" : "Servidores"} ${team.servers.join(", ")} · ${TEAM_FOCUS[team.focus]}`}
           </p>
         </div>
       </div>
-      {!team.isDissolved && <SocialLinkList links={team.links} />}
-      {!team.isDissolved && <Coverage team={team} />}
-      <Reviews teamId={team.id} />
       {!team.isDissolved && (
-        <section aria-labelledby="roster" className="grid gap-3">
-          <h2 id="roster" className="text-xl font-semibold">
-            Roster
-          </h2>
-          <ul className="divide-y rounded-xl border">
-            {members.map((member) => (
-              <li
-                key={member.userId}
-                className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
-              >
-                <span className="break-all font-medium">
-                  <Link
-                    href={`/jugadores/${member.username}`}
-                    className="underline decoration-feria-bermellon decoration-2 hover:decoration-current"
-                  >
-                    {member.username}
-                  </Link>
-                  {describeTitles(member) && ` · ${describeTitles(member)}`}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {formatMembership(member.type, member.role)}
-                </span>
-                {/* Al propietario solo lo administra él mismo. */}
-                {me?.canManage && (!member.isOwner || me.isOwner) && (
-                  <MemberTools
-                    teamId={team.id}
-                    viewerIsOwner={me.isOwner}
-                    {...member}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-          {me && !me.isOwner && (
-            <div>
-              <ConfirmDialog
-                action={leaveTeam}
+        <div className="flex flex-wrap items-center gap-3">
+          <SocialLinkList links={team.links} />
+          {me && (
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/equipos/${slug}/calendario`}>Calendario del equipo</Link>
+              </Button>
+              <OpenChatButton
+                action={openTeamChat}
                 fields={{ equipo_id: team.id }}
-                label="Salir del equipo"
-                title="¿Salir del equipo?"
-                description={`Dejarás ${team.name}. Para volver, el propietario o un manager tendrán que invitarte.`}
-                confirmLabel="Salir del equipo"
+                label="Chat del equipo"
               />
-            </div>
+            </>
           )}
+        </div>
+      )}
+      <DetailColumns
+        side={
+          <>
+          {!team.isDissolved && <Coverage team={team} />}
+          <Reviews teamId={team.id} />
+          </>
+        }
+      >
+        {!team.isDissolved && (
+          <section aria-labelledby="roster" className="grid gap-3">
+            <h2 id="roster" className="text-xl font-semibold">
+              Roster
+            </h2>
+            <ul className="divide-y rounded-xl border">
+              {members.map((member) => (
+                <li
+                  key={member.userId}
+                  className="flex flex-wrap justify-between gap-x-4 gap-y-2 p-4"
+                >
+                  <span className="flex min-w-0 items-center gap-3 break-all font-medium">
+                    <Avatar
+                      url={member.avatarUrl}
+                      username={member.username}
+                      size={36}
+                      className="size-9 text-sm"
+                    />
+                    <span>
+                      <Link
+                        href={`/jugadores/${member.username}`}
+                        className="underline decoration-primary decoration-2 hover:decoration-current"
+                      >
+                        {member.username}
+                      </Link>
+                      {describeTitles(member) && ` · ${describeTitles(member)}`}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    {member.role && <RoleIcon role={member.role} className="size-4" />}
+                    {formatMembership(member.type, member.role)}
+                  </span>
+                  {/* Al propietario solo lo administra él mismo. */}
+                  {me?.canManage && (!member.isOwner || me.isOwner) && (
+                    <MemberTools
+                      teamId={team.id}
+                      viewerIsOwner={me.isOwner}
+                      {...member}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+            {me && !me.isOwner && (
+              <div>
+                <ConfirmDialog
+                  action={leaveTeam}
+                  fields={{ equipo_id: team.id }}
+                  label="Salir del equipo"
+                  title="¿Salir del equipo?"
+                  description={`Dejarás ${team.name}. Para volver, el propietario o un manager tendrán que invitarte.`}
+                  confirmLabel="Salir del equipo"
+                />
+              </div>
+            )}
+          </section>
+        )}
+      </DetailColumns>
+      {me?.canManage && (
+        <section aria-labelledby="administrar" className="grid gap-2 border-t pt-8">
+          <h2 id="administrar" className="text-xl font-semibold">
+            Administrar equipo
+          </h2>
+          <div className="grid">
+            <ManagerTools team={team} isOwner={me.isOwner} />
+          </div>
         </section>
       )}
-      {me?.canManage && <ManagerTools team={team} isOwner={me.isOwner} />}
     </>
   );
 }
@@ -232,17 +284,19 @@ function Coverage({ team }: { team: Team }) {
 
 /** Para el propietario y los managers; la base lo vuelve a comprobar. */
 async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean }) {
-  const [invitations, servers] = await Promise.all([
+  const [invitations, servers, ad] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
+    getTeamAd(team.id),
   ]);
 
   return (
     <>
-      <section aria-labelledby="invitar" className="grid gap-4">
-        <h2 id="invitar" className="text-xl font-semibold">
-          Invitar a un jugador
-        </h2>
+      <FormSection
+        id="invitar"
+        title="Invitar a un jugador"
+        description="Le llega una invitación que acepta o rechaza desde Mis equipos."
+      >
         <ActionForm action={invitePlayer} submitLabel="Enviar invitación">
           <input type="hidden" name="equipo_id" value={team.id} />
           <div className="grid gap-2">
@@ -281,11 +335,30 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
             </ul>
           </>
         )}
-      </section>
-      <section aria-labelledby="datos" className="grid gap-4">
-        <h2 id="datos" className="text-xl font-semibold">
-          Datos del equipo
-        </h2>
+      </FormSection>
+      <FormSection
+        id="busco-jugadores"
+        title="Busco jugadores"
+        description="El anuncio del equipo se publica en Fichajes."
+      >
+        <p className="text-sm text-muted-foreground">
+          {ad
+            ? "Tu equipo tiene un anuncio publicado en Fichajes."
+            : "Tu equipo no tiene un anuncio en Fichajes."}
+        </p>
+        <div>
+          <Button asChild variant="outline">
+            <Link href="/fichajes/publicar">
+              {ad ? "Cambiar el anuncio en Fichajes" : "Publicar en Fichajes"}
+            </Link>
+          </Button>
+        </div>
+      </FormSection>
+      <FormSection
+        id="datos"
+        title="Datos del equipo"
+        description="El tag, los servidores, el enfoque y las redes se ven en la página del equipo."
+      >
         <ActionForm action={updateTeamDetails} submitLabel="Guardar datos">
           <input type="hidden" name="equipo_id" value={team.id} />
           <div className="grid gap-2">
@@ -305,29 +378,18 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
               De 2 a 4 letras o números. Vacío, el equipo no lleva tag.
             </p>
           </div>
-          <fieldset className="grid gap-2" aria-describedby="servidores-ayuda">
-            <legend className="mb-1 text-sm font-medium">Servidores</legend>
-            <p id="servidores-ayuda" className="text-sm text-muted-foreground">
-              Donde juega el equipo: al menos uno. En cada scrim, los equipos
-              acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN.
-            </p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-              {servers.map(({ code, name }) => (
-                <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="servidores"
-                    value={code}
-                    defaultChecked={team.servers.includes(code)}
-                    className="size-4 accent-primary"
-                  />
-                  <span>
-                    <span className="font-semibold">{code}</span> · {name}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <CheckboxGroup
+            name="servidores"
+            legend="Servidores"
+            hint="Donde juega el equipo: al menos uno. En cada scrim, los equipos acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN."
+            options={servers.map(({ code, name }) => [
+              code,
+              <span key={code}>
+                <span className="font-semibold">{code}</span> · {name}
+              </span>,
+            ])}
+            checked={team.servers}
+          />
           <div className="grid gap-2">
             <Label htmlFor="enfoque">Enfoque</Label>
             <Select id="enfoque" name="enfoque" defaultValue={team.focus}>
@@ -340,12 +402,25 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           </div>
           <SocialLinkFields values={team.links} />
         </ActionForm>
-      </section>
-      <section aria-labelledby="ajustes" className="grid gap-4">
-        <h2 id="ajustes" className="text-xl font-semibold">
-          Ajustes del equipo
-        </h2>
-        <LogoForm teamId={team.id} hasLogo={Boolean(team.logoUrl)} />
+      </FormSection>
+      <FormSection
+        id="ajustes"
+        title="Ajustes del equipo"
+        description="El logo es público. Solo el propietario disuelve el equipo."
+      >
+        <ImageUploadForm
+          action={updateLogo}
+          bucket={LOGO_BUCKET}
+          folder={team.id}
+          pathField="logo_ruta"
+          fields={{ equipo_id: team.id }}
+          maxBytes={LOGO_MAX_BYTES}
+          id="logo"
+          label="Logo"
+          help="PNG, JPEG o WebP de hasta 1 MB. Es público."
+          noun="logo"
+          hasImage={Boolean(team.logoUrl)}
+        />
         {/* Solo el propietario disuelve. */}
         {isOwner && (
           <div>
@@ -371,7 +446,7 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
             </ConfirmDialog>
           </div>
         )}
-      </section>
+      </FormSection>
     </>
   );
 }
@@ -380,7 +455,7 @@ export default function TeamPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
+      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <TeamContent params={params} />
         </Suspense>

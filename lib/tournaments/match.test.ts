@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkInWindow,
   describeMatchState,
   findTies,
   formatScore,
@@ -30,6 +31,7 @@ describe("describeMatchState", () => {
     ["listo", null, "Por jugar"],
     ["en_revision", "reportes_distintos", "En revisión: los reportes no coinciden"],
     ["en_revision", "sin_reporte", "En revisión: no se reportó a tiempo"],
+    ["en_revision", "sin_checkin", "En revisión: ningún equipo hizo check-in"],
     ["confirmado", null, "Terminado"],
     ["bye", null, "Pasa sin jugar"],
     ["vacio", null, "No se juega"],
@@ -138,5 +140,26 @@ describe("stageRoundName", () => {
     ["doble_eliminacion", "gran_final", 2, 2, "Reinicio de la gran final"],
   ] as const)("%s, %s, ronda %i de %i: %s", (stageType, bracket, round, total, name) => {
     expect(stageRoundName({ stageType, bracket, round }, total)).toBe(name);
+  });
+});
+
+describe("checkInWindow", () => {
+  const window = {
+    checkInOpensAt: "2026-12-05T17:30:00Z",
+    checkInClosesAt: "2026-12-05T18:15:00Z",
+  };
+  it.each([
+    ["2026-12-05T17:00:00Z", "antes"],
+    ["2026-12-05T17:30:00Z", "abierto"],
+    ["2026-12-05T18:15:00Z", "abierto"],
+    ["2026-12-05T18:16:00Z", "cerrado"],
+  ] as const)("a las %s está %s", (now, expected) => {
+    expect(checkInWindow(window, new Date(now))).toBe(expected);
+  });
+
+  it("sin sesión no se sabe", () => {
+    expect(
+      checkInWindow({ checkInOpensAt: null, checkInClosesAt: null }, new Date()),
+    ).toBeNull();
   });
 });

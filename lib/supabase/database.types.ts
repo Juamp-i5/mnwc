@@ -23,7 +23,249 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "cuentas_riot": {
+            "anuncios_duo": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"cuenta_riot_id": number,"id": number,"microfono": boolean,"nota": string | null,"perfil_id": string,"retirado_en": string | null,"rol": string,"roles_buscados": (string)[],"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"cuenta_riot_id": number,"id"?: never,"microfono": boolean,"nota"?: string | null,"perfil_id": string,"retirado_en"?: string | null,"rol": string,"roles_buscados": (string)[],"vence_en": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"cuenta_riot_id"?: number,"id"?: never,"microfono"?: boolean,"nota"?: string | null,"perfil_id"?: string,"retirado_en"?: string | null,"rol"?: string,"roles_buscados"?: (string)[],"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anuncios_duo_cuenta_riot_id_fkey"
+      columns: ["cuenta_riot_id"]
+isOneToOne: false
+      referencedRelation: "cuentas_riot"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anuncios_duo_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"anuncios_equipos": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"descripcion": string,"equipo_id": number,"id": number,"idiomas": (string)[],"rango_max_id": number | null,"rango_min_id": number | null,"roles": (string)[],"servidores": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"descripcion": string,"equipo_id": number,"id"?: never,"idiomas"?: (string)[],"rango_max_id"?: number | null,"rango_min_id"?: number | null,"roles": (string)[],"servidores": (string)[]
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"descripcion"?: string,"equipo_id"?: number,"id"?: never,"idiomas"?: (string)[],"rango_max_id"?: number | null,"rango_min_id"?: number | null,"roles"?: (string)[],"servidores"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anuncios_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anuncios_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anuncios_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "anuncios_equipos_rango_max_id_fkey"
+      columns: ["rango_max_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anuncios_equipos_rango_min_id_fkey"
+      columns: ["rango_min_id"]
+isOneToOne: false
+      referencedRelation: "rangos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"apelaciones": {
+                  Row: {
+                    "creado_en": string,"creado_por": string,"descripcion": string,"estado": string,"id": number,"participante_id": number,"partido_id": number,"respuesta": string | null,"resuelta_en": string | null,"resuelta_por": string | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"creado_por": string,"descripcion": string,"estado"?: string,"id"?: never,"participante_id": number,"partido_id": number,"respuesta"?: string | null,"resuelta_en"?: string | null,"resuelta_por"?: string | null,"tipo": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"creado_por"?: string,"descripcion"?: string,"estado"?: string,"id"?: never,"participante_id"?: number,"partido_id"?: number,"respuesta"?: string | null,"resuelta_en"?: string | null,"resuelta_por"?: string | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "apelaciones_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "apelaciones_participante_id_fkey"
+      columns: ["participante_id"]
+isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id"]
+    },{
+      foreignKeyName: "apelaciones_participante_id_fkey"
+      columns: ["participante_id"]
+isOneToOne: false
+      referencedRelation: "participantes_etapa"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "apelaciones_partido_id_fkey"
+      columns: ["partido_id"]
+isOneToOne: false
+      referencedRelation: "partidos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "apelaciones_resuelta_por_fkey"
+      columns: ["resuelta_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bloqueos": {
+                  Row: {
+                    "bloqueado_id": string,"creado_en": string,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bloqueado_id": string,"creado_en"?: string,"perfil_id": string
+                  }
+                  Update: {
+                    "bloqueado_id"?: string,"creado_en"?: string,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bloqueos_bloqueado_id_fkey"
+      columns: ["bloqueado_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bloqueos_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bloques_disponibilidad": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"estado": string,"fin_en": string,"id": number,"inicio_en": string,"nota": string | null,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"estado": string,"fin_en": string,"id"?: never,"inicio_en": string,"nota"?: string | null,"perfil_id": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"estado"?: string,"fin_en"?: string,"id"?: never,"inicio_en"?: string,"nota"?: string | null,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bloques_disponibilidad_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checkins_partido": {
+                  Row: {
+                    "creado_en": string,"participante_id": number,"partido_id": number,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"participante_id": number,"partido_id": number,"perfil_id": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"participante_id"?: number,"partido_id"?: number,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkins_partido_participante_id_fkey"
+      columns: ["participante_id"]
+isOneToOne: false
+      referencedRelation: "clasificaciones"
+      referencedColumns: ["participante_id"]
+    },{
+      foreignKeyName: "checkins_partido_participante_id_fkey"
+      columns: ["participante_id"]
+isOneToOne: false
+      referencedRelation: "participantes_etapa"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "checkins_partido_partido_id_fkey"
+      columns: ["partido_id"]
+isOneToOne: false
+      referencedRelation: "partidos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "checkins_partido_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversaciones": {
+                  Row: {
+                    "creado_en": string,"equipo_id": number | null,"id": number,"perfil_a_id": string | null,"perfil_b_id": string | null,"scrim_id": number | null,"tipo": string,"ultimo_mensaje_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"equipo_id"?: number | null,"id"?: never,"perfil_a_id"?: string | null,"perfil_b_id"?: string | null,"scrim_id"?: number | null,"tipo": string,"ultimo_mensaje_en"?: string | null
+                  }
+                  Update: {
+                    "creado_en"?: string,"equipo_id"?: number | null,"id"?: never,"perfil_a_id"?: string | null,"perfil_b_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string,"ultimo_mensaje_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversaciones_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: true
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "conversaciones_perfil_a_id_fkey"
+      columns: ["perfil_a_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_perfil_b_id_fkey"
+      columns: ["perfil_b_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversaciones_scrim_id_fkey"
+      columns: ["scrim_id"]
+isOneToOne: true
+      referencedRelation: "scrims"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cuentas_riot": {
                   Row: {
                     "actualizado_en": string,"creado_en": string,"creado_por": string,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"perfil_id": string | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null
                   }
@@ -139,6 +381,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"eventos_equipos": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"equipo_id": number,"fin_en": string,"id": number,"inicio_en": string,"nota": string | null,"titulo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"equipo_id": number,"fin_en": string,"id"?: never,"inicio_en": string,"nota"?: string | null,"titulo": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"fin_en"?: string,"id"?: never,"inicio_en"?: string,"nota"?: string | null,"titulo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "eventos_equipos_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventos_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "eventos_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    }
+                  ]
+                },"fichas_jugadores": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"disponibilidad": (string)[],"nota": string | null,"perfil_id": string,"roles": (string)[],"servidores": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"disponibilidad"?: (string)[],"nota"?: string | null,"perfil_id": string,"roles": (string)[],"servidores": (string)[]
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"disponibilidad"?: (string)[],"nota"?: string | null,"perfil_id"?: string,"roles"?: (string)[],"servidores"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fichas_jugadores_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"inscripciones": {
                   Row: {
                     "cancelada_en": string | null,"capitan_id": string,"creado_en": string,"equipo_id": number,"estado": string,"id": number,"lugar": number | null,"torneo_id": number
@@ -217,14 +511,14 @@ isOneToOne: false
                   ]
                 },"invitaciones_equipos": {
                   Row: {
-                    "creado_en": string,"creado_por": string,"equipo_id": number,"estado": string,"id": number,"perfil_id": string,"respondida_en": string | null,"rol_juego": string | null,"tipo": string
+                    "creado_en": string,"creado_por": string,"equipo_id": number,"estado": string,"id": number,"nota": string | null,"perfil_id": string,"respondida_en": string | null,"rol_juego": string | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"creado_por": string,"equipo_id": number,"estado"?: string,"id"?: never,"perfil_id": string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo": string
+                    "creado_en"?: string,"creado_por": string,"equipo_id": number,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id": string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo": string
                   }
                   Update: {
-                    "creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"estado"?: string,"id"?: never,"perfil_id"?: string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo"?: string
+                    "creado_en"?: string,"creado_por"?: string,"equipo_id"?: number,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id"?: string,"respondida_en"?: string | null,"rol_juego"?: string | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -297,16 +591,94 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"notificaciones": {
+                },"lecturas_conversacion": {
                   Row: {
-                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"riot_id": string | null,"scrim_id": number | null,"tipo": string
+                    "conversacion_id": number,"leido_hasta_id": number,"perfil_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo": string
+                    "conversacion_id": number,"leido_hasta_id": number,"perfil_id": string
                   }
                   Update: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"riot_id"?: string | null,"scrim_id"?: number | null,"tipo"?: string
+                    "conversacion_id"?: number,"leido_hasta_id"?: number,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lecturas_conversacion_conversacion_id_fkey"
+      columns: ["conversacion_id"]
+isOneToOne: false
+      referencedRelation: "conversaciones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lecturas_conversacion_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mensajes": {
+                  Row: {
+                    "autor_id": string,"conversacion_id": number,"creado_en": string,"id": number,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autor_id": string,"conversacion_id": number,"creado_en"?: string,"id"?: never,"texto": string
+                  }
+                  Update: {
+                    "autor_id"?: string,"conversacion_id"?: number,"creado_en"?: string,"id"?: never,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mensajes_autor_id_fkey"
+      columns: ["autor_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_conversacion_id_fkey"
+      columns: ["conversacion_id"]
+isOneToOne: false
+      referencedRelation: "conversaciones"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mensajes_ticket": {
+                  Row: {
+                    "autor_id": string,"creado_en": string,"de_admin": boolean,"id": number,"texto": string,"ticket_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autor_id": string,"creado_en"?: string,"de_admin": boolean,"id"?: never,"texto": string,"ticket_id": number
+                  }
+                  Update: {
+                    "autor_id"?: string,"creado_en"?: string,"de_admin"?: boolean,"id"?: never,"texto"?: string,"ticket_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mensajes_ticket_autor_id_fkey"
+      columns: ["autor_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_ticket_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets_soporte"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notificaciones": {
+                  Row: {
+                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"postulacion_duo_id": number | null,"riot_id": string | null,"scrim_id": number | null,"ticket_id": number | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -340,10 +712,22 @@ isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "notificaciones_postulacion_duo_id_fkey"
+      columns: ["postulacion_duo_id"]
+isOneToOne: false
+      referencedRelation: "postulaciones_duo"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notificaciones_scrim_id_fkey"
       columns: ["scrim_id"]
 isOneToOne: false
       referencedRelation: "scrims"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets_soporte"
       referencedColumns: ["id"]
     }
                   ]
@@ -419,14 +803,14 @@ isOneToOne: false
                   ]
                 },"partidos": {
                   Row: {
-                    "actualizado_en": string,"confirmado_en": string | null,"confirmado_por": string | null,"creado_en": string,"estado": string,"etapa_id": number,"ganador_id": number | null,"grupo": number | null,"id": number,"juegos_a": number | null,"juegos_b": number | null,"lado_ganador": string | null,"lado_perdedor": string | null,"listo_en": string | null,"llave": string,"mejor_de": number,"motivo_revision": string | null,"participante_a_id": number | null,"participante_b_id": number | null,"por_ausencia": boolean,"posicion": number,"ronda": number,"siguiente_ganador_id": number | null,"siguiente_perdedor_id": number | null,"torneo_id": number,"reportar_antes_de": string | null
+                    "actualizado_en": string,"confirmado_en": string | null,"confirmado_por": string | null,"creado_en": string,"estado": string,"etapa_id": number,"ganador_id": number | null,"grupo": number | null,"id": number,"juegos_a": number | null,"juegos_b": number | null,"lado_ganador": string | null,"lado_perdedor": string | null,"listo_en": string | null,"llave": string,"mejor_de": number,"motivo_revision": string | null,"participante_a_id": number | null,"participante_b_id": number | null,"por_ausencia": boolean,"posicion": number,"programado_en": string | null,"ronda": number,"siguiente_ganador_id": number | null,"siguiente_perdedor_id": number | null,"torneo_id": number,"checkin_abre_en": string | null,"checkin_cierra_en": string | null,"hora_del_partido": string | null,"reportar_antes_de": string | null
                   }
-                  ComputedFields: "reportar_antes_de"
+                  ComputedFields: "checkin_abre_en" | "checkin_cierra_en" | "hora_del_partido" | "reportar_antes_de"
                   Insert: {
-                    "actualizado_en"?: string,"confirmado_en"?: string | null,"confirmado_por"?: string | null,"creado_en"?: string,"estado"?: string,"etapa_id": number,"ganador_id"?: number | null,"grupo"?: number | null,"id"?: never,"juegos_a"?: number | null,"juegos_b"?: number | null,"lado_ganador"?: string | null,"lado_perdedor"?: string | null,"listo_en"?: string | null,"llave"?: string,"mejor_de": number,"motivo_revision"?: string | null,"participante_a_id"?: number | null,"participante_b_id"?: number | null,"por_ausencia"?: boolean,"posicion": number,"ronda": number,"siguiente_ganador_id"?: number | null,"siguiente_perdedor_id"?: number | null,"torneo_id": number
+                    "actualizado_en"?: string,"confirmado_en"?: string | null,"confirmado_por"?: string | null,"creado_en"?: string,"estado"?: string,"etapa_id": number,"ganador_id"?: number | null,"grupo"?: number | null,"id"?: never,"juegos_a"?: number | null,"juegos_b"?: number | null,"lado_ganador"?: string | null,"lado_perdedor"?: string | null,"listo_en"?: string | null,"llave"?: string,"mejor_de": number,"motivo_revision"?: string | null,"participante_a_id"?: number | null,"participante_b_id"?: number | null,"por_ausencia"?: boolean,"posicion": number,"programado_en"?: string | null,"ronda": number,"siguiente_ganador_id"?: number | null,"siguiente_perdedor_id"?: number | null,"torneo_id": number
                   }
                   Update: {
-                    "actualizado_en"?: string,"confirmado_en"?: string | null,"confirmado_por"?: string | null,"creado_en"?: string,"estado"?: string,"etapa_id"?: number,"ganador_id"?: number | null,"grupo"?: number | null,"id"?: never,"juegos_a"?: number | null,"juegos_b"?: number | null,"lado_ganador"?: string | null,"lado_perdedor"?: string | null,"listo_en"?: string | null,"llave"?: string,"mejor_de"?: number,"motivo_revision"?: string | null,"participante_a_id"?: number | null,"participante_b_id"?: number | null,"por_ausencia"?: boolean,"posicion"?: number,"ronda"?: number,"siguiente_ganador_id"?: number | null,"siguiente_perdedor_id"?: number | null,"torneo_id"?: number
+                    "actualizado_en"?: string,"confirmado_en"?: string | null,"confirmado_por"?: string | null,"creado_en"?: string,"estado"?: string,"etapa_id"?: number,"ganador_id"?: number | null,"grupo"?: number | null,"id"?: never,"juegos_a"?: number | null,"juegos_b"?: number | null,"lado_ganador"?: string | null,"lado_perdedor"?: string | null,"listo_en"?: string | null,"llave"?: string,"mejor_de"?: number,"motivo_revision"?: string | null,"participante_a_id"?: number | null,"participante_b_id"?: number | null,"por_ausencia"?: boolean,"posicion"?: number,"programado_en"?: string | null,"ronda"?: number,"siguiente_ganador_id"?: number | null,"siguiente_perdedor_id"?: number | null,"torneo_id"?: number
                   }
                   Relationships: [
                     {
@@ -547,6 +931,32 @@ isOneToOne: false
       foreignKeyName: "perfiles_privados_perfil_id_fkey"
       columns: ["perfil_id"]
 isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"postulaciones_duo": {
+                  Row: {
+                    "actualizado_en": string,"anuncio_id": number,"creado_en": string,"estado": string,"id": number,"nota": string | null,"perfil_id": string,"respondida_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"anuncio_id": number,"creado_en"?: string,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id": string,"respondida_en"?: string | null
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"anuncio_id"?: number,"creado_en"?: string,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id"?: string,"respondida_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "postulaciones_duo_anuncio_id_fkey"
+      columns: ["anuncio_id"]
+isOneToOne: false
+      referencedRelation: "anuncios_duo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postulaciones_duo_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
@@ -845,16 +1255,60 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"torneos": {
+                },"tickets_soporte": {
                   Row: {
-                    "actualizado_en": string,"bolsa_fija_centavos": number | null,"bolsa_variable_pb": number | null,"clasifican_por_grupo": number | null,"creado_en": string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion": string | null,"equipos_por_grupo": number | null,"estado": string,"formato": string,"id": number,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda": string,"nombre": string,"publicado_en": string | null,"rango_max_id": number | null,"rango_min_id": number | null,"region": string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                    "actualizado_en": string,"asunto": string,"cerrado_en": string | null,"cerrado_por": string | null,"creado_en": string,"equipo_reportado_id": number | null,"estado": string,"id": number,"jugador_reportado_id": string | null,"perfil_id": string,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"clasifican_por_grupo"?: number | null,"creado_en"?: string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion"?: string | null,"equipos_por_grupo"?: number | null,"estado"?: string,"formato": string,"id"?: never,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda"?: string,"nombre": string,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                    "actualizado_en"?: string,"asunto": string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id": string,"tipo": string
                   }
                   Update: {
-                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"clasifican_por_grupo"?: number | null,"creado_en"?: string,"creado_por"?: string,"cuota_centavos"?: number,"cupo_equipos"?: number,"descripcion"?: string | null,"equipos_por_grupo"?: number | null,"estado"?: string,"formato"?: string,"id"?: never,"inicio_en"?: string,"inscripcion_abre_en"?: string,"inscripcion_cierra_en"?: string,"minimo_equipos"?: number,"moneda"?: string,"nombre"?: string,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug"?: string,"tipo_bolsa"?: string,"tipo_horario"?: string
+                    "actualizado_en"?: string,"asunto"?: string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id"?: string,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tickets_soporte_cerrado_por_fkey"
+      columns: ["cerrado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_soporte_equipo_reportado_id_fkey"
+      columns: ["equipo_reportado_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_soporte_equipo_reportado_id_fkey"
+      columns: ["equipo_reportado_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "tickets_soporte_jugador_reportado_id_fkey"
+      columns: ["jugador_reportado_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_soporte_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"torneos": {
+                  Row: {
+                    "actualizado_en": string,"bolsa_fija_centavos": number | null,"bolsa_variable_pb": number | null,"clasifican_por_grupo": number | null,"creado_en": string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion": string | null,"equipos_por_grupo": number | null,"estado": string,"fin_en": string | null,"formato": string,"id": number,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda": string,"nombre": string,"portada_ruta": string | null,"publicado_en": string | null,"rango_max_id": number | null,"rango_min_id": number | null,"region": string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"clasifican_por_grupo"?: number | null,"creado_en"?: string,"creado_por": string,"cuota_centavos": number,"cupo_equipos": number,"descripcion"?: string | null,"equipos_por_grupo"?: number | null,"estado"?: string,"fin_en"?: string | null,"formato": string,"id"?: never,"inicio_en": string,"inscripcion_abre_en": string,"inscripcion_cierra_en": string,"minimo_equipos": number,"moneda"?: string,"nombre": string,"portada_ruta"?: string | null,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug": string,"tipo_bolsa": string,"tipo_horario": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"bolsa_fija_centavos"?: number | null,"bolsa_variable_pb"?: number | null,"clasifican_por_grupo"?: number | null,"creado_en"?: string,"creado_por"?: string,"cuota_centavos"?: number,"cupo_equipos"?: number,"descripcion"?: string | null,"equipos_por_grupo"?: number | null,"estado"?: string,"fin_en"?: string | null,"formato"?: string,"id"?: never,"inicio_en"?: string,"inscripcion_abre_en"?: string,"inscripcion_cierra_en"?: string,"minimo_equipos"?: number,"moneda"?: string,"nombre"?: string,"portada_ruta"?: string | null,"publicado_en"?: string | null,"rango_max_id"?: number | null,"rango_min_id"?: number | null,"region"?: string,"slug"?: string,"tipo_bolsa"?: string,"tipo_horario"?: string
                   }
                   Relationships: [
                     {
@@ -925,7 +1379,19 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "aceptar_scrim":
+            "abrir_conversacion_directa":
+{ Args: { "p_nombre_usuario": string }; Returns: number
+                           },
+"abrir_conversacion_equipo":
+{ Args: { "p_equipo_id": number }; Returns: number
+                           },
+"abrir_conversacion_scrim":
+{ Args: { "p_scrim_id": number }; Returns: number
+                           },
+"abrir_ticket":
+{ Args: { "p_asunto": string,"p_equipo_reportado"?: string,"p_jugador_reportado"?: string,"p_texto": string,"p_tipo": string }; Returns: number
+                           },
+"aceptar_scrim":
 { Args: { "p_equipo_id": number,"p_fin_en"?: string,"p_formato"?: string,"p_inicio_en"?: string,"p_scrim_id": number,"p_servidor"?: string }; Returns: undefined
                            },
 "actualizar_avatar":
@@ -940,14 +1406,29 @@ isOneToOne: false
 "actualizar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_logo_ruta"?: string }; Returns: undefined
                            },
+"actualizar_portada_torneo":
+{ Args: { "p_ruta"?: string,"p_torneo_id": number }; Returns: undefined
+                           },
 "anonimizar_perfil":
 { Args: { "p_perfil_id": string }; Returns: undefined
                            },
 "anular_premio":
 { Args: { "p_motivo": string,"p_pago_id": number }; Returns: undefined
                            },
+"apelar_partido":
+{ Args: { "p_descripcion": string,"p_partido_id": number,"p_tipo": string }; Returns: number
+                           },
 "asignar_cargo":
 { Args: { "p_cargo"?: string,"p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"bloquear_jugador":
+{ Args: { "p_nombre_usuario": string }; Returns: undefined
+                           },
+"borrar_disponibilidad":
+{ Args: { "p_bloque_id": number }; Returns: undefined
+                           },
+"borrar_evento_equipo":
+{ Args: { "p_evento_id": number }; Returns: undefined
                            },
 "calificar_scrim":
 { Args: { "p_comentario"?: string,"p_equipo_id": number,"p_puntaje": number,"p_scrim_id": number }; Returns: undefined
@@ -970,10 +1451,27 @@ isOneToOne: false
 "cerrar_etapa":
 { Args: { "p_datos": Json,"p_etapa_id": number }; Returns: undefined
                            },
+"cerrar_ticket":
+{ Args: { "p_ticket_id": number }; Returns: undefined
+                           },
+"checkin_abre_en":
+{ Args: { "p": Omit<Database["public"]['Tables']["partidos"]['Row'], Database["public"]['Tables']["partidos"]['ComputedFields']> }; Returns: string
+                           },
+"checkin_cierra_en":
+{ Args: { "p": Omit<Database["public"]['Tables']["partidos"]['Row'], Database["public"]['Tables']["partidos"]['ComputedFields']> }; Returns: string
+                           },
+"contacto_duo":
+{ Args: { "p_postulacion_id": number }; Returns: {
+              "discord_id": string,"discord_usuario": string,"nombre_usuario": string,"riot_id": string
+            }[]
+                           },
 "contacto_scrim":
 { Args: { "p_scrim_id": number }; Returns: {
               "discord_id": string,"discord_usuario": string,"nombre_usuario": string
             }[]
+                           },
+"contar_conversaciones_sin_leer":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
@@ -981,8 +1479,14 @@ isOneToOne: false
 "crear_equipo":
 { Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
                            },
+"crear_evento_equipo":
+{ Args: { "p_equipo_id": number,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string,"p_titulo": string }; Returns: number
+                           },
 "crear_torneo":
 { Args: { "p_datos": Json,"p_slug": string }; Returns: number
+                           },
+"desbloquear_jugador":
+{ Args: { "p_nombre_usuario": string }; Returns: undefined
                            },
 "desempatar_etapa":
 { Args: { "p_etapa_id": number,"p_motivo": string,"p_participantes": (number)[] }; Returns: undefined
@@ -993,8 +1497,14 @@ isOneToOne: false
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined
                            },
+"editar_evento_equipo":
+{ Args: { "p_evento_id": number,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string,"p_titulo": string }; Returns: undefined
+                           },
 "editar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
+                           },
+"enviar_mensaje":
+{ Args: { "p_conversacion_id": number,"p_texto": string }; Returns: number
                            },
 "es_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1011,6 +1521,12 @@ isOneToOne: false
 "guardar_redes_perfil":
 { Args: { "p_redes": Json }; Returns: undefined
                            },
+"hacer_checkin":
+{ Args: { "p_partido_id": number }; Returns: undefined
+                           },
+"hora_del_partido":
+{ Args: { "p": Omit<Database["public"]['Tables']["partidos"]['Row'], Database["public"]['Tables']["partidos"]['ComputedFields']> }; Returns: string
+                           },
 "iniciar_torneo":
 { Args: { "p_datos": Json,"p_torneo_id": number }; Returns: undefined
                            },
@@ -1021,7 +1537,7 @@ isOneToOne: false
 { Args: { "p_equipo_id": number,"p_torneo_id": number }; Returns: number
                            },
 "invitar_jugador":
-{ Args: { "p_equipo_id": number,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: number
+{ Args: { "p_equipo_id": number,"p_nota"?: string,"p_perfil_id": string,"p_rol_juego"?: string,"p_tipo": string }; Returns: number
                            },
 "leer_verificacion_riot":
 { Args: { "p_perfil_id": string }; Returns: {
@@ -1030,6 +1546,12 @@ isOneToOne: false
                            },
 "liberar_jugador":
 { Args: { "p_inscripcion_id": number,"p_jugador_id": string,"p_motivo": string }; Returns: undefined
+                           },
+"marcar_conversacion_leida":
+{ Args: { "p_conversacion_id": number }; Returns: undefined
+                           },
+"marcar_disponibilidad":
+{ Args: { "p_estado": string,"p_fin_en": string,"p_inicio_en": string,"p_nota"?: string }; Returns: number
                            },
 "marcar_notificacion_leida":
 { Args: { "p_notificacion_id": number }; Returns: undefined
@@ -1042,6 +1564,21 @@ isOneToOne: false
                            },
 "nombrar_capitan":
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
+                           },
+"postular_duo":
+{ Args: { "p_anuncio_id": number,"p_nota"?: string }; Returns: number
+                           },
+"programar_partido":
+{ Args: { "p_partido_id": number,"p_programado_en"?: string }; Returns: undefined
+                           },
+"publicar_anuncio_duo":
+{ Args: { "p_cuenta_riot_id": number,"p_microfono": boolean,"p_nota"?: string,"p_rol": string,"p_roles_buscados": (string)[] }; Returns: number
+                           },
+"publicar_anuncio_equipo":
+{ Args: { "p_descripcion": string,"p_equipo_id": number,"p_idiomas"?: (string)[],"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_roles": (string)[],"p_servidores": (string)[] }; Returns: undefined
+                           },
+"publicar_ficha":
+{ Args: { "p_disponibilidad": (string)[],"p_nota"?: string,"p_roles": (string)[],"p_servidores": (string)[] }; Returns: undefined
                            },
 "publicar_scrim":
 { Args: { "p_equipo_id": number,"p_fin_en"?: string,"p_formato": string,"p_inicio_en": string,"p_rango_max_id"?: number,"p_rango_min_id"?: number,"p_servidores"?: (string)[] }; Returns: number
@@ -1066,17 +1603,38 @@ isOneToOne: false
 "reportar_resultado":
 { Args: { "p_captura_ruta"?: string,"p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
+"resolver_apelacion":
+{ Args: { "p_aceptar": boolean,"p_apelacion_id": number,"p_respuesta": string }; Returns: undefined
+                           },
 "resolver_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
 "responder_invitacion":
 { Args: { "p_aceptar": boolean,"p_invitacion_id": number }; Returns: undefined
                            },
+"responder_postulacion_duo":
+{ Args: { "p_aceptar": boolean,"p_postulacion_id": number }; Returns: undefined
+                           },
 "responder_scrim":
 { Args: { "p_aceptar": boolean,"p_scrim_id": number }; Returns: undefined
                            },
+"responder_ticket":
+{ Args: { "p_texto": string,"p_ticket_id": number }; Returns: undefined
+                           },
+"retirar_anuncio_duo":
+{ Args: { "p_anuncio_id": number }; Returns: undefined
+                           },
+"retirar_anuncio_equipo":
+{ Args: { "p_equipo_id": number }; Returns: undefined
+                           },
+"retirar_ficha":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "retirar_jugador":
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
+                           },
+"retirar_postulacion_duo":
+{ Args: { "p_postulacion_id": number }; Returns: undefined
                            },
 "revisar_inscripcion":
 { Args: { "p_equipo_id": number,"p_torneo_id": number }; Returns: {

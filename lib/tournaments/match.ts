@@ -14,6 +14,7 @@ export type MatchState = keyof typeof STATES;
 const REVIEW_REASONS = {
   reportes_distintos: "los reportes no coinciden",
   sin_reporte: "no se reportó a tiempo",
+  sin_checkin: "ningún equipo hizo check-in",
 } as const;
 
 export type ReviewReason = keyof typeof REVIEW_REASONS;
@@ -130,4 +131,18 @@ export function tieOrder(places: Record<number, number>): number[] | null {
 /** Grupo 1 es A, 2 es B… */
 export function groupName(group: number): string {
   return `Grupo ${String.fromCharCode(64 + group)}`;
+}
+
+/** En qué momento del check-in está el partido; null si no se conoce la ventana. */
+export function checkInWindow(
+  {
+    checkInOpensAt,
+    checkInClosesAt,
+  }: { checkInOpensAt: string | null; checkInClosesAt: string | null },
+  now: Date,
+): "antes" | "abierto" | "cerrado" | null {
+  if (!checkInOpensAt || !checkInClosesAt) return null;
+  const time = now.getTime();
+  if (time < Date.parse(checkInOpensAt)) return "antes";
+  return time <= Date.parse(checkInClosesAt) ? "abierto" : "cerrado";
 }

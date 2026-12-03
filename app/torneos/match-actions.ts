@@ -26,6 +26,10 @@ import {
   stageIdSchema,
   reportSchema,
   resolveSchema,
+  appealSchema,
+  matchIdSchema,
+  resolveAppealSchema,
+  scheduleSchema,
   startSchema,
   tieSchema,
   tournamentIdSchema,
@@ -283,4 +287,87 @@ export async function correctMatch(
 
   revalidatePath("/", "layout");
   return { success: "Resultado corregido." };
+}
+
+/** El admin pone o quita la fecha y hora de un partido. */
+export async function scheduleMatch(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = scheduleSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("programar_partido", {
+    p_partido_id: parsed.data.partido_id,
+    p_programado_en: parsed.data.programado_en ?? undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/torneos", "layout");
+  return {
+    success: parsed.data.programado_en ? "Partido programado." : "Se quitó la hora.",
+  };
+}
+
+/** El propietario, un manager o el capitán confirma que su equipo llegó. */
+export async function checkIn(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const id = matchIdSchema.safeParse(Object.fromEntries(formData));
+  if (!id.success) return INVALID;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("hacer_checkin", {
+    p_partido_id: id.data.partido_id,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/torneos", "layout");
+  return { success: "Check-in hecho." };
+}
+
+/** El propietario, un manager o el capitán apela por el resultado u otro problema. */
+export async function appealMatch(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = appealSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("apelar_partido", {
+    p_partido_id: parsed.data.partido_id,
+    p_tipo: parsed.data.tipo,
+    p_descripcion: parsed.data.descripcion,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/torneos", "layout");
+  return { success: "Apelación enviada. Un admin la revisará." };
+}
+
+/** El admin acepta o rechaza una apelación, siempre con respuesta. */
+export async function resolveAppeal(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!(await canManage())) return FORBIDDEN;
+  const parsed = resolveAppealSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("resolver_apelacion", {
+    p_apelacion_id: parsed.data.apelacion_id,
+    p_aceptar: parsed.data.aceptar,
+    p_respuesta: parsed.data.respuesta,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/torneos", "layout");
+  return { success: "Apelación resuelta." };
 }

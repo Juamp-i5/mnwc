@@ -13,18 +13,12 @@ export default {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-sans)", "sans-serif"],
       },
       colors: {
-        // Materiales de la feria: no cambian con el tema.
-        feria: {
-          noche: "#121735",
-          tablero: "#1B2350",
-          bermellon: "#D42A1E",
-          lona: "#F4EFE6",
-          foco: "#FFE3A1",
-          amarillo: "#FFC414",
-        },
+        live: "hsl(var(--live))",
+        available: "hsl(var(--available))",
+        maybe: "hsl(var(--maybe))",
+        busy: "hsl(var(--busy))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

@@ -71,7 +71,7 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
     .getByRole("banner")
     .getByRole("link", { name: "Torneos" })
     .click();
-  // El inicio también cuelga el torneo en la pared de premios.
+  // El inicio también destaca un torneo junto al menú.
   await expect(visitor).toHaveURL("/torneos");
   await visitor.getByRole("link", { name: `${name} B` }).click();
   await expect(

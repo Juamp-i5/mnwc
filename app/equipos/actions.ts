@@ -46,7 +46,7 @@ export async function invitePlayer(
   const parsed = invitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { equipo_id, nombre_usuario, tipo, rol_juego } = parsed.data;
+  const { equipo_id, nombre_usuario, tipo, rol_juego, nota } = parsed.data;
   const supabase = await createClient();
   const { data: player } = await supabase
     .from("perfiles")
@@ -62,6 +62,7 @@ export async function invitePlayer(
     p_perfil_id: player.id,
     p_tipo: tipo,
     p_rol_juego: rol_juego,
+    p_nota: nota ?? undefined,
   });
   if (error) return { error: databaseErrorMessage(error) };
 

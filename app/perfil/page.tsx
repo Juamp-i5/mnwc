@@ -3,17 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   deleteAccount,
+  updateAvatar,
   updateProfileDetails,
   updateSocialLinks,
   updateUsername,
 } from "@/app/perfil/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
-import { AvatarForm } from "@/components/avatar-form";
-import { CenteredCard } from "@/components/centered-card";
+import { FormPage } from "@/components/form-page";
+import { FieldRow, FormSection } from "@/components/form-section";
+import { ImageUploadForm } from "@/components/image-upload-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
+import { CheckboxGroup } from "@/components/transfers/checkbox-group";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
@@ -25,89 +28,110 @@ import {
   LANGUAGE_CODES,
   languageName,
 } from "@/lib/profile/details";
+import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
 import { getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
+import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers] = await Promise.all([
+  const [links, details, servers, listing] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
+    getMyListing(userId),
   ]);
   return (
-    <div className="grid gap-4">
-      <div className="flex items-center gap-4">
-        <Avatar
-          url={details.avatarUrl}
-          username={username}
-          size={64}
-          className="size-16 text-2xl"
-        />
-        <AvatarForm userId={userId} hasAvatar={details.avatarUrl !== null} />
-      </div>
-      <UsernameForm
-        action={updateUsername}
-        submitLabel="Guardar cambios"
-        username={username}
-      />
-      <Button asChild variant="outline">
-        <Link href={`/jugadores/${username}`}>Volver a mi perfil</Link>
-      </Button>
-      {isRiotEnabled() && (
-        <Button asChild variant="outline">
-          <Link href="/perfil/riot">Cuentas de Riot</Link>
-        </Button>
-      )}
-      <section aria-labelledby="datos" className="grid gap-3 border-t pt-4">
-        <h2 id="datos" className="font-semibold">
-          Datos
-        </h2>
+    <FormPage
+      title="Editar perfil"
+      description="Lo que se ve en tu perfil público, tu ficha de fichajes y tu cuenta."
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link href={`/jugadores/${username}`}>Ver mi perfil</Link>
+          </Button>
+          {isRiotEnabled() && (
+            <Button asChild variant="outline">
+              <Link href="/perfil/riot">Cuentas de Riot</Link>
+            </Button>
+          )}
+        </>
+      }
+    >
+      <FormSection
+        id="foto-nombre"
+        title="Foto y nombre"
+        description="Tu foto y tu nombre de usuario son públicos."
+      >
+        <div className="flex flex-wrap items-center gap-5">
+          <Avatar
+            url={details.avatarUrl}
+            username={username}
+            size={80}
+            className="size-20 text-3xl"
+          />
+          <div className="min-w-0 flex-1">
+            <ImageUploadForm
+              action={updateAvatar}
+              bucket={AVATAR_BUCKET}
+              folder={userId}
+              pathField="avatar_ruta"
+              maxBytes={AVATAR_MAX_BYTES}
+              id="avatar"
+              label="Foto de perfil"
+              help="PNG, JPEG o WebP de hasta 1 MB. Es pública."
+              noun="foto"
+              hasImage={details.avatarUrl !== null}
+            />
+          </div>
+        </div>
+        <div className="border-t pt-4">
+          <UsernameForm
+            action={updateUsername}
+            submitLabel="Guardar cambios"
+            username={username}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        id="datos"
+        title="Datos"
+        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento y el celular solo los ves tú."
+      >
         <ActionForm action={updateProfileDetails} submitLabel="Guardar datos">
-          <SelectField
-            name="nacionalidad"
-            label="Nacionalidad"
-            options={[
-              ["", "Sin decir"],
-              ...countryOptions().map(({ code, name }): Option => [code, name]),
-            ]}
-            defaultValue={details.nationality ?? ""}
+          <FieldRow>
+            <SelectField
+              name="nacionalidad"
+              label="Nacionalidad"
+              options={[
+                ["", "Sin decir"],
+                ...countryOptions().map(({ code, name }): Option => [code, name]),
+              ]}
+              defaultValue={details.nationality ?? ""}
+            />
+            <SelectField
+              name="servidor"
+              label="Servidor principal"
+              options={[
+                ["", "Sin decir"],
+                ...servers.map(({ code, name }): Option => [code, `${code} · ${name}`]),
+              ]}
+              defaultValue={details.server ?? ""}
+            />
+          </FieldRow>
+          <CheckboxGroup
+            name="idiomas"
+            legend="Idiomas"
+            options={LANGUAGE_CODES.map((code) => [code, languageName(code)])}
+            checked={details.languages}
           />
-          <SelectField
-            name="servidor"
-            label="Servidor principal"
-            options={[
-              ["", "Sin decir"],
-              ...servers.map(({ code, name }): Option => [code, `${code} · ${name}`]),
-            ]}
-            defaultValue={details.server ?? ""}
-          />
-          <fieldset className="grid gap-1">
-            <legend className="mb-1 text-sm font-medium">Idiomas</legend>
-            <div className="grid grid-cols-2 gap-x-4">
-              {LANGUAGE_CODES.map((code) => (
-                <label key={code} className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="idiomas"
-                    value={code}
-                    defaultChecked={details.languages.includes(code)}
-                    className="size-4 accent-primary"
-                  />
-                  {languageName(code)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid gap-3 rounded-md border border-dashed p-3">
-            <p className="text-sm text-muted-foreground">
-              Solo tú ves tu fecha de nacimiento y tu celular. Son opcionales.
-            </p>
-            <div className="grid gap-2">
-              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
+          <FieldRow>
+            <div className="grid content-start gap-2">
+              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento (privada)</Label>
               <Input
                 id="fecha_nacimiento"
                 name="fecha_nacimiento"
@@ -116,8 +140,8 @@ async function ProfileForm() {
                 defaultValue={details.birthDate ?? ""}
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="celular">Celular</Label>
+            <div className="grid content-start gap-2">
+              <Label htmlFor="celular">Celular (privado)</Label>
               <Input
                 id="celular"
                 name="celular"
@@ -131,28 +155,48 @@ async function ProfileForm() {
                 Con lada internacional.
               </p>
             </div>
-          </div>
+          </FieldRow>
         </ActionForm>
-      </section>
-      <section aria-labelledby="redes" className="grid gap-3 border-t pt-4">
-        <h2 id="redes" className="font-semibold">
-          Redes
-        </h2>
+      </FormSection>
+
+      <FormSection
+        id="fichajes-duo"
+        title="Fichajes y duo"
+        description="Tu ficha para buscar equipo y tu anuncio para buscar duo se publican en sus apartados."
+      >
         <p className="text-sm text-muted-foreground">
-          Se muestran en tu perfil público.
+          {listing
+            ? "Tienes una ficha publicada en Fichajes."
+            : "No tienes una ficha publicada en Fichajes."}
         </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/fichajes/publicar">
+              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar en Fichajes"}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/duo/publicar">Publicar en duo</Link>
+          </Button>
+        </div>
+      </FormSection>
+
+      <FormSection id="redes" title="Redes" description="Se muestran en tu perfil público con su logo.">
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
           <SocialLinkFields values={links} />
         </ActionForm>
-      </section>
-      <section aria-labelledby="eliminar" className="grid gap-2 border-t pt-4">
-        <h2 id="eliminar" className="font-semibold">
-          Eliminar cuenta
-        </h2>
+      </FormSection>
+
+      <FormSection
+        id="eliminar"
+        title="Eliminar cuenta"
+        danger
+        description="No se puede deshacer."
+      >
         <p className="text-sm text-muted-foreground">
           Tu nombre de usuario se borra y queda libre; los torneos y partidos en
           los que jugaste se conservan sin tu nombre. Antes transfiere la
-          propiedad o disuelve tus equipos. No se puede deshacer.
+          propiedad o disuelve tus equipos.
         </p>
         <div>
           <ConfirmDialog
@@ -176,8 +220,8 @@ async function ProfileForm() {
             </div>
           </ConfirmDialog>
         </div>
-      </section>
-    </div>
+      </FormSection>
+    </FormPage>
   );
 }
 
@@ -185,11 +229,11 @@ export default function ProfilePage() {
   return (
     <>
       <SiteHeader />
-      <CenteredCard title="Editar perfil">
-        <Suspense fallback={<p>Cargando…</p>}>
-          <ProfileForm />
-        </Suspense>
-      </CenteredCard>
+      <Suspense
+        fallback={<p className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">Cargando…</p>}
+      >
+        <ProfileForm />
+      </Suspense>
     </>
   );
 }

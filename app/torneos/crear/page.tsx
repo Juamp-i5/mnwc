@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createTournament } from "@/app/torneos/actions";
 import { ActionForm } from "@/components/action-form";
+import { FormPage } from "@/components/form-page";
 import { SiteHeader } from "@/components/site-header";
 import { TournamentFields } from "@/components/tournament-fields";
 import { requireAdmin } from "@/lib/auth/session";
@@ -21,12 +22,15 @@ export default function CreateTournamentPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-2xl gap-8 px-5 py-12">
-        <h1 className="text-3xl font-bold">Crear torneo</h1>
-        <Suspense fallback={<p>Cargando…</p>}>
+      <FormPage
+        title="Crear torneo"
+        description="Se guarda como borrador; lo publicas cuando esté listo."
+        back={{ href: "/torneos", label: "Torneos" }}
+      >
+        <Suspense fallback={<p className="py-8">Cargando…</p>}>
           <CreateForm />
         </Suspense>
-      </main>
+      </FormPage>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarUrl } from "@/lib/storage-url";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -36,7 +37,7 @@ export const getMyInvitations = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("invitaciones_equipos")
-    .select("id, tipo, rol_juego, equipos(nombre, slug)")
+    .select("id, tipo, rol_juego, nota, equipos(nombre, slug, logo_ruta)")
     .eq("perfil_id", userId)
     .eq("estado", "pendiente")
     .order("creado_en");
@@ -45,6 +46,7 @@ export const getMyInvitations = cache(async (userId: string) => {
   return data.map((row) => ({
     id: row.id,
     team: row.equipos,
+    note: row.nota,
     ...toMembership(row),
   }));
 });
@@ -54,7 +56,7 @@ export async function getMyTeams(userId: string) {
   const { data, error } = await supabase
     .from("jugadores_equipos")
     .select(
-      "tipo, rol_juego, es_capitan, cargo, equipos(id, nombre, slug, equipos_servidores(servidor))",
+      "tipo, rol_juego, es_capitan, cargo, equipos(id, nombre, slug, logo_ruta, equipos_servidores(servidor))",
     )
     .eq("perfil_id", userId)
     .is("salida_en", null)
@@ -87,7 +89,7 @@ export const getTeam = cache(async (slug: string) => {
   const { data: members, error: membersError } = await supabase
     .from("jugadores_equipos")
     .select(
-      "perfil_id, tipo, rol_juego, es_capitan, cargo, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario)",
+      "perfil_id, tipo, rol_juego, es_capitan, cargo, perfiles!jugadores_equipos_perfil_id_fkey(nombre_usuario, avatar_ruta)",
     )
     .eq("equipo_id", team.id)
     .is("salida_en", null)
@@ -127,6 +129,7 @@ export const getTeam = cache(async (slug: string) => {
     members: members.map((row) => ({
       userId: row.perfil_id,
       username: row.perfiles.nombre_usuario,
+      avatarUrl: avatarUrl(row.perfiles.avatar_ruta),
       accountServers: accounts
         .filter(({ perfil_id }) => perfil_id === row.perfil_id)
         .map(({ region }) => region),

@@ -115,6 +115,11 @@ describe("describeNotification de un partido", () => {
     ["resultado_reportado", "Tu rival reportó Lobos contra Osos en Copa. Reporta tu resultado."],
     ["partido_en_revision", "Lobos contra Osos en Copa necesita que un admin lo revise."],
     ["partido_resuelto", "Un admin resolvió Lobos contra Osos en Copa."],
+    ["partido_apelado", "Apelaron Lobos contra Osos en Copa. Revisa la apelación."],
+    [
+      "partido_apelacion_resuelta",
+      "Un admin respondió tu apelación de Lobos contra Osos en Copa.",
+    ],
   ] as const)("%s", (type, text) => {
     expect(
       describeNotification({ type, match, ref: "copa/partidos/7" }),
@@ -126,6 +131,40 @@ describe("describeNotification de un partido", () => {
       text: "Uno de tus partidos está listo.",
       status: null,
     });
+  });
+});
+
+describe("describeNotification del buscador de duo", () => {
+  it.each([
+    ["duo_postulacion", "Ana se postuló a tu anuncio de duo."],
+    ["duo_aceptada", "Ana aceptó tu postulación de duo. Ya puedes ver su contacto."],
+    ["duo_rechazada", "Ana rechazó tu postulación de duo."],
+  ] as const)("%s", (type, text) => {
+    expect(describeNotification({ type, player: "Ana" })).toEqual({ text, status: null });
+  });
+
+  it("sin el jugador, un texto general", () => {
+    expect(describeNotification({ type: "duo_aceptada", player: null }).text).toBe(
+      "Aceptaron una de tus postulaciones de duo.",
+    );
+  });
+});
+
+describe("describeNotification de soporte", () => {
+  it.each([
+    ["ticket_nuevo", "Nuevo ticket de soporte: «No carga el torneo»."],
+    ["ticket_respondido", "Un admin respondió tu ticket «No carga el torneo»."],
+    ["ticket_cerrado", "Un admin cerró tu ticket «No carga el torneo»."],
+  ] as const)("%s", (type, text) => {
+    expect(
+      describeNotification({ type, subject: "No carga el torneo", ref: "4" }),
+    ).toEqual({ text, status: null });
+  });
+
+  it("sin el ticket, un texto general", () => {
+    expect(describeNotification({ type: "ticket_respondido", subject: null }).text).toBe(
+      "Un admin respondió uno de tus tickets.",
+    );
   });
 });
 
@@ -153,7 +192,12 @@ describe("notificationHref", () => {
     ["scrim_cancelada", undefined, "/scrims"],
     ["partido_listo", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["partido_resuelto", undefined, "/torneos"],
+    ["partido_apelado", "copa/partidos/7", "/torneos/copa/partidos/7"],
     ["premio_pagado", "copa", "/torneos/copa"],
+    ["duo_postulacion", undefined, "/duo/publicar"],
+    ["duo_aceptada", undefined, "/duo"],
+    ["ticket_respondido", "4", "/soporte/4"],
+    ["ticket_nuevo", undefined, "/soporte"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
   });

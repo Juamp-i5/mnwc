@@ -77,7 +77,8 @@ test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
 }) => {
   const { page, username } = await newPlayer();
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: username }).click();
+  await page.getByRole("banner").getByRole("button", { name: /Menú de cuenta/ }).click();
+  await page.getByRole("menuitem", { name: "Mi perfil" }).click();
   await expect(page).toHaveURL(`/jugadores/${username}`);
   await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
 
@@ -88,7 +89,7 @@ test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
 
-  await page.getByRole("link", { name: "Volver a mi perfil" }).click();
+  await page.getByRole("link", { name: "Ver mi perfil" }).click();
   await expect(page).toHaveURL(`/jugadores/${username}`);
   await expect(page.getByRole("link", { name: /Kick/ })).toHaveAttribute(
     "href",

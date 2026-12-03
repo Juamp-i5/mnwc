@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Archivo, Bungee } from "next/font/google";
+import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteFooter } from "@/components/site-footer";
 import { site } from "@/lib/site-content";
+import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 
 function getBaseUrl() {
@@ -28,17 +29,8 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
-// Archivo para leer y operar; Bungee, de letrero, solo para rótulos.
-const archivo = Archivo({
+const inter = Inter({
   variable: "--font-sans",
-  display: "swap",
-  subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-});
-
-const bungee = Bungee({
-  variable: "--font-display",
-  weight: "400",
   display: "swap",
   subsets: ["latin", "latin-ext"],
 });
@@ -51,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body
-        className={`${archivo.variable} ${bungee.variable} font-sans antialiased`}
+        className={`${inter.variable} flex min-h-screen flex-col font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"
