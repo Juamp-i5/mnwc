@@ -11,6 +11,7 @@ import { CancelInvitation } from "@/components/invitation-actions";
 import { LogoForm } from "@/components/logo-form";
 import { MemberTools } from "@/components/member-tools";
 import { MembershipFields } from "@/components/membership-fields";
+import { LocalDate } from "@/components/local-time";
 import { SiteHeader } from "@/components/site-header";
 import { SocialLinkFields, SocialLinkList } from "@/components/social-links";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,9 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { getSession } from "@/lib/auth/session";
 import { getServers } from "@/lib/servers";
+import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
+import { getTeamSummaries } from "@/lib/teams/summary";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { STARTERS } from "@/lib/tournaments/registration";
 import { formatMembership } from "@/lib/teams/format";
@@ -91,6 +94,7 @@ async function TeamContent({ params }: { params: Params }) {
       </div>
       {!team.isDissolved && <SocialLinkList links={team.links} />}
       {!team.isDissolved && <Coverage team={team} />}
+      <Reviews teamId={team.id} />
       {!team.isDissolved && (
         <section aria-labelledby="roster" className="grid gap-3">
           <h2 id="roster" className="text-xl font-semibold">
@@ -141,6 +145,51 @@ async function TeamContent({ params }: { params: Params }) {
       )}
       {me?.canManage && <ManagerTools team={team} isOwner={me.isOwner} />}
     </>
+  );
+}
+
+/** Su calificación de scrims y las reseñas que recibió. */
+async function Reviews({ teamId }: { teamId: number }) {
+  const [summaries, reviews] = await Promise.all([
+    getTeamSummaries([{ id: teamId }]),
+    getTeamReviews(teamId),
+  ]);
+  const summary = summaries.get(teamId);
+  return (
+    <section aria-labelledby="calificacion" className="grid gap-3">
+      <h2 id="calificacion" className="text-xl font-semibold">
+        Calificación en scrims
+      </h2>
+      <p className="text-muted-foreground">
+        {summary?.rating != null
+          ? `${summary.rating.toFixed(1)} de 10, de ${summary.reviews} ${summary.reviews === 1 ? "reseña" : "reseñas"}.`
+          : "Todavía no lo califica ningún equipo."}
+        {summary?.averageRank && ` Rango promedio: ${summary.averageRank.name}.`}
+      </p>
+      {reviews.length > 0 && (
+        <ul className="divide-y rounded-xl border">
+          {reviews.map(({ id, score, comment, createdAt, author }) => (
+            <li key={id} className="grid gap-1 p-4">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span>
+                  <Link
+                    href={`/equipos/${author.slug}`}
+                    className="font-semibold underline-offset-4 hover:underline"
+                  >
+                    {author.nombre}
+                  </Link>{" "}
+                  · <span className="font-semibold">{score} de 10</span>
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  <LocalDate iso={createdAt} />
+                </span>
+              </p>
+              {comment && <p className="break-words text-muted-foreground">{comment}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

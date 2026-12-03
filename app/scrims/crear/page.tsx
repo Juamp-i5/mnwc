@@ -67,6 +67,11 @@ async function PublishForm() {
         </fieldset>
       )}
       <DateTimeField name="inicio_en" label="Fecha y hora de inicio" />
+      <DateTimeField
+        name="fin_en"
+        label="Hasta (opcional, para una franja como de 5 a 6 pm)"
+        optional
+      />
       <SelectField
         name="formato"
         label="Formato"

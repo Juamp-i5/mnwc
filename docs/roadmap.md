@@ -19,7 +19,7 @@ Resolver antes de construir la función correspondiente.
 | Avatar, nacionalidad, región, idiomas en el perfil | Resuelto: públicos (30 nov 2026) | Pregunta 28 |
 | Fecha de nacimiento y celular | Resuelto: opcionales y privados, solo los ve el dueño (30 nov 2026) | Pregunta 2 |
 | Check-in y apelaciones de partidos | 15 min para empezar; un admin decide si los reportes no coinciden | Partidos |
-| Scrims con contrapropuesta y calificación 0–10 | Publica, acepta otro capitán, confirma el anfitrión | Scrims |
+| Scrims con contrapropuesta y calificación 0–10 | Resuelto: con contrapropuesta y calificaciones (30 nov 2026) | Scrims |
 | Roles de juego (top, jungla…) y de organización (propietario, manager) | Resuelto: propietario, manager y la etiqueta de capitán (30 nov 2026) | Base de datos |
 
 ## Funciones

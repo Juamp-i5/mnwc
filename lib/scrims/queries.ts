@@ -9,7 +9,7 @@ const LIST_LIMIT = 50;
 const ACTIVE: ScrimState[] = ["disponible", "tomada", "confirmada"];
 
 const COLUMNS =
-  "id, inicio_en, formato, servidor, estado, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division), ofrecidos:scrims_servidores(servidor)";
+  "id, inicio_en, fin_en, formato, servidor, estado, propuesta_inicio_en, propuesta_fin_en, propuesta_formato, equipo_anfitrion_id, equipo_rival_id, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre, slug), rival:equipos!scrims_equipo_rival_id_fkey(nombre, slug), rango_min:rangos!scrims_rango_min_id_fkey(liga, division), rango_max:rangos!scrims_rango_max_id_fkey(liga, division), ofrecidos:scrims_servidores(servidor)";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer las scrims", { cause: error });
@@ -20,7 +20,11 @@ type Team = { nombre: string; slug: string };
 type Row = {
   id: number;
   inicio_en: string;
+  fin_en: string | null;
   formato: string;
+  propuesta_inicio_en: string | null;
+  propuesta_fin_en: string | null;
+  propuesta_formato: string | null;
   servidor: string | null;
   estado: string;
   equipo_anfitrion_id: number;
@@ -37,7 +41,18 @@ function toScrim(row: Row) {
   return {
     id: row.id,
     startsAt: row.inicio_en,
+    /** Fin de la franja, si la hay. */
+    endsAt: row.fin_en,
     format: row.formato as ScrimFormat,
+    /** Lo que propuso quien la aceptó, mientras el anfitrión responde. */
+    proposal:
+      row.propuesta_inicio_en || row.propuesta_fin_en || row.propuesta_formato
+        ? {
+            startsAt: row.propuesta_inicio_en,
+            endsAt: row.propuesta_fin_en,
+            format: row.propuesta_formato as ScrimFormat | null,
+          }
+        : null,
     /** Donde se juega; nulo mientras se busque en varios. */
     server: row.servidor,
     offeredServers: row.ofrecidos.map(({ servidor }) => servidor).toSorted(),
@@ -124,3 +139,37 @@ export async function getScrimContact(id: number) {
   };
 }
 
+
+/** Las calificaciones que se dieron en esta scrim: quién calificó a quién. */
+export async function getScrimReviews(scrimId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("resenas_scrims")
+    .select("equipo_id, puntaje, comentario")
+    .eq("scrim_id", scrimId);
+  if (error) fail(error);
+  return data.map(({ equipo_id, puntaje, comentario }) => ({
+    teamId: equipo_id,
+    score: puntaje,
+    comment: comentario,
+  }));
+}
+
+/** Las calificaciones que recibió un equipo, de la más nueva a la más vieja. */
+export async function getTeamReviews(teamId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("resenas_scrims")
+    .select("id, puntaje, comentario, creado_en, autor:equipos!resenas_scrims_equipo_id_fkey(nombre, slug)")
+    .eq("equipo_calificado_id", teamId)
+    .order("creado_en", { ascending: false })
+    .limit(LIST_LIMIT);
+  if (error) fail(error);
+  return data.map((row) => ({
+    id: row.id,
+    score: row.puntaje,
+    comment: row.comentario,
+    createdAt: row.creado_en,
+    author: row.autor,
+  }));
+}

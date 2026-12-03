@@ -1,9 +1,17 @@
 // Aparte de schemas.ts para que el navegador no cargue Zod.
 
+/** Los de scrims_formato_ck: mejor de 1 a 7, o de 2 a 7 partidas. */
 export const SCRIM_FORMATS = {
   BO1: "Mejor de 1",
   BO3: "Mejor de 3",
   BO5: "Mejor de 5",
+  BO7: "Mejor de 7",
+  P2: "2 partidas",
+  P3: "3 partidas",
+  P4: "4 partidas",
+  P5: "5 partidas",
+  P6: "6 partidas",
+  P7: "7 partidas",
 } as const;
 
 export type ScrimFormat = keyof typeof SCRIM_FORMATS;
@@ -60,6 +68,8 @@ export function scrimView(
     canCancel:
       role !== null && (state === "confirmada" || (isPending && isUpcoming)),
     showContact: role !== null && (state === "confirmada" || state === "jugada"),
+    // Cada equipo califica al otro una vez; la base revisa que no repita.
+    canRate: role !== null && state === "jugada",
   };
 }
 
