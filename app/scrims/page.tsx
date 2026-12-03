@@ -145,10 +145,9 @@ export default function ScrimsPage({
         <div className="grid gap-2">
           <h1 className="text-3xl font-bold">Scrims</h1>
           <p className="text-muted-foreground">
-            Partidas de práctica entre equipos del mismo servidor. El
-            propietario o un manager publican la fecha y otro equipo la acepta;
-            cuando el anfitrión confirma, cada uno ve el Discord del otro para
-            organizarse.
+            Partidas de práctica entre equipos. El propietario o un manager publican la fecha y
+            otro la acepta; cuando el anfitrión confirma, cada uno ve el
+            Discord del otro para organizarse.
           </p>
         </div>
         <Suspense fallback={<p>Cargando…</p>}>
