@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { invitationSchema, memberRoleSchema, teamSchema } from "@/lib/teams/schemas";
+import {
+  invitationSchema,
+  memberRoleSchema,
+  renameTeamSchema,
+  teamSchema,
+} from "@/lib/teams/schemas";
 
 const team = { nombre: "Lobos", tipo: "titular", rol_juego: "mid" };
 const invitation = {
@@ -34,6 +39,18 @@ describe("teamSchema", () => {
   ])("rechaza %j", (change, message) => {
     const result = teamSchema.safeParse({ ...team, ...change });
     expect(firstMessage(result)).toContain(message);
+  });
+});
+
+describe("renameTeamSchema", () => {
+  it("limpia el nombre nuevo y valida su largo como al crear", () => {
+    expect(renameTeamSchema.parse({ equipo_id: "7", nombre: "  Lobos  " })).toEqual({
+      equipo_id: 7,
+      nombre: "Lobos",
+    });
+    expect(
+      firstMessage(renameTeamSchema.safeParse({ equipo_id: "7", nombre: "ab" })),
+    ).toBe("El nombre debe tener entre 3 y 40 caracteres.");
   });
 });
 

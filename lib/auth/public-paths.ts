@@ -9,6 +9,7 @@ export function isPublicPath(pathname: string): boolean {
     "/torneos",
     "/scrims",
     "/ranking",
+    "/soloq",
     "/salon-de-la-fama",
     "/fichajes",
     "/duo",

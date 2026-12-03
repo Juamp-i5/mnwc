@@ -13,6 +13,7 @@ import {
   idSchema,
   invitationSchema,
   inviteCodeSchema,
+  renameTeamSchema,
   teamSchema,
 } from "@/lib/teams/schemas";
 
@@ -194,4 +195,24 @@ export async function joinWithLink(
 
   revalidatePath("/", "layout");
   redirect(`/equipos/${slug}`);
+}
+
+/** Cambia el nombre; la dirección del equipo sigue igual. */
+export async function renameTeam(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = renameTeamSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cambiar_nombre_equipo", {
+    p_equipo_id: parsed.data.equipo_id,
+    p_nombre: parsed.data.nombre,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Nombre guardado." };
 }

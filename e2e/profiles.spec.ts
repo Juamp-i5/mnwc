@@ -131,6 +131,7 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await data.getByLabel("Servidor principal").selectOption("LAN");
   await pick(data, "Idiomas", "Español");
   await pick(data, "Idiomas", "Inglés");
+  await pick(data, "Idiomas", "Portugués");
   await data.getByLabel("Fecha de nacimiento", { exact: true }).fill("2008-05-20");
   await data.getByLabel("Celular").fill("5512345678");
   await data.getByRole("button", { name: "Guardar datos" }).click();
@@ -174,7 +175,9 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await expect(facts).not.toContainText("LAN");
   const details = visitor.getByRole("region", { name: "Datos" });
   await expect(details).toContainText("LAN");
-  await expect(details).toContainText("Español, Inglés");
+  // Hasta dos idiomas y «+N»; la lista completa queda para lectores de pantalla.
+  await expect(details).toContainText("Español, Inglés +1");
+  await expect(details).toContainText("Español, Inglés y Portugués");
   const photo = visitor.getByRole("img", { name: `Foto de ${username}` });
   await expect(photo).toBeVisible();
   // Se guardó el recorte, no la original: 150 px de alto con zoom 1.25.

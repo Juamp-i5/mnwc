@@ -7,6 +7,7 @@ import {
   createInviteLink,
   disableInviteLink,
   invitePlayer,
+  renameTeam,
   updateTeamDetails,
 } from "@/app/equipos/actions";
 import { dissolveTeam, updateLogo } from "@/app/equipos/admin-actions";
@@ -213,6 +214,29 @@ async function ManagerTools({
             </Link>
           </Button>
         </div>
+      </FormSection>
+      <FormSection
+        id="nombre"
+        title="Nombre del equipo"
+        description="Se ve en todo el sitio. La dirección de la página del equipo no cambia."
+      >
+        <ActionForm action={renameTeam} submitLabel="Guardar nombre">
+          <input type="hidden" name="equipo_id" value={team.id} />
+          <div className="grid gap-2">
+            <Label htmlFor="nombre_equipo">Nombre</Label>
+            <Input
+              // Vuelve a montarse con el nombre guardado.
+              key={team.name}
+              id="nombre_equipo"
+              name="nombre"
+              defaultValue={team.name}
+              autoComplete="off"
+              required
+              minLength={3}
+              maxLength={40}
+            />
+          </div>
+        </ActionForm>
       </FormSection>
       <FormSection
         id="datos"

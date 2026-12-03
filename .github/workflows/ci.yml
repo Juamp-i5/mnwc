@@ -78,8 +78,9 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      # Supabase local: no usa secretos ni el proyecto remoto.
-      - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # Supabase local: no usa secretos ni el proyecto remoto. Mailpit se queda:
+      # e2e/email.spec.ts lee ahí el enlace para entrar por correo.
+      - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - run: npm run test:e2e
 
