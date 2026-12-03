@@ -3,6 +3,8 @@ import { type DuoRole } from "@/lib/duo/options";
 import { AVATAR_BUCKET } from "@/lib/profile/avatar";
 import { createClient } from "@/lib/supabase/server";
 import { rankName } from "@/lib/tournaments/format";
+import { parseRecentGames } from "@/lib/riot/rules";
+import { winRate } from "@/lib/riot/ladder";
 
 const LIST_LIMIT = 50;
 
@@ -22,7 +24,7 @@ export type DuoFilters = {
 };
 
 const AD_FIELDS =
-  "id, perfil_id, rol, roles_buscados, microfono, nota, vence_en, actualizado_en, perfiles!inner(nombre_usuario, avatar_ruta, anonimizado_en), cuentas_riot!inner(nombre_juego, etiqueta, region, rango_id, rangos(liga, division))";
+  "id, perfil_id, rol, roles_buscados, microfono, nota, vence_en, actualizado_en, perfiles!inner(nombre_usuario, avatar_ruta, anonimizado_en), cuentas_riot!inner(nombre_juego, etiqueta, region, rango_id, victorias, derrotas, partidas_recientes, rangos(liga, division))";
 
 /** Anuncios vigentes, del más reciente al más viejo. */
 export async function getDuoAds(filters: DuoFilters = {}) {
@@ -62,6 +64,14 @@ export async function getDuoAds(filters: DuoFilters = {}) {
     rank: row.cuentas_riot.rangos
       ? rankName(row.cuentas_riot.rangos)
       : "Sin clasificar",
+    winRate: winRate(row.cuentas_riot.victorias, row.cuentas_riot.derrotas),
+    games:
+      row.cuentas_riot.victorias !== null && row.cuentas_riot.derrotas !== null
+        ? row.cuentas_riot.victorias + row.cuentas_riot.derrotas
+        : null,
+    wins: row.cuentas_riot.victorias,
+    losses: row.cuentas_riot.derrotas,
+    recent: parseRecentGames(row.cuentas_riot.partidas_recientes),
     // Los CHECK de la base garantizan estos valores.
     role: row.rol as DuoRole,
     wanted: row.roles_buscados as DuoRole[],
