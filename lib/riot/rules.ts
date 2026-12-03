@@ -106,3 +106,78 @@ export function soloStats(entries: { queueType: string }[]): SoloStats | null {
   const { leaguePoints, wins, losses } = soloNumbersSchema.parse(entry);
   return { rank, points: leaguePoints ?? null, wins: wins ?? null, losses: losses ?? null };
 }
+
+export type ChampionStats = { champion: string; games: number; wins: number };
+
+/**
+ * Los campeones más jugados en esas partidas (de la más reciente a la más
+ * vieja), con partidas y victorias. En empate, el que jugó más recientemente.
+ */
+export function recentChampions(
+  games: { champion: string; win: boolean }[],
+  max = 3,
+): ChampionStats[] {
+  const byChampion = new Map<string, ChampionStats>();
+  for (const { champion, win } of games) {
+    const stats = byChampion.get(champion) ?? { champion, games: 0, wins: 0 };
+    stats.games += 1;
+    if (win) stats.wins += 1;
+    byChampion.set(champion, stats);
+  }
+  // sort es estable: en empate queda el orden de aparición.
+  return [...byChampion.values()].sort((a, b) => b.games - a.games).slice(0, max);
+}
+
+export type GameStats = {
+  champion: string;
+  win: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+};
+
+export type RecentGames = {
+  games: number;
+  champions: ChampionStats[];
+  kda: { kills: number; deaths: number; assists: number } | null;
+  /** Victorias seguidas (positiva) o derrotas seguidas (negativa). */
+  streak: number;
+};
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Resumen de sus últimas partidas (de la más reciente a la más vieja): los
+ * campeones más jugados, el KDA promedio y la racha actual.
+ */
+export function summarizeGames(games: GameStats[]): RecentGames {
+  if (games.length === 0) return { games: 0, champions: [], kda: null, streak: 0 };
+  const average = (key: "kills" | "deaths" | "assists") =>
+    oneDecimal(games.reduce((sum, game) => sum + game[key], 0) / games.length);
+  const run = games.findIndex(({ win }) => win !== games[0].win);
+  const length = run === -1 ? games.length : run;
+  return {
+    games: games.length,
+    champions: recentChampions(games),
+    kda: { kills: average("kills"), deaths: average("deaths"), assists: average("assists") },
+    streak: games[0].win ? length : -length,
+  };
+}
+
+const atLeast = (min: number) => z.number().int().min(min);
+const recentGamesSchema = z.object({
+  games: atLeast(0),
+  champions: z.array(
+    z.object({ champion: z.string().min(1), games: atLeast(1), wins: atLeast(0) }),
+  ),
+  kda: z
+    .object({ kills: z.number().min(0), deaths: z.number().min(0), assists: z.number().min(0) })
+    .nullable(),
+  streak: z.number().int(),
+});
+
+/** El resumen guardado en la cuenta; algo inválido queda como sin partidas. */
+export function parseRecentGames(value: unknown): RecentGames {
+  const parsed = recentGamesSchema.safeParse(value);
+  return parsed.success ? parsed.data : { games: 0, champions: [], kda: null, streak: 0 };
+}

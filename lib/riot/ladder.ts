@@ -13,3 +13,15 @@ export function winRate(wins: number | null, losses: number | null): number | nu
   if (wins === null || losses === null || wins + losses === 0) return null;
   return Math.round((wins / (wins + losses)) * 100);
 }
+
+/** (asesinatos + asistencias) / muertes; sin muertes, "Perfecto". */
+export function kdaRatio(kda: { kills: number; deaths: number; assists: number }): string {
+  if (kda.deaths === 0) return "Perfecto";
+  return ((kda.kills + kda.assists) / kda.deaths).toFixed(2);
+}
+
+/** La racha, solo si es de dos o más; positiva son victorias. */
+export function streakLabel(streak: number): string | null {
+  if (Math.abs(streak) < 2) return null;
+  return `${Math.abs(streak)} ${streak > 0 ? "victorias" : "derrotas"} seguidas`;
+}

@@ -9,6 +9,7 @@ import { riotIdSchema } from "@/lib/riot/rules";
 import { isServerCode } from "@/lib/riot/servers";
 import { canRefreshRank, RANK_REFRESH_MINUTES } from "@/lib/riot/ladder";
 import {
+  findRecentGames,
   getRankId,
   getRiotApi,
   isRiotEnabled,
@@ -120,7 +121,10 @@ async function linkIfIconMatches(userId: string, pending: PendingAccount) {
     .select("id")
     .eq("puuid", pending.puuid)
     .single();
-  if (account) await saveSoloStats(account.id, stats.data).catch(() => undefined);
+  if (account) {
+    const recent = await findRecentGames(pending.puuid, pending.region);
+    await saveSoloStats(account.id, stats.data, recent).catch(() => undefined);
+  }
   return true;
 }
 
@@ -197,7 +201,8 @@ export async function refreshRiotRank(
 
   const stats = await getRiotApi().findSoloStats(account.puuid, account.region);
   if (!stats.ok) return { error: failureMessage(stats.reason, FAILURES.unavailable) };
-  await saveSoloStats(account.id, stats.data);
+  const recent = await findRecentGames(account.puuid, account.region);
+  await saveSoloStats(account.id, stats.data, recent);
 
   revalidatePath("/", "layout");
   return { success: "Rango actualizado." };
