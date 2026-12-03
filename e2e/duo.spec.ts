@@ -45,7 +45,7 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
     .getByRole("region", { name: "Buscan duo" })
     .getByRole("row")
     .filter({ hasText: host.username });
-  await hostCard.getByRole("button", { name: `Postularte con ${host.username}` }).click();
+  await hostCard.getByRole("button", { name: `Postularme con ${host.username}` }).click();
   const apply = guest.page.getByRole("dialog", { name: `Postularte con ${host.username}` });
   await apply.getByRole("textbox", { name: "Nota (opcional)" }).fill("Soy support");
   await apply.getByRole("button", { name: "Enviar postulación" }).click();
