@@ -381,7 +381,7 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           <CheckboxGroup
             name="servidores"
             legend="Servidores"
-            hint="Donde juega el equipo: al menos uno. Las scrims se juegan entre equipos del mismo servidor; los torneos, por ahora, solo en LAN."
+            hint="Donde juega el equipo: al menos uno. En cada scrim, los equipos acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN."
             options={servers.map(({ code, name }) => [
               code,
               <span key={code}>
