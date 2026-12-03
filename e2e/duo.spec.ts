@@ -32,9 +32,9 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
   // Sin sesión se ve con los filtros.
   await visitor.goto("/duo?busca=support");
   const ads = visitor.getByRole("region", { name: "Buscan duo" });
-  const card = ads.getByRole("listitem").filter({ hasText: host.username });
+  const card = ads.getByRole("row").filter({ hasText: host.username });
   await expect(card).toContainText("Prueba#LAN");
-  await expect(card).toContainText("Con micrófono");
+  await expect(card.getByRole("img", { name: "Con micrófono" })).toBeVisible();
   await expect(card).toContainText("Juego de noche");
   await visitor.goto("/duo?busca=top");
   await expect(ads.getByRole("link", { name: host.username })).toHaveCount(0);
@@ -43,14 +43,14 @@ test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async
   await guest.page.goto("/duo?busca=support");
   const hostCard = guest.page
     .getByRole("region", { name: "Buscan duo" })
-    .getByRole("listitem")
+    .getByRole("row")
     .filter({ hasText: host.username });
-  await hostCard.getByText(`Postularte con ${host.username}`).click();
-  await hostCard
-    .getByRole("textbox", { name: "Nota (opcional)" })
-    .fill("Soy support");
-  await hostCard.getByRole("button", { name: "Enviar postulación" }).click();
-  await expect(hostCard.getByText("Postulación enviada.")).toBeVisible();
+  await hostCard.getByRole("button", { name: `Postularme con ${host.username}` }).click();
+  const apply = guest.page.getByRole("dialog", { name: `Postularte con ${host.username}` });
+  await apply.getByRole("textbox", { name: "Nota (opcional)" }).fill("Soy support");
+  await apply.getByRole("button", { name: "Enviar postulación" }).click();
+  await expect(apply).toBeHidden();
+  await expect(hostCard).toContainText("Tu postulación: Pendiente");
 
   // Quien publicó la acepta y ve su contacto.
   await host.page.goto("/duo/publicar");

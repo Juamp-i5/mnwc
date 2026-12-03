@@ -107,7 +107,7 @@ test("inscrito, ni se repite ni se disuelve ni se desvincula la cuenta", async (
 
   await openRegistration(page, tournament.path);
   await expect(text(page, "Ya está inscrito.")).toBeVisible();
-  await page.goto(team.path);
+  await page.goto(`${team.path}/editar`);
   await page.getByRole("button", { name: "Disolver equipo" }).click();
   const dialog = page.getByRole("dialog", { name: "¿Disolver el equipo?" });
   await dialog.getByLabel("Escribe el nombre del equipo").fill(team.name);

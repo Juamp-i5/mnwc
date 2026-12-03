@@ -77,6 +77,7 @@ Inter en todo el sitio. Títulos de página en 30 px y negrita; títulos de secc
 - `TeamBadge`: logo del equipo o sus iniciales.
 - `RoleIcon`: íconos de posición del cliente de LoL (CommunityDragon), pintados con `currentColor`.
 - `Flag`: bandera del país en SVG (paquete `flag-icons`, MIT), siempre con el nombre del país escrito al lado o como etiqueta.
-- `SocialLinkList`: logos oficiales de cada red (paquete `simple-icons`, CC0) en botones de 40 px; el usuario va en el `title` y en texto para lectores.
+- `SocialLinkList`: logos oficiales de cada red (paquete `simple-icons`, CC0), sin recuadro y separados por «·», en áreas de 40 px que se iluminan al pasar el mouse; el usuario va en el `title` y en texto para lectores.
+- Banner del perfil (dirección A, 2 dic 2026): foto, nombre y una línea con nacionalidad · equipo principal · rol principal · fecha de nacimiento y edad (solo si el jugador lo activa), separados por `DotSeparator`; debajo, las redes.
 - `RoleTags`: roles como etiquetas con su ícono de posición; en Fichajes van numerados por prioridad.
 - `DetailColumns` y `DetailList`: páginas de detalle en dos columnas, con los datos fijos a la derecha.

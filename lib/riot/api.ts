@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { soloRank, type RiotId } from "@/lib/riot/rules";
-import { RIOT_PLATFORMS, type ServerCode } from "@/lib/riot/servers";
+import { type GameStats, soloStats, summarizeGames, type RiotId } from "@/lib/riot/rules";
+import { RIOT_PLATFORMS, RIOT_REGIONS, type ServerCode } from "@/lib/riot/servers";
 
 export type RiotFailure = "not_found" | "busy" | "unavailable";
 export type RiotResult<T> =
@@ -17,7 +17,45 @@ const iconSchema = z
   .transform((summoner) => summoner.profileIconId);
 const rankSchema = z
   .array(z.looseObject({ queueType: z.string() }))
-  .transform(soloRank);
+  .transform(soloStats);
+
+const matchIdsSchema = z.array(z.string().min(1));
+
+const kills = z.number().int().min(0);
+
+/** De una partida, lo que hizo el jugador; null si no está en ella. */
+const matchSchema = (puuid: string) =>
+  z
+    .object({
+      info: z.object({
+        participants: z.array(
+          z.looseObject({
+            puuid: z.string(),
+            championName: z.string(),
+            win: z.boolean(),
+            kills,
+            deaths: kills,
+            assists: kills,
+          }),
+        ),
+      }),
+    })
+    .transform(({ info }): GameStats | null => {
+      const player = info.participants.find((row) => row.puuid === puuid);
+      return player
+        ? {
+            champion: player.championName,
+            win: player.win,
+            kills: player.kills,
+            deaths: player.deaths,
+            assists: player.assists,
+          }
+        : null;
+    });
+
+/** Partidas de SoloQ que se leen para los campeones recientes: una consulta cada una. */
+export const RECENT_MATCHES = 10;
+const SOLO_QUEUE = 420;
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
@@ -47,6 +85,9 @@ export function createRiotApi({
   const americas = local ?? "https://americas.api.riotgames.com";
   const platform = (server: ServerCode) =>
     local ?? `https://${RIOT_PLATFORMS[server]}.api.riotgames.com`;
+  // Las partidas se piden a la región del servidor (Match-v5).
+  const region = (server: ServerCode) =>
+    local ?? `https://${RIOT_REGIONS[server]}.api.riotgames.com`;
 
   // name identifica la llamada en el registro: la URL lleva datos del jugador.
   async function get<T>(
@@ -94,13 +135,35 @@ export function createRiotApi({
       );
     },
 
-    /** Rango de SoloQ; null si no está clasificado. */
-    findSoloRank(puuid: string, server: ServerCode) {
+    /** Rango de SoloQ con LP, victorias y derrotas; null si no está clasificado. */
+    findSoloStats(puuid: string, server: ServerCode) {
       return get(
         "rango",
         `${platform(server)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
         rankSchema,
       );
+    },
+
+    /**
+     * Resumen de sus últimas partidas de SoloQ: campeones, KDA y racha. Una
+     * consulta por partida, una tras otra, para no pasar el límite por segundo.
+     */
+    async findRecentGames(puuid: string, server: ServerCode) {
+      const matches = `${region(server)}/lol/match/v5/matches`;
+      const ids = await get(
+        "partidas",
+        `${matches}/by-puuid/${encodeURIComponent(puuid)}/ids?queue=${SOLO_QUEUE}&count=${RECENT_MATCHES}`,
+        matchIdsSchema,
+      );
+      if (!ids.ok) return ids;
+
+      const games: GameStats[] = [];
+      for (const id of ids.data) {
+        const game = await get("partida", `${matches}/${encodeURIComponent(id)}`, matchSchema(puuid));
+        if (!game.ok) return game;
+        if (game.data) games.push(game.data);
+      }
+      return { ok: true as const, data: summarizeGames(games) };
     },
   };
 }

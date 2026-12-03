@@ -30,7 +30,12 @@ import {
   languageName,
 } from "@/lib/profile/details";
 import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
-import { getMyDiscord, getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
+import {
+  getMyDiscord,
+  getMyEmail,
+  getProfileDetails,
+  getSocialLinks,
+} from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
 import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
@@ -39,12 +44,13 @@ export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers, listing, discord] = await Promise.all([
+  const [links, details, servers, listing, discord, email] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
     getMyListing(userId),
     getMyDiscord(userId),
+    getMyEmail(),
   ]);
   return (
     <FormPage
@@ -84,9 +90,10 @@ async function ProfileForm() {
               maxBytes={AVATAR_MAX_BYTES}
               id="avatar"
               label="Foto de perfil"
-              help="PNG, JPEG o WebP de hasta 1 MB. Es pública."
+              help="PNG, JPEG o WebP de hasta 10 MB. Al elegirla la recortas. Es pública."
               noun="foto"
               hasImage={details.avatarUrl !== null}
+              crop={{ aspect: 1, width: 400, round: true }}
             />
           </div>
         </div>
@@ -102,7 +109,7 @@ async function ProfileForm() {
       <FormSection
         id="datos"
         title="Datos"
-        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento y el celular solo los ves tú."
+        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas; el celular solo lo ves tú."
       >
         <ActionForm action={updateProfileDetails} submitLabel="Guardar datos">
           <FieldRow>
@@ -133,7 +140,7 @@ async function ProfileForm() {
           />
           <FieldRow>
             <div className="grid content-start gap-2">
-              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento (privada)</Label>
+              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
               <Input
                 id="fecha_nacimiento"
                 name="fecha_nacimiento"
@@ -141,6 +148,15 @@ async function ProfileForm() {
                 min="1900-01-01"
                 defaultValue={details.birthDate ?? ""}
               />
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="mostrar_nacimiento"
+                  defaultChecked={details.showBirthDate}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                Mostrar mi fecha de nacimiento y mi edad en mi perfil público
+              </label>
             </div>
             <div className="grid content-start gap-2">
               <Label htmlFor="celular">Celular (privado)</Label>
@@ -173,8 +189,8 @@ async function ProfileForm() {
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link href="/fichajes/publicar">
-              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar en Fichajes"}
+            <Link href="/fichajes/ficha">
+              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar mi ficha en Fichajes"}
             </Link>
           </Button>
           <Button asChild variant="outline">
@@ -188,6 +204,26 @@ async function ProfileForm() {
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
           <SocialLinkFields values={links} />
         </ActionForm>
+      </FormSection>
+
+      <FormSection
+        id="correo"
+        title="Correo electrónico"
+        description="Solo lo ven tú y los admins, para soporte."
+      >
+        {email.email ? (
+          <div className="grid gap-1">
+            <p className="break-all font-medium">{email.email}</p>
+            <p className="text-sm text-muted-foreground">
+              {email.source
+                ? `Es el de tu cuenta de ${email.source}.`
+                : "Es el de tu cuenta."}{" "}
+              También puedes entrar con un enlace a este correo desde «Entrar».
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Tu cuenta no tiene correo.</p>
+        )}
       </FormSection>
 
       <FormSection
