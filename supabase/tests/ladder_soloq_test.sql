@@ -69,7 +69,7 @@ reset role;
 select is((select concat_ws(' ', rango_id, puntos_liga, victorias, derrotas)
   from public.cuentas_riot where puuid = 'ladder-2'), '16 3 11 5', 'Con todos sus números');
 
-select ok(not has_function_privilege('anon', 'public.actualizar_rango_riot(bigint, smallint, smallint, integer, integer)', 'execute'),
+select ok(not has_function_privilege('anon', 'public.actualizar_rango_riot(bigint, smallint, smallint, integer, integer, jsonb)', 'execute'),
   'Anónimo no actualiza rangos');
 
 select * from finish();
