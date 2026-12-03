@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { getAvailableScrims, type Scrim } from "@/lib/scrims/queries";
 import { describeServers, SCRIM_FORMATS } from "@/lib/scrims/status";
 import { logoUrl } from "@/lib/storage-url";
-import { formatRankRange } from "@/lib/tournaments/format";
+import { RankRange } from "@/components/rank-label";
 
 const SHOWN = 5;
 
@@ -55,7 +55,7 @@ export async function OpenScrims() {
                   <td className="whitespace-nowrap px-3 py-3">
                     <LocalShortDateTime iso={scrim.startsAt} />
                   </td>
-                  <td className="px-3 py-3">{formatRankRange(scrim.minRank, scrim.maxRank)}</td>
+                  <td className="px-3 py-3"><RankRange min={scrim.minRank} max={scrim.maxRank} /></td>
                   <td className="whitespace-nowrap px-3 py-3">{SCRIM_FORMATS[scrim.format]}</td>
                   <td className="px-6 py-3">{describeServers(scrim)}</td>
                 </tr>

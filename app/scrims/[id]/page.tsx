@@ -28,7 +28,7 @@ import { describeServers, SCRIM_FORMATS, scrimView } from "@/lib/scrims/status";
 import { ID_PATTERN } from "@/lib/slug";
 import { getMyTeams } from "@/lib/teams/queries";
 import { getTeamSummaries, type TeamSummary } from "@/lib/teams/summary";
-import { formatRankRange } from "@/lib/tournaments/format";
+import { RankRange } from "@/components/rank-label";
 
 type Params = Promise<{ id: string }>;
 
@@ -174,7 +174,7 @@ async function ScrimContent({ params }: { params: Params }) {
                 {describeServers(scrim)}
               </Detail>
               <Detail label="Rango buscado">
-                {formatRankRange(scrim.minRank, scrim.maxRank)}
+                <RankRange min={scrim.minRank} max={scrim.maxRank} />
               </Detail>
             </DetailList>
           </section>

@@ -9,13 +9,13 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MembershipFields } from "@/components/membership-fields";
 import { type Position } from "@/lib/teams/positions";
-import { type GameRole, type MemberType } from "@/lib/teams/schemas";
+import { type GameRole, type RosterType } from "@/lib/teams/schemas";
 
 type MemberToolsProps = {
   teamId: number;
   userId: string;
   username: string;
-  type: MemberType;
+  type: RosterType;
   role: GameRole | null;
   position: Position | null;
   isCaptain: boolean;

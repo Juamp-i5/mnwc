@@ -16,7 +16,6 @@ import {
   formatEntryFee,
   formatPercent,
   formatPrizePool,
-  formatRankRange,
   hasPrizePool,
 } from "@/lib/tournaments/format";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +24,7 @@ import { getOpenAppeals } from "@/lib/tournaments/match-queries";
 import { getTournament } from "@/lib/tournaments/queries";
 import { FORMATS, SCHEDULES } from "@/lib/tournaments/options";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
+import { RankRange } from "@/components/rank-label";
 
 type Params = Promise<{ slug: string }>;
 
@@ -135,7 +135,7 @@ async function TournamentContent({ params }: { params: Params }) {
               )}
               <Detail label="Región">{tournament.region}</Detail>
               <Detail label="Rango">
-                {formatRankRange(tournament.minRank, tournament.maxRank)}
+                <RankRange min={tournament.minRank} max={tournament.maxRank} />
               </Detail>
               <Detail label="Equipos">
                 De {tournament.minimum} a {tournament.capacity}
