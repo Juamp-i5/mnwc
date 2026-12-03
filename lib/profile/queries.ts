@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { emailSource } from "@/lib/auth/email";
 import { PODIUM, sortAchievements } from "@/lib/profile/achievements";
 import { SOCIAL_NETWORK_KEYS, type SocialLinks } from "@/lib/profile/social";
 import { getLinkedAccounts } from "@/lib/riot/server";
@@ -8,6 +9,7 @@ import { sortLanguages } from "@/lib/profile/details";
 import { createClient } from "@/lib/supabase/server";
 import { formatMembership } from "@/lib/teams/format";
 import { LOGO_BUCKET } from "@/lib/teams/logo";
+import { describeExit, type ExitReason, toContract } from "@/lib/teams/contracts";
 import { describeTitles, type Position } from "@/lib/teams/positions";
 import { type GameRole, type RosterType } from "@/lib/teams/schemas";
 import { type Availability, type TransferRole } from "@/lib/transfers/options";
@@ -85,7 +87,7 @@ export const getPublicProfile = cache(async (username: string) => {
   if (error) fail(error);
   if (!profile) return null;
 
-  const [accounts, links, teams, podiums, listing, discord] = await Promise.all([
+  const [accounts, links, teams, podiums, listing, discord, contracts] = await Promise.all([
     getLinkedAccounts(profile.id),
     getSocialLinks(profile.id),
     supabase
@@ -113,11 +115,22 @@ export const getPublicProfile = cache(async (username: string) => {
       .maybeSingle(),
     // Público por decisión: el usuario de Discord vinculado.
     supabase.from("discord_perfiles").select("usuario").eq("perfil_id", profile.id).maybeSingle(),
+    // Públicos: los vigentes y los que ya terminaron.
+    supabase
+      .from("contratos_con_torneos")
+      .select(
+        "id, termina_el, torneos, torneos_jugados, salida_en, motivo_salida, antes_de_tiempo, equipos(nombre, slug)",
+      )
+      .eq("perfil_id", profile.id)
+      .order("inicia_en", { ascending: false }),
   ]);
   if (teams.error) fail(teams.error);
   if (podiums.error) fail(podiums.error);
   if (listing.error) fail(listing.error);
   if (discord.error) fail(discord.error);
+  if (contracts.error) fail(contracts.error);
+
+  const current = contracts.data.filter(({ salida_en }) => salida_en === null);
 
   return {
     username: profile.nombre_usuario,
@@ -150,7 +163,24 @@ export const getPublicProfile = cache(async (username: string) => {
         row.tipo as RosterType,
         row.rol_juego as GameRole | null,
       ),
+      contract: toContract(current.find(({ equipos }) => equipos?.slug === row.equipos.slug)),
     })),
+    // Los que ya terminaron, del más nuevo al más viejo.
+    pastContracts: contracts.data.flatMap((row) =>
+      row.salida_en === null || !row.equipos
+        ? []
+        : [
+            {
+              id: row.id,
+              team: row.equipos,
+              plan: { endsOn: row.termina_el, tournaments: row.torneos },
+              endedAt: row.salida_en,
+              // Los CHECK de la base garantizan estos valores.
+              exit: describeExit(row.motivo_salida as ExitReason, row.antes_de_tiempo === true),
+              early: row.antes_de_tiempo === true,
+            },
+          ],
+    ),
     achievements: sortAchievements(
       podiums.data.flatMap(({ inscripciones: entry }) =>
         entry.lugar === null
@@ -184,4 +214,29 @@ export async function getMyDiscord(userId: string) {
   const list = identities.data?.identities ?? [];
   const username = discord.data?.usuario ?? null;
   return { username, canUnlink: username !== null && list.length > 1 };
+}
+
+/**
+ * El correo de la cuenta y de qué proveedor viene. Privado: solo lo ve el
+ * jugador (y los admins, con correo_de_perfil).
+ */
+export async function getMyEmail() {
+  const supabase = await createClient();
+  const [user, identities] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.getUserIdentities(),
+  ]);
+  const email = user.data.user?.email;
+  return {
+    email: email ?? null,
+    source: emailSource(email, identities.data?.identities ?? []),
+  };
+}
+
+/** El correo de otro jugador; la base solo se lo da a un admin. */
+export async function getProfileEmail(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("correo_de_perfil", { p_perfil_id: userId });
+  if (error) fail(error);
+  return data;
 }

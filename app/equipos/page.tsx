@@ -7,6 +7,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { logoUrl } from "@/lib/storage-url";
 import { requireProfile } from "@/lib/auth/session";
+import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
 import { getMyInvitations, getMyTeams } from "@/lib/teams/queries";
@@ -28,7 +29,7 @@ async function Teams() {
             Te invitaron a un equipo
           </h2>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {invitations.map(({ id, team, type, role, note }) => (
+            {invitations.map(({ id, team, type, role, note, contract }) => (
               <li
                 key={id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary p-4"
@@ -45,6 +46,12 @@ async function Teams() {
                   <p className="text-sm text-muted-foreground">
                     {formatMembership(type, role)}
                   </p>
+                  {contract && (
+                    <p className="text-sm">
+                      Contrato {contractTerms(contract)}. Es informativo: puedes salir
+                      cuando quieras, pero si sales antes queda en tu perfil.
+                    </p>
+                  )}
                   {note && <p className="mt-1 break-words text-sm">«{note}»</p>}
                   </div>
                 </div>

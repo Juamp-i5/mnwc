@@ -13,6 +13,7 @@ import {
   idSchema,
   invitationSchema,
   inviteCodeSchema,
+  renameTeamSchema,
   teamSchema,
 } from "@/lib/teams/schemas";
 
@@ -51,7 +52,8 @@ export async function invitePlayer(
   const parsed = invitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { equipo_id, nombre_usuario, tipo, rol_juego, nota } = parsed.data;
+  const { equipo_id, nombre_usuario, tipo, rol_juego, nota, contrato_hasta, contrato_torneos } =
+    parsed.data;
   const supabase = await createClient();
   const { data: player } = await supabase
     .from("perfiles")
@@ -68,6 +70,8 @@ export async function invitePlayer(
     p_tipo: tipo,
     p_rol_juego: rol_juego,
     p_nota: nota ?? undefined,
+    p_contrato_hasta: contrato_hasta ?? undefined,
+    p_contrato_torneos: contrato_torneos ?? undefined,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -191,4 +195,24 @@ export async function joinWithLink(
 
   revalidatePath("/", "layout");
   redirect(`/equipos/${slug}`);
+}
+
+/** Cambia el nombre; la dirección del equipo sigue igual. */
+export async function renameTeam(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = renameTeamSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cambiar_nombre_equipo", {
+    p_equipo_id: parsed.data.equipo_id,
+    p_nombre: parsed.data.nombre,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Nombre guardado." };
 }

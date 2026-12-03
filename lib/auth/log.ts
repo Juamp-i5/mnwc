@@ -11,7 +11,7 @@ const MAX_LENGTH = 200;
  * muestra. Parte viene de la URL: se recorta y JSON escapa los saltos.
  */
 export function logAuthFailure(
-  step: "inicio" | "proveedor" | "canje" | "vincular" | "desvincular",
+  step: "inicio" | "proveedor" | "canje" | "vincular" | "desvincular" | "correo",
   { message, code, status }: AuthFailure,
 ) {
   const details = JSON.stringify({

@@ -29,6 +29,8 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
   // El admin lo ve en su lista y responde.
   await admin.page.goto("/soporte?estado=abierto");
   await admin.page.getByRole("link", { name: new RegExp(subject) }).click();
+  // Ve el correo de quien lo abrió, para responder por fuera si hace falta.
+  await expect(text(admin.page, `Correo de ${player.username}: ${player.email}`)).toBeVisible();
   await admin.page.getByLabel("Mensaje", { exact: true }).fill("Gracias, lo revisamos.");
   await admin.page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(text(admin.page, "Mensaje enviado.")).toBeVisible();
@@ -46,6 +48,7 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
     .getByRole("dialog", { name: "¿Cerrar el ticket?" })
     .getByRole("button", { name: "Cerrar ticket" })
     .click();
+  await expect(text(admin.page, "Este ticket está cerrado.")).toBeVisible();
   await player.page.reload();
   await expect(text(player.page, "Este ticket está cerrado.")).toBeVisible();
   await expect(player.page.getByRole("button", { name: "Enviar mensaje" })).toHaveCount(0);
