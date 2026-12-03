@@ -931,6 +931,9 @@ isOneToOne: false
 "actualizar_avatar":
 { Args: { "p_ruta"?: string }; Returns: undefined
                            },
+"actualizar_avatar":
+{ Args: { "p_ruta"?: string }; Returns: undefined
+                           },
 "actualizar_datos_equipo":
 { Args: { "p_enfoque": string,"p_equipo_id": number,"p_redes": Json,"p_servidores"?: (string)[],"p_tag": string }; Returns: undefined
                            },

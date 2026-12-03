@@ -308,8 +308,8 @@ async function ManagerTools({ team, isOwner }: { team: Team; isOwner: boolean })
           <fieldset className="grid gap-2" aria-describedby="servidores-ayuda">
             <legend className="mb-1 text-sm font-medium">Servidores</legend>
             <p id="servidores-ayuda" className="text-sm text-muted-foreground">
-              Donde juega el equipo: al menos uno. Las scrims se juegan entre
-              equipos del mismo servidor; los torneos, por ahora, solo en LAN.
+              Donde juega el equipo: al menos uno. En cada scrim, los equipos
+              acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN.
             </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
               {servers.map(({ code, name }) => (
