@@ -126,6 +126,12 @@ isOneToOne: false
       referencedRelation: "equipos"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "inscripciones_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
       foreignKeyName: "inscripciones_torneo_id_fkey"
       columns: ["torneo_id"]
 isOneToOne: false
@@ -196,6 +202,12 @@ isOneToOne: false
       referencedRelation: "equipos"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invitaciones_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
       foreignKeyName: "invitaciones_equipos_perfil_id_fkey"
       columns: ["perfil_id"]
 isOneToOne: false
@@ -227,6 +239,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "equipos"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jugadores_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
     },{
       foreignKeyName: "jugadores_equipos_perfil_id_fkey"
       columns: ["perfil_id"]
@@ -590,11 +608,23 @@ isOneToOne: false
       referencedRelation: "equipos"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "scrims_equipo_anfitrion_id_fkey"
+      columns: ["equipo_anfitrion_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
       foreignKeyName: "scrims_equipo_rival_id_fkey"
       columns: ["equipo_rival_id"]
 isOneToOne: false
       referencedRelation: "equipos"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scrims_equipo_rival_id_fkey"
+      columns: ["equipo_rival_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
     },{
       foreignKeyName: "scrims_rango_max_id_fkey"
       columns: ["rango_max_id"]
@@ -647,6 +677,14 @@ isOneToOne: false
             "clasificaciones": {
                   Row: {
                     "buchholz": number | null,"etapa_id": number,"ganados": number | null,"grupo": number | null,"juegos_contra": number | null,"juegos_favor": number | null,"jugados": number | null,"participante_id": number,"perdidos": number | null,"posicion": number | null,"puntos": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"estadisticas_equipos": {
+                  Row: {
+                    "campeonatos": number | null,"disuelto_en": string | null,"equipo_id": number,"ganadas": number | null,"jugadas": number | null,"logo_ruta": string | null,"nombre": string,"perdidas": number | null,"podios": number | null,"porcentaje_victorias": number | null,"region": string,"slug": string,"subcampeonatos": number | null,"terceros": number | null
                   }
                   ComputedFields: never
                   Relationships: [

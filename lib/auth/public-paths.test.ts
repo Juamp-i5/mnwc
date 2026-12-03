@@ -18,6 +18,8 @@ describe("isPublicPath", () => {
     "/torneos/copa-lan/partidos/7",
     "/jugadores/Lobo_1",
     "/jugadores/lobo.rojo-2",
+    "/ranking",
+    "/salon-de-la-fama",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -65,6 +67,8 @@ describe("isPublicPath", () => {
     "/jugadores/lobo%20rojo",
     `/jugadores/${"a".repeat(31)}`,
     "/jugadoresx",
+    "/ranking/x",
+    "/salon-de-la-fama/x",
   ])("%s exige sesión", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

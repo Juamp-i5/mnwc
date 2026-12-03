@@ -46,6 +46,9 @@ export function SiteHeader({
           <Button asChild size="sm" variant="ghost">
             <Link href="/scrims">Scrims</Link>
           </Button>
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/ranking">Ranking</Link>
+          </Button>
           <ThemeSwitcher />
           <Suspense>
             <SessionMenu checkRiot={checkRiot} />
