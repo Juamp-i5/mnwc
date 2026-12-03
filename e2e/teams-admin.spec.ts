@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page } from "@playwright/test";
 import { expect, test, text } from "./fixtures";
-import { createTeam, invite, type Player } from "./teams";
+import { createTeam, invite, openEdit, type Player } from "./teams";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -9,7 +9,7 @@ const PNG = Buffer.from(
 );
 const png = { name: "logo.png", mimeType: "image/png", buffer: PNG };
 
-/** Equipo con su propietario y un suplente, ambos en la página del equipo. */
+/** Equipo con su propietario en Editar equipo y un suplente en la página del equipo. */
 async function teamOfTwo(newPlayer: () => Promise<Player>) {
   const captain = await newPlayer();
   const member = await newPlayer();
@@ -19,25 +19,34 @@ async function teamOfTwo(newPlayer: () => Promise<Player>) {
   await member.page.goto("/equipos");
   await member.page.getByRole("button", { name: /^Aceptar/ }).click();
   await expect(text(member.page, "Te invitaron")).toBeHidden();
-  await captain.page.goto(team.path);
+  await captain.page.goto(`${team.path}/editar`);
   await member.page.goto(team.path);
   return { captain, member, team };
 }
 
+/** Su fila en la tabla del roster, que ve cualquiera. */
 function row(page: Page, username: string) {
   return page
     .getByRole("region", { name: "Roster" })
+    .getByRole("row")
+    .filter({ hasText: username });
+}
+
+/** Sus herramientas en «Miembros», que solo ven el propietario y los managers. */
+function tools(page: Page, username: string) {
+  return page
+    .getByRole("region", { name: "Miembros" })
     .getByRole("listitem")
     .filter({ hasText: username });
 }
 
 async function openTools(page: Page, username: string) {
-  await row(page, username).getByText(`Administrar a ${username}`).click();
+  await tools(page, username).getByText(`Administrar a ${username}`).click();
 }
 
 test("cambiar el rol de un jugador", async ({ newPlayer }) => {
   const { captain, member } = await teamOfTwo(newPlayer);
-  const memberRow = row(captain.page, member.username);
+  const memberRow = tools(captain.page, member.username);
   await openTools(captain.page, member.username);
 
   await expect(memberRow.getByLabel("Tipo")).toHaveValue("suplente");
@@ -51,9 +60,7 @@ test("cambiar el rol de un jugador", async ({ newPlayer }) => {
   await expect(memberRow.getByLabel("Rol de juego")).toHaveValue("adc");
 
   await member.page.reload();
-  await expect(row(member.page, member.username)).toContainText(
-    "Titular · ADC",
-  );
+  await expect(row(member.page, member.username)).toContainText(/ADC\s*Titular/);
 });
 
 test("retirar pide confirmar y se puede cancelar", async ({ newPlayer }) => {
@@ -71,18 +78,18 @@ test("retirar pide confirmar y se puede cancelar", async ({ newPlayer }) => {
   await open.click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(row(page, member.username)).toBeVisible();
+  await expect(tools(page, member.username)).toBeVisible();
 
   await open.click();
   await dialog.getByRole("button", { name: "Retirar" }).click();
-  await expect(row(page, member.username)).toBeHidden();
+  await expect(tools(page, member.username)).toBeHidden();
 
   await member.page.goto("/equipos");
   await expect(text(member.page, "Todavía no tienes equipos.")).toBeVisible();
 });
 
 test("salir del equipo", async ({ newPlayer }) => {
-  const { captain, member } = await teamOfTwo(newPlayer);
+  const { captain, member, team } = await teamOfTwo(newPlayer);
   await expect(
     captain.page.getByRole("button", { name: "Salir del equipo" }),
   ).toBeHidden();
@@ -95,7 +102,7 @@ test("salir del equipo", async ({ newPlayer }) => {
   await expect(member.page).toHaveURL("/equipos");
   await expect(text(member.page, "Todavía no tienes equipos.")).toBeVisible();
 
-  await captain.page.reload();
+  await captain.page.goto(team.path);
   await expect(row(captain.page, captain.username)).toBeVisible();
   await expect(row(captain.page, member.username)).toBeHidden();
 });
@@ -103,13 +110,14 @@ test("salir del equipo", async ({ newPlayer }) => {
 test("nombrar manager y pasar la propiedad", async ({ newPlayer }) => {
   const { captain, member } = await teamOfTwo(newPlayer);
   await openTools(captain.page, member.username);
-  await row(captain.page, member.username)
+  await tools(captain.page, member.username)
     .getByRole("button", { name: "Hacer manager" })
     .click();
-  await expect(row(captain.page, member.username)).toContainText("Manager");
+  await expect(tools(captain.page, member.username)).toContainText("Manager");
 
   // El manager administra, pero no al propietario ni el equipo entero.
   await member.page.reload();
+  await openEdit(member.page);
   await expect(
     member.page.getByRole("region", { name: "Invitar a un jugador" }),
   ).toBeVisible();
@@ -128,6 +136,8 @@ test("nombrar manager y pasar la propiedad", async ({ newPlayer }) => {
     .getByRole("button", { name: "Pasar la propiedad" })
     .click();
 
+  // Ya sin cargo, Editar equipo lo regresa a la página del equipo.
+  await expect(captain.page).toHaveURL(/\/equipos\/[^/]+$/);
   await expect(row(captain.page, member.username)).toContainText("Propietario");
   await expect(text(captain.page, "Ajustes del equipo")).toBeHidden();
   await expect(
@@ -166,6 +176,7 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
 }) => {
   const { page } = await newPlayer();
   const { name } = await createTeam(page);
+  await openEdit(page);
   const logo = page.getByRole("img", { name: `Logo de ${name}` });
   const field = page.getByLabel("Logo");
   const exists = async (url: string) =>
@@ -195,6 +206,7 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
 test("el logo rechaza SVG, más de 1 MB y vacío", async ({ newPlayer }) => {
   const { page } = await newPlayer();
   await createTeam(page);
+  await openEdit(page);
   const submit = page.getByRole("button", { name: "Subir logo" });
 
   await submit.click();
@@ -229,13 +241,13 @@ test("quien no administra no lo hace aunque tenga los formularios", async ({
   async function reopenAsCaptain() {
     await captain.context.clearCookies();
     await captain.context.addCookies(captainCookies);
-    await page.goto(team.path);
+    await page.goto(`${team.path}/editar`);
   }
 
   await openTools(page, member.username);
   await useMemberSession();
-  await row(page, member.username).getByLabel("Tipo").selectOption("titular");
-  await row(page, member.username)
+  await tools(page, member.username).getByLabel("Tipo").selectOption("titular");
+  await tools(page, member.username)
     .getByRole("button", { name: "Guardar rol" })
     .click();
   await expect(text(page, denied)).toBeVisible();
@@ -269,8 +281,8 @@ test("quien no administra no lo hace aunque tenga los formularios", async ({
   await expect(text(page, "No se pudo subir la imagen")).toBeVisible();
 
   await reopenAsCaptain();
-  await expect(row(page, captain.username)).toContainText("Capitán");
-  await expect(row(page, member.username)).toContainText("Suplente · Top");
+  await expect(tools(page, captain.username)).toContainText("Capitán");
+  await expect(tools(page, member.username)).toContainText("Suplente · Top");
   await expect(page.getByRole("img", { name: /^Logo de/ })).toHaveCount(0);
 });
 

@@ -25,3 +25,22 @@ export type ServerCode = keyof typeof RIOT_PLATFORMS;
 export function isServerCode(value: unknown): value is ServerCode {
   return typeof value === "string" && Object.hasOwn(RIOT_PLATFORMS, value);
 }
+
+/** Región de Riot de cada servidor: ahí se piden sus partidas (Match-v5). */
+export const RIOT_REGIONS: Record<ServerCode, "americas" | "europe" | "asia" | "sea"> = {
+  LAN: "americas",
+  LAS: "americas",
+  NA: "americas",
+  BR: "americas",
+  EUW: "europe",
+  EUNE: "europe",
+  TR: "europe",
+  ME: "europe",
+  RU: "europe",
+  KR: "asia",
+  JP: "asia",
+  OCE: "sea",
+  SEA: "sea",
+  TW: "sea",
+  VN: "sea",
+};

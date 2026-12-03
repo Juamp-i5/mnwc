@@ -99,6 +99,48 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Un jugador sigue entrando a un torneo con un solo equipo. Quien administra varios equipos puede inscribirlos todos en el mismo torneo, siempre que no juegue en más de uno (por ejemplo, como staff).
 - Los capitanes que había se volvieron propietarios.
 
+## Perfil del jugador (decidido con Carlos, 1 y 2 dic 2026)
+
+- Diseño A: banner con foto, nombre y una línea con nacionalidad · equipo principal · rol principal · fecha de nacimiento y edad; debajo, las redes (solo el ícono, separadas por «·»). Servidor, idiomas, roles y disponibilidad van en la sección "Datos", que se queda.
+- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
+- Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
+
+## Ladder de SoloQ y verificación de cuentas (2 dic 2026)
+
+- `/soloq` (pública, "SoloQ" en el menú): las cuentas clasificadas de los jugadores, por servidor, ordenadas por rango oficial de Riot y LP (sin MMR propio), con victorias, derrotas, % de victorias y fecha de actualización. Muestra los 100 mejores. La posición la calcula la vista `ladder_soloq`.
+- El rango, los LP, las victorias y las derrotas se guardan al vincular la cuenta y cuando el jugador pide "Actualizar rango" en Cuentas de Riot, como mucho cada 10 minutos por cuenta (límite de la clave personal: 100 consultas cada 2 minutos). Solo el servidor los escribe (`actualizar_rango_riot`).
+- Pendiente: "en partida" (consultar a cada jugador en cada visita agota la clave personal) y una actualización automática periódica, que conviene con la clave de producción.
+- Duo (2 dic 2026, inspirado en el ejemplo de Carlos): los anuncios van en una tabla con jugador (Riot ID, micrófono), rol, rango, roles que busca, campeones recientes con su % de victorias, barra de victorias y derrotas de SoloQ con su % y la racha (desde 2 seguidas), KDA promedio y su proporción, nota, antigüedad y "Postularme" (abre una ventana con la nota). Sin OpScore ni insignias MVP, que son de op.gg. Campeones, KDA y racha salen de sus últimas 10 partidas de SoloQ (Match-v5, una consulta por partida), leídas al vincular y al actualizar el rango, y se guardan en `cuentas_riot.partidas_recientes`. Íconos de Data Dragon (`lib/riot/champions.ts`).
+- Verificación: se queda el ícono de invocador mientras no haya RSO. Carlos pide la clave de producción con RSO en el Developer Portal; cuando llegue, "Vincular con Riot" reemplaza al ícono (decidido con Carlos, 2 dic 2026).
+
+## Correo de la cuenta (decidido con Carlos, 2 dic 2026)
+
+- El correo del perfil es el de la cuenta: el de Google o Discord con que entró. Se ve en Editar perfil, con el proveedor del que viene; no se escribe a mano.
+- Es privado: solo lo ven el jugador y los admins (en los tickets de soporte, con `correo_de_perfil`).
+- También sirve para entrar: en "Entrar" se pide un enlace a ese correo y abre la misma cuenta. Supuesto: solo para cuentas que ya existen (`shouldCreateUser: false`); las nuevas se crean con Google o Discord. El mensaje es el mismo exista o no la cuenta.
+- Producción: hay que activar el inicio por correo en Supabase (Authentication → Providers → Email), poner el dominio en las URL de redirección y configurar un servicio de envío (SMTP propio): el que trae Supabase solo manda unos pocos correos por hora.
+
+## Contratos al fichar (decidido con Carlos, 1 dic 2026)
+
+- Al invitar (por nombre o desde Fichajes), el equipo puede proponer un contrato hasta una fecha (incluida) o por un número de torneos (1 a 20), no los dos. El jugador lo ve en la invitación; al aceptar, empieza.
+- Son públicos y solo informativos: se ven en el roster (columna "Contrato") y en el perfil del jugador. El jugador puede salir cuando quiera.
+- Al dejar el equipo, el contrato se cierra con el motivo y si fue antes de cumplirse; el perfil lo muestra en "Contratos anteriores".
+- Supuestos: los torneos que cuentan son los finalizados que jugó con ese equipo desde que firmó (vista `contratos_con_torneos`; se calcula, no se guarda). Motivos: salió él, lo retiraron o el equipo se disolvió; solo el primero se muestra como "salió antes". Las invitaciones por enlace no llevan contrato. Un cambio de rol no lo cierra.
+
+## Perfil del equipo (decidido con Carlos, 2 dic 2026)
+
+- Diseño A: tarjeta con logo, tag, nombre, servidores · enfoque, redes y la reputación en scrims; pestañas Roster y Reputación (`?vista=reputacion`, la calificación promedio y las reseñas). Sin KDA ni estadísticas de partidas.
+- El roster es una tabla: jugador (foto, bandera, nombre y cargos), rol, lugar (titular, suplente, staff, sin asignar) y rango de SoloQ (el de su cuenta en el primer servidor del equipo o, sin ella, su mejor rango). Arriba, cuántos titulares tienen cuenta en cada servidor.
+- El propietario o un manager cambian el nombre del equipo en Editar equipo (2 dic 2026). Supuesto: la dirección (`/equipos/<slug>`) no cambia, para no romper enlaces compartidos; el nombre sigue sin repetirse entre equipos activos.
+- Administrar el equipo va en su propia página, `/equipos/<slug>/editar`, con el botón "Editar equipo" que solo ven el propietario y los managers: miembros (lugar, rol, capitán, managers, retirar, pasar la propiedad), invitaciones, enlace, anuncio de Fichajes, datos, logo y disolver. Quien no administra y la abre vuelve a la página del equipo.
+- Fuera por ahora: la pestaña "Torneos" del ejemplo (solo tendría estadísticas) y la fecha de entrada al equipo (cada cambio de rol abre una fila nueva, así que hoy sería la del último cambio).
+
+## Invitaciones por enlace (decidido con Carlos, 1 dic 2026)
+
+- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`). Sirve sin límite de usos y sin elegir tipo ni rol.
+- Quien entra con él queda **sin asignar**: está en el equipo, pero no cuenta como titular ni suplente (inscripciones, cuentas por servidor ni rango) hasta que el propietario o un manager le asignen tipo y rol.
+- Supuestos: el enlace no caduca; hay uno activo por equipo y crear otro desactiva el anterior; también se puede desactivar. La invitación por nombre de usuario se queda; si alguien con una invitación pendiente entra por el enlace, la invitación se cancela. Por ahora no se avisa al propietario cuando alguien entra: lo ve en el roster.
+
 ## Ranking y salón de la fama (30 nov 2026)
 
 - `/ranking` (series jugadas, ganadas y perdidas, % de victorias y podios; se ordena por columna y se busca por nombre) y `/salon-de-la-fama` (equipos con podio, por campeonatos; filtrable por torneo) son públicas.
@@ -136,7 +178,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso.
 - Aceptada la postulación, cada uno ve el usuario, el Riot ID en ese servidor y el Discord del otro, como en las scrims confirmadas.
 - Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
-- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+- Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
 
 ## Calendario (1 dic 2026)
 
@@ -182,7 +224,8 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Anuncio de equipo (uno por equipo): lo publica o retira el propietario o un manager. Roles buscados (de juego, coach, staff o manager), servidores, rango de SoloQ, idiomas y descripción con enlaces (solo http y https). Muestra el roster y la calificación del equipo. Se borra si el equipo se disuelve.
 - Ficha de jugador (una por jugador): roles en orden de prioridad (hasta tres), servidores, disponibilidad y nota. El rango, las cuentas y los idiomas salen de su perfil; el contacto, de su perfil público. Se borra si elimina su cuenta.
 - Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
-- Pendiente: campeones recientes y winrate (necesitan la clave de producción de Riot).
+- Secciones separadas (2 dic 2026, pedido de Carlos): barra lateral con «Equipos» y «Jugadores», cada una con su propio botón para publicar. «Crear anuncio» lleva a `/fichajes/anuncio` (anuncio del equipo) y «Publicar mi ficha» a `/fichajes/ficha`; las dos piden sesión.
+- Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
 
 ## Brackets (decidido 26 nov 2026)
 

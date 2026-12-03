@@ -12,6 +12,7 @@ describe("isPublicPath", () => {
     "/torneos",
     "/torneos/copa-lan",
     "/scrims",
+    "/soloq",
     "/scrims/1",
     "/scrims/12345",
     "/riot.txt",

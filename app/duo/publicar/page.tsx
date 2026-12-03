@@ -10,7 +10,7 @@ import { SelectField, type Option } from "@/components/form-fields";
 import { FormPage } from "@/components/form-page";
 import { FieldRow, FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { requireProfile } from "@/lib/auth/session";
@@ -67,7 +67,7 @@ async function MyDuo() {
                 options={ROLE_OPTIONS}
               />
             </FieldRow>
-            <CheckboxGroup
+            <MultiSelect
               name="roles_buscados"
               legend="Roles que buscas en tu duo"
               options={ROLE_OPTIONS.map(([value, label]) => [
@@ -75,11 +75,10 @@ async function MyDuo() {
                 label,
               ])}
             />
-            <CheckboxGroup
-              name="microfono"
-              legend="Micrófono"
-              options={[["on", "Tengo micrófono"]]}
-            />
+            <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+              <input type="checkbox" name="microfono" className="size-4 accent-primary" />
+              Tengo micrófono
+            </label>
             <div className="grid gap-2">
               <Label htmlFor="duo_nota">Nota (opcional)</Label>
               <Textarea id="duo_nota" name="nota" rows={3} maxLength={500} />

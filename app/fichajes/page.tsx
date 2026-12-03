@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { describeSummary } from "@/components/scrim-card";
 import { SelectField, type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
+import { ContractFields } from "@/components/contract-fields";
 import { MembershipFields } from "@/components/membership-fields";
 import { RoleTags } from "@/components/role-tags";
 import { PageHeading } from "@/components/page-heading";
@@ -201,6 +202,7 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
                     options={managed.map(({ team }): Option => [team.id, team.nombre])}
                   />
                   <MembershipFields idPrefix={player.userId} />
+                  <ContractFields idPrefix={`contrato-${player.userId}`} />
                   <div className="grid gap-2">
                     <Label htmlFor={`nota-${player.userId}`}>Nota (opcional)</Label>
                     <Textarea
@@ -223,6 +225,68 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
   );
 }
 
+/** Cada sección con su propio botón para publicar: no se mezclan. */
+const SECTIONS: Record<
+  View,
+  { title: string; description: string; action: { href: string; label: string } }
+> = {
+  equipos: {
+    title: "Equipos que buscan jugadores",
+    description: "Anuncios de equipos con los roles y el rango que buscan.",
+    action: { href: "/fichajes/anuncio", label: "Crear anuncio" },
+  },
+  jugadores: {
+    title: "Jugadores que buscan equipo",
+    description: "Fichas de jugadores libres, con sus roles, rango y disponibilidad.",
+    action: { href: "/fichajes/ficha", label: "Publicar mi ficha" },
+  },
+};
+
+function TransfersNav({ view }: { view: View }) {
+  const item = (href: string, label: string, current: boolean) => (
+    <li>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={cn(
+          "flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors",
+          current
+            ? "bg-primary/15 text-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        )}
+      >
+        {label}
+      </Link>
+    </li>
+  );
+  const group = (title: string, items: React.ReactNode) => (
+    <div className="grid gap-1">
+      <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <ul className="grid gap-0.5">{items}</ul>
+    </div>
+  );
+  return (
+    <nav aria-label="Secciones de fichajes" className="grid content-start gap-5 lg:sticky lg:top-24">
+      {group(
+        "Buscar",
+        <>
+          {item("/fichajes?ver=equipos", "Equipos", view === "equipos")}
+          {item("/fichajes?ver=jugadores", "Jugadores", view === "jugadores")}
+        </>,
+      )}
+      {group(
+        "Publicar",
+        <>
+          {item("/fichajes/ficha", "Mi ficha", false)}
+          {item("/fichajes/anuncio", "Anuncio de mi equipo", false)}
+        </>,
+      )}
+    </nav>
+  );
+}
+
 async function Transfers({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const { view, filters } = readFilters(params);
@@ -237,108 +301,105 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
       </option>
     )),
   ];
-  const tab = (target: View, label: string) => (
-    <Link
-      href={`/fichajes?ver=${target}`}
-      aria-current={view === target ? "page" : undefined}
-      className={cn(
-        "rounded-md px-3 py-2 font-semibold",
-        view === target ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-      )}
-    >
-      {label}
-    </Link>
-  );
+  const section = SECTIONS[view];
 
   return (
-    <>
-      <nav aria-label="Qué buscar" className="flex flex-wrap gap-2">
-        {tab("equipos", "Equipos que buscan jugadores")}
-        {tab("jugadores", "Jugadores que buscan equipo")}
-      </nav>
-      <Form
-        key={JSON.stringify([view, filters])}
-        action="/fichajes"
-        aria-label="Filtrar fichajes"
-        className="filtros"
-      >
-        <input type="hidden" name="ver" value={view} />
-        <div className="grid gap-2">
-          <Label htmlFor="rol">Rol</Label>
-          <Select id="rol" name="rol" defaultValue={filters.role ?? ""}>
-            <option value="">Cualquiera</option>
-            {Object.entries(TRANSFER_ROLES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="servidor">Servidor</Label>
-          <Select id="servidor" name="servidor" defaultValue={filters.server ?? ""}>
-            <option value="">Todos</option>
-            {servers.map(({ code, name }) => (
-              <option key={code} value={code}>
-                {code} · {name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="idioma">Idioma</Label>
-          <Select id="idioma" name="idioma" defaultValue={filters.language ?? ""}>
-            <option value="">Cualquiera</option>
-            {LANGUAGE_CODES.map((code) => (
-              <option key={code} value={code}>
-                {languageName(code)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {view === "equipos" ? (
-          <div className="grid gap-2">
-            <Label htmlFor="rango">Tu rango</Label>
-            <Select id="rango" name="rango" defaultValue={filters.rankId ?? ""}>
-              {rankOptions}
-            </Select>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
+    <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <TransfersNav view={view} />
+      <div className="grid content-start gap-6">
+        <PageHeading
+          title={section.title}
+          description={section.description}
+          actions={
+            <Button asChild>
+              <Link href={section.action.href}>{section.action.label}</Link>
+            </Button>
+          }
+        />
+          <Form
+            key={JSON.stringify([view, filters])}
+            action="/fichajes"
+            aria-label="Filtrar fichajes"
+            className="filtros"
+          >
+            <input type="hidden" name="ver" value={view} />
             <div className="grid gap-2">
-              <Label htmlFor="rango_min">Rango: desde</Label>
-              <Select id="rango_min" name="rango_min" defaultValue={filters.minRankId ?? ""}>
-                {rankOptions}
+              <Label htmlFor="rol">Rol</Label>
+              <Select id="rol" name="rol" defaultValue={filters.role ?? ""}>
+                <option value="">Cualquiera</option>
+                {Object.entries(TRANSFER_ROLES).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="rango_max">Hasta</Label>
-              <Select id="rango_max" name="rango_max" defaultValue={filters.maxRankId ?? ""}>
-                {rankOptions}
+              <Label htmlFor="servidor">Servidor</Label>
+              <Select id="servidor" name="servidor" defaultValue={filters.server ?? ""}>
+                <option value="">Todos</option>
+                {servers.map(({ code, name }) => (
+                  <option key={code} value={code}>
+                    {code} · {name}
+                  </option>
+                ))}
               </Select>
             </div>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant="outline">
-            Filtrar
-          </Button>
-          <Link href={`/fichajes?ver=${view}`} className="text-sm underline underline-offset-4">
-            Quitar filtros
-          </Link>
-        </div>
-      </Form>
-      <section aria-labelledby="resultados" className="grid gap-3">
-        <h2 id="resultados" className="text-xl font-semibold">
-          {view === "equipos" ? "Equipos que buscan" : "Jugadores que buscan equipo"}
-        </h2>
-        {view === "equipos" ? (
-          <TeamAds filters={filters} />
-        ) : (
-          <PlayerListings filters={filters} />
-        )}
-      </section>
-    </>
+            <div className="grid gap-2">
+              <Label htmlFor="idioma">Idioma</Label>
+              <Select id="idioma" name="idioma" defaultValue={filters.language ?? ""}>
+                <option value="">Cualquiera</option>
+                {LANGUAGE_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {languageName(code)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {view === "equipos" ? (
+              <div className="grid gap-2">
+                <Label htmlFor="rango">Tu rango</Label>
+                <Select id="rango" name="rango" defaultValue={filters.rankId ?? ""}>
+                  {rankOptions}
+                </Select>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-2">
+                  <Label htmlFor="rango_min">Rango: desde</Label>
+                  <Select id="rango_min" name="rango_min" defaultValue={filters.minRankId ?? ""}>
+                    {rankOptions}
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="rango_max">Hasta</Label>
+                  <Select id="rango_max" name="rango_max" defaultValue={filters.maxRankId ?? ""}>
+                    {rankOptions}
+                  </Select>
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" variant="outline">
+                Filtrar
+              </Button>
+              <Link href={`/fichajes?ver=${view}`} className="text-sm underline underline-offset-4">
+                Quitar filtros
+              </Link>
+            </div>
+          </Form>
+          <section aria-labelledby="resultados" className="grid gap-3">
+            <h2 id="resultados" className="sr-only">
+              {view === "equipos" ? "Equipos que buscan" : "Jugadores que buscan equipo"}
+            </h2>
+            {view === "equipos" ? (
+              <TeamAds filters={filters} />
+            ) : (
+              <PlayerListings filters={filters} />
+            )}
+          </section>
+      </div>
+    </div>
   );
 }
 
@@ -346,16 +407,7 @@ export default function TransfersPage({ searchParams }: { searchParams: SearchPa
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <PageHeading
-          title="Fichajes"
-          description="Equipos que buscan jugadores y jugadores que buscan equipo. Todo se publica desde «Publicar en fichajes»: tu ficha si buscas equipo, o el anuncio de tu equipo si buscan jugadores."
-          actions={
-            <Button asChild>
-              <Link href="/fichajes/publicar">Publicar en fichajes</Link>
-            </Button>
-          }
-        />
+      <main className="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8">
         <Suspense fallback={<p>Cargando…</p>}>
           <Transfers searchParams={searchParams} />
         </Suspense>
