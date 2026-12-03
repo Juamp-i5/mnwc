@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { emailSource } from "@/lib/auth/email";
 import { PODIUM, sortAchievements } from "@/lib/profile/achievements";
 import { SOCIAL_NETWORK_KEYS, type SocialLinks } from "@/lib/profile/social";
 import { getLinkedAccounts } from "@/lib/riot/server";
@@ -213,4 +214,29 @@ export async function getMyDiscord(userId: string) {
   const list = identities.data?.identities ?? [];
   const username = discord.data?.usuario ?? null;
   return { username, canUnlink: username !== null && list.length > 1 };
+}
+
+/**
+ * El correo de la cuenta y de qué proveedor viene. Privado: solo lo ve el
+ * jugador (y los admins, con correo_de_perfil).
+ */
+export async function getMyEmail() {
+  const supabase = await createClient();
+  const [user, identities] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.getUserIdentities(),
+  ]);
+  const email = user.data.user?.email;
+  return {
+    email: email ?? null,
+    source: emailSource(email, identities.data?.identities ?? []),
+  };
+}
+
+/** El correo de otro jugador; la base solo se lo da a un admin. */
+export async function getProfileEmail(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("correo_de_perfil", { p_perfil_id: userId });
+  if (error) fail(error);
+  return data;
 }

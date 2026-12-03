@@ -1,7 +1,7 @@
 import { type BrowserContext, type Page } from "@playwright/test";
 import { expect, uniqueName } from "./fixtures";
 
-export type Player = { page: Page; context: BrowserContext; username: string };
+export type Player = { page: Page; context: BrowserContext; username: string; email: string };
 
 export async function createTeam(page: Page, name = uniqueName("Equipo ")) {
   await page.goto("/equipos/crear");

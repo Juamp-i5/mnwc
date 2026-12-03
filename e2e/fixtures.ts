@@ -12,7 +12,7 @@ import { type Player } from "./teams";
 
 type Fixtures = {
   /** Cuenta nueva con sesión y sin perfil. */
-  newAccount: () => Promise<{ page: Page; context: BrowserContext }>;
+  newAccount: () => Promise<{ page: Page; context: BrowserContext; email: string }>;
   /** Cuenta nueva con perfil. */
   newPlayer: () => Promise<Player>;
 };
@@ -35,7 +35,7 @@ export function uniqueName(prefix: string) {
   return `${prefix}${randomUUID().slice(0, 8)}`;
 }
 
-/** Crea una cuenta en Supabase local y devuelve las cookies de su sesión. */
+/** Crea una cuenta en Supabase local y devuelve su correo y las cookies de su sesión. */
 async function signIn() {
   const { url, publishableKey, secretKey } = getSupabaseEnv();
   const credentials = {
@@ -61,33 +61,36 @@ async function signIn() {
   });
   const session = await client.auth.signInWithPassword(credentials);
   if (session.error) throw session.error;
-  return [...cookies].map(([name, value]) => ({ name, value }));
+  return {
+    email: credentials.email,
+    cookies: [...cookies].map(([name, value]) => ({ name, value })),
+  };
 }
 
 export const test = base.extend<Fixtures>({
   newAccount: async ({ browser, baseURL }, provide) => {
     const contexts: BrowserContext[] = [];
     await provide(async () => {
-      const cookies = await signIn();
+      const { email, cookies } = await signIn();
       const context = await browser.newContext();
       contexts.push(context);
       await context.addCookies(
         cookies.map((cookie) => ({ ...cookie, url: baseURL })),
       );
-      return { context, page: await context.newPage() };
+      return { context, email, page: await context.newPage() };
     });
     await Promise.all(contexts.map((context) => context.close()));
   },
 
   newPlayer: async ({ newAccount }, provide) => {
     await provide(async () => {
-      const { page, context } = await newAccount();
+      const { page, context, email } = await newAccount();
       const username = uniqueName("jug_");
       await page.goto("/perfil/crear");
       await page.getByLabel("Nombre de usuario").fill(username);
       await page.getByRole("button", { name: "Crear perfil" }).click();
       await expect(page).toHaveURL("/perfil");
-      return { page, context, username };
+      return { page, context, username, email };
     });
   },
 });

@@ -30,7 +30,12 @@ import {
   languageName,
 } from "@/lib/profile/details";
 import { AVATAR_BUCKET, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
-import { getMyDiscord, getProfileDetails, getSocialLinks } from "@/lib/profile/queries";
+import {
+  getMyDiscord,
+  getMyEmail,
+  getProfileDetails,
+  getSocialLinks,
+} from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
 import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
@@ -39,12 +44,13 @@ export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers, listing, discord] = await Promise.all([
+  const [links, details, servers, listing, discord, email] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
     getMyListing(userId),
     getMyDiscord(userId),
+    getMyEmail(),
   ]);
   return (
     <FormPage
@@ -198,6 +204,26 @@ async function ProfileForm() {
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
           <SocialLinkFields values={links} />
         </ActionForm>
+      </FormSection>
+
+      <FormSection
+        id="correo"
+        title="Correo electrónico"
+        description="Solo lo ven tú y los admins, para soporte."
+      >
+        {email.email ? (
+          <div className="grid gap-1">
+            <p className="break-all font-medium">{email.email}</p>
+            <p className="text-sm text-muted-foreground">
+              {email.source
+                ? `Es el de tu cuenta de ${email.source}.`
+                : "Es el de tu cuenta."}{" "}
+              También puedes entrar con un enlace a este correo desde «Entrar».
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Tu cuenta no tiene correo.</p>
+        )}
       </FormSection>
 
       <FormSection

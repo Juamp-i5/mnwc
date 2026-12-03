@@ -63,19 +63,64 @@ describe("createRiotApi", () => {
     expect(await api().findIcon("p-1", "LAN")).toEqual({ ok: true, data: 5176 });
   });
 
-  it("lee el rango de SoloQ", async () => {
+  it("lee el rango de SoloQ con sus LP, victorias y derrotas", async () => {
     replies[ENTRIES] = {
-      body: [{ queueType: "RANKED_SOLO_5x5", tier: "GOLD", rank: "II" }],
+      body: [
+        {
+          queueType: "RANKED_SOLO_5x5",
+          tier: "GOLD",
+          rank: "II",
+          leaguePoints: 54,
+          wins: 30,
+          losses: 25,
+        },
+      ],
     };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({
       ok: true,
-      data: { league: "Oro", division: "II" },
+      data: { rank: { league: "Oro", division: "II" }, points: 54, wins: 30, losses: 25 },
     });
+  });
+
+  it("resume sus últimas partidas de SoloQ: campeones, KDA y racha", async () => {
+    const ids = "/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10";
+    const match = (champion: string, win: boolean) => ({
+      body: {
+        info: {
+          participants: [
+            { puuid: "otro", championName: "Teemo", win: !win, kills: 9, deaths: 9, assists: 9 },
+            { puuid: "p-1", championName: champion, win, kills: 3, deaths: 1, assists: 2 },
+          ],
+        },
+      },
+    });
+    replies[ids] = { body: ["LA1_1", "LA1_2", "LA1_3"] };
+    replies["/lol/match/v5/matches/LA1_1"] = match("Ahri", true);
+    replies["/lol/match/v5/matches/LA1_2"] = match("Lux", false);
+    replies["/lol/match/v5/matches/LA1_3"] = match("Ahri", false);
+    expect(await api().findRecentGames("p-1", "LAN")).toEqual({
+      ok: true,
+      data: {
+        games: 3,
+        champions: [
+          { champion: "Ahri", games: 2, wins: 1 },
+          { champion: "Lux", games: 1, wins: 0 },
+        ],
+        kda: { kills: 3, deaths: 1, assists: 2 },
+        streak: 1,
+      },
+    });
+  });
+
+  it("si Riot falla en una partida, no inventa campeones", async () => {
+    replies["/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10"] = { body: ["LA1_1"] };
+    replies["/lol/match/v5/matches/LA1_1"] = { status: 429, body: {} };
+    expect(await api().findRecentGames("p-1", "LAN")).toEqual({ ok: false, reason: "busy" });
   });
 
   it("sin clasificar responde nulo, no un error", async () => {
     replies[ENTRIES] = { body: [] };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({ ok: true, data: null });
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({ ok: true, data: null });
   });
 
   it.each([
@@ -107,7 +152,7 @@ describe("createRiotApi", () => {
     replies[ENTRIES] = {
       body: [{ queueType: "RANKED_SOLO_5x5", tier: "NUEVA", rank: "I" }],
     };
-    expect(await api().findSoloRank("p-1", "LAN")).toEqual({
+    expect(await api().findSoloStats("p-1", "LAN")).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -154,9 +199,9 @@ describe("createRiotApi", () => {
     const real = createRiotApi({ apiKey: "x" });
     await real.findAccount({ gameName: "a", tagLine: "b" });
     await real.findIcon("p-1", "LAN");
-    await real.findSoloRank("p-1", "LAN");
+    await real.findSoloStats("p-1", "LAN");
     await real.findIcon("p-1", "EUNE");
-    await real.findSoloRank("p-1", "KR");
+    await real.findSoloStats("p-1", "KR");
     expect(
       fetchMock.mock.calls.map(([url]) => new URL(String(url)).origin),
     ).toEqual([
