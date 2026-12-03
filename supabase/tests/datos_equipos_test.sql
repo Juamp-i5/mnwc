@@ -67,7 +67,7 @@ select throws_ok($$select pg_temp.guardar(1, 'L', 'competitivo')$$, '23514', nul
   'Y al menos 2');
 select throws_ok($$select pg_temp.guardar(1, 'LOB', 'pro')$$, '23514', null,
   'Un enfoque que no existe falla');
-select throws_ok($$select pg_temp.guardar(1, 'LOB', 'competitivo', '{"facebook": "x"}')$$, '23514', null,
+select throws_ok($$select pg_temp.guardar(1, 'LOB', 'competitivo', '{"myspace": "x"}')$$, '23514', null,
   'Una red que no existe falla');
 select throws_ok($$select pg_temp.guardar(1, 'LOB', 'competitivo', '["x"]')$$, '22023', null,
   'Las redes deben ser un objeto');

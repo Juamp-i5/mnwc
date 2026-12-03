@@ -119,3 +119,38 @@ export function timeZoneLabel(iso: string, timeZone: string): string {
   );
   return parts.find((p) => p.type === "timeZoneName")?.value ?? timeZone;
 }
+
+/** "13 dic", o "20 ene 2027" si no es del año de hoy. */
+export function formatCompactDate(
+  iso: string,
+  timeZone = FALLBACK_TIME_ZONE,
+  now = new Date(),
+): string {
+  const parts = formatter(timeZone, { day: "numeric", month: "short", year: "numeric" })
+    .formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value.replace(".", "") ?? "";
+  const thisYear = formatter(timeZone, { year: "numeric" }).format(now);
+  const year = part("year");
+  return `${part("day")} ${part("month")}${year === thisYear ? "" : ` ${year}`}`;
+}
+
+/** "13 dic · 18:00 GMT-6": la forma de escribir una fecha con hora en todo el sitio. */
+export function formatCompactDateTime(
+  iso: string,
+  timeZone = FALLBACK_TIME_ZONE,
+  now = new Date(),
+): string {
+  return formatCompactRange(iso, null, timeZone, now);
+}
+
+/** "13 dic · 18:00–19:00 GMT-6"; sin fin, como formatCompactDateTime. */
+export function formatCompactRange(
+  start: string,
+  end: string | null,
+  timeZone = FALLBACK_TIME_ZONE,
+  now = new Date(),
+): string {
+  const until = end ? `–${formatTime(end, timeZone)}` : "";
+  return `${formatCompactDate(start, timeZone, now)} · ${formatTime(start, timeZone)}${until} ${timeZoneLabel(start, timeZone)}`;
+}

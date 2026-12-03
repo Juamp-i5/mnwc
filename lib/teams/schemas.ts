@@ -17,7 +17,11 @@ export const GAME_ROLES = {
   fill: "Fill",
 } as const;
 
+/** Además de los que se asignan: quien entra por enlace queda sin asignar. */
+export const ROSTER_TYPES = { ...MEMBER_TYPES, sin_asignar: "Sin asignar" } as const;
+
 export type MemberType = keyof typeof MEMBER_TYPES;
+export type RosterType = keyof typeof ROSTER_TYPES;
 export type GameRole = keyof typeof GAME_ROLES;
 
 const NAME_MESSAGE = "El nombre debe tener entre 3 y 40 caracteres.";
@@ -43,18 +47,26 @@ const hasRequiredRole = ({ tipo, rol_juego }: Membership) =>
   tipo === "staff" || rol_juego !== undefined;
 const roleError = { error: ROLE_MESSAGE, path: ["rol_juego"] };
 
+// Igual que equipos_nombre_ck; al crear y al cambiar el nombre.
+const teamName = z
+  .string({ error: "Escribe un nombre de equipo." })
+  .trim()
+  .min(3, NAME_MESSAGE)
+  .max(40, NAME_MESSAGE);
+
 export const teamSchema = z
-  .object({
-    nombre: z
-      .string({ error: "Escribe un nombre de equipo." })
-      .trim()
-      .min(3, NAME_MESSAGE)
-      .max(40, NAME_MESSAGE),
-    ...membership,
-  })
+  .object({ nombre: teamName, ...membership })
   .refine(hasRequiredRole, roleError);
 
 export const idSchema = z.coerce.number().int().positive();
+
+export const renameTeamSchema = z.object({ equipo_id: idSchema, nombre: teamName });
+
+// Igual que enlaces_invitacion_equipos_codigo_ck.
+export const inviteCodeSchema = z.string().regex(/^[0-9a-f]{32}$/);
+
+// Un campo vacío envía "": no hay contrato de ese tipo.
+const empty = (value: unknown) => (value === "" ? null : value);
 
 export const invitationSchema = z
   .object({
@@ -68,8 +80,36 @@ export const invitationSchema = z
       .max(500, "La nota debe tener hasta 500 caracteres.")
       .optional()
       .transform((value) => value || null),
+    // El contrato, opcional e informativo: hasta una fecha o por torneos.
+    contrato_hasta: z.preprocess(
+      empty,
+      z.iso
+        .date({ error: "Escribe una fecha válida para el contrato." })
+        // La base lo vuelve a exigir con su propio día.
+        .refine((value) => value > new Date().toISOString().slice(0, 10), {
+          error: "El contrato debe terminar después de hoy.",
+        })
+        .nullish()
+        .transform((value) => value ?? null),
+    ),
+    // Igual que invitaciones_equipos_contrato_torneos_ck.
+    contrato_torneos: z.preprocess(
+      empty,
+      z.coerce
+        .number({ error: "El contrato es de 1 a 20 torneos." })
+        .int("El contrato es de 1 a 20 torneos.")
+        .min(1, "El contrato es de 1 a 20 torneos.")
+        .max(20, "El contrato es de 1 a 20 torneos.")
+        .nullish()
+        .transform((value) => value ?? null),
+    ),
   })
-  .refine(hasRequiredRole, roleError);
+  .refine(hasRequiredRole, roleError)
+  // Igual que invitaciones_equipos_contrato_ck.
+  .refine(
+    ({ contrato_hasta, contrato_torneos }) => !contrato_hasta || !contrato_torneos,
+    { error: "Elige un contrato por fecha o por torneos, no los dos.", path: ["contrato_hasta"] },
+  );
 
 export const memberSchema = z.object({
   equipo_id: idSchema,

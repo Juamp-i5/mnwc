@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { FormSection } from "@/components/form-section";
-import { CheckboxGroup } from "@/components/transfers/checkbox-group";
+import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type Server } from "@/lib/servers";
@@ -40,17 +40,17 @@ export function ListingForm({ listing, servers }: { listing: Listing; servers: S
             />
           ))}
         </div>
-        <CheckboxGroup
+        <MultiSelect
           name="servidores"
           legend="Servidores donde juegas"
           options={servers.map(({ code }) => [code, code])}
-          checked={listing?.servers}
+          selected={listing?.servers}
         />
-        <CheckboxGroup
+        <MultiSelect
           name="disponibilidad"
           legend="Disponibilidad"
           options={Object.entries(AVAILABILITY)}
-          checked={listing?.availability}
+          selected={listing?.availability}
         />
         <div className="grid gap-2">
           <Label htmlFor="ficha_nota">Nota (opcional)</Label>

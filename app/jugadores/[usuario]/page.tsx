@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Cake } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,7 +7,7 @@ import { openDirect } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { DetailColumns } from "@/components/detail-columns";
-import { Detail, DetailList } from "@/components/detail-list";
+import { DotSeparator } from "@/components/dot-separator";
 import { Flag } from "@/components/flag";
 import { OpenChatButton } from "@/components/messages/open-chat-button";
 import { RoleIcon } from "@/components/role-icon";
@@ -17,9 +18,14 @@ import { getSession } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
+import { ageOn, mainRole, mainTeam, shortList } from "@/lib/profile/banner";
+import { formatDay, siteToday } from "@/lib/dates";
+import { contractStatus, contractTerms } from "@/lib/teams/contracts";
+import { toLocalDateTime } from "@/lib/tournaments/dates";
 import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
+import { RankLabel } from "@/components/rank-label";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -55,6 +61,32 @@ function Section({
   );
 }
 
+/**
+ * Un dato del banner en un solo renglón: hasta dos valores y «+N». La lista
+ * completa va en el título y para los lectores de pantalla.
+ */
+function ProfileDetail({ label, items }: { label: string; items: string[] }) {
+  const { shown, more, full } = shortList(items);
+  return (
+    <div className="grid min-w-0 max-w-full gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="truncate font-medium" title={more > 0 ? full : undefined}>
+        {items.length === 0 ? (
+          <span className="font-normal text-muted-foreground">Sin indicar</span>
+        ) : (
+          <>
+            <span aria-hidden={more > 0 || undefined}>
+              {shown}
+              {more > 0 && <span className="text-muted-foreground"> +{more}</span>}
+            </span>
+            {more > 0 && <span className="sr-only">{full}</span>}
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-muted-foreground">{children}</p>;
 }
@@ -79,78 +111,126 @@ async function ProfileContent({ params }: { params: Params }) {
     languages,
     accounts,
     links,
+    discord,
     roles,
     availability,
     teams,
     achievements,
+    birthDate,
+    pastContracts,
   } = profile;
-  // Lo público del perfil; fecha de nacimiento y celular nunca salen aquí.
+  const team = mainTeam(teams);
+  const role = mainRole(roles, team);
+  const today = siteToday();
+
+  // El banner: nacionalidad, equipo principal, rol principal y, si el jugador
+  // lo activó, fecha de nacimiento y edad. Servidor e idiomas van en Datos.
   const facts = [
-    nationality && countryName(nationality),
-    server && `Juega en ${server}`,
-    languages.length > 0 && languages.map(languageName).join(", "),
+    nationality && (
+      <span key="pais" className="flex items-center gap-2">
+        <Flag code={nationality} height={14} />
+        {countryName(nationality)}
+      </span>
+    ),
+    team && (
+      <span key="equipo" className="flex items-center gap-2">
+        <span className="sr-only">Equipo principal: </span>
+        <TeamBadge name={team.name} logoUrl={team.logoUrl} size={22} />
+        <Link
+          href={`/equipos/${team.slug}`}
+          className="underline decoration-primary decoration-2 underline-offset-4 hover:decoration-current"
+        >
+          {team.name}
+        </Link>
+      </span>
+    ),
+    role && (
+      <span key="rol" className="flex items-center gap-2">
+        <span className="sr-only">Rol principal: </span>
+        <RoleIcon role={role} className="size-4 text-muted-foreground" />
+        {TRANSFER_ROLES[role]}
+      </span>
+    ),
+    birthDate && (
+      <span key="nacimiento" className="flex items-center gap-2">
+        <Cake aria-hidden className="size-4 text-muted-foreground" />
+        <span className="sr-only">Nació el </span>
+        {formatDay(birthDate)}
+        <span className="text-muted-foreground">({ageOn(birthDate, today)} años)</span>
+      </span>
+    ),
   ].filter(Boolean);
   const isMine = session?.profile?.nombre_usuario === username;
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-5 rounded-xl border bg-card p-6 sm:p-7">
-        <Avatar
-          url={avatarUrl}
-          username={username}
-          size={104}
-          className="size-20 text-4xl sm:size-[104px]"
-        />
-        <div className="grid min-w-0 flex-[1_1_26rem] gap-2.5">
-          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
-            {username}
-          </h1>
-          {facts.length > 0 && (
-            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-              {nationality && <Flag code={nationality} height={16} />}
-              <span>{facts.join(" · ")}</span>
-            </p>
-          )}
-          {roles.length > 0 && (
-            <ul aria-label="Roles" className="flex flex-wrap gap-2">
-              {roles.map((role, index) => (
-                <li
-                  key={role}
-                  className={
-                    index === 0
-                      ? "flex items-center gap-1.5 rounded-md bg-primary/15 py-1 pl-2 pr-3 text-sm font-medium text-primary"
-                      : "flex items-center gap-1.5 rounded-md bg-secondary py-1 pl-2 pr-3 text-sm"
-                  }
-                >
-                  <RoleIcon role={role} />
-                  {TRANSFER_ROLES[role]}
-                  {index === 0 && roles.length > 1 && (
-                    <span className="sr-only"> (principal)</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+      <header className="rounded-xl border bg-card">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-7 gap-y-5 p-6 sm:p-7">
+          <Avatar
+            url={avatarUrl}
+            username={username}
+            size={112}
+            className="size-20 text-4xl sm:size-28"
+          />
+          <div className="grid min-w-0 flex-1 gap-2.5">
+            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
+              {username}
+            </h1>
+            {facts.length > 0 && (
+              <ul
+                aria-label="Datos del jugador"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
+              >
+                {facts.map((fact, index) => (
+                  <li key={index} className="flex items-center gap-2">
+                    {index > 0 && <DotSeparator />}
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <SocialLinkList links={links} discord={discord} />
+          </div>
         </div>
-        <div className="grid justify-items-start gap-3 sm:justify-items-end">
-          <SocialLinkList links={links} />
-          {session?.profile && !isMine && (
-            <OpenChatButton
-              action={openDirect}
-              fields={{ nombre_usuario: username }}
-              label="Enviar mensaje"
-              variant="default"
-            />
-          )}
-          {isMine && (
+
+        {/* Al pie: los datos, cada uno en un renglón, y las acciones aparte. */}
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-t px-6 py-4 sm:px-7">
+          <section aria-labelledby="datos" className="min-w-0 flex-1">
+            <h2 id="datos" className="sr-only">
+              Datos
+            </h2>
+            <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
+              <ProfileDetail label="Servidor principal" items={server ? [server] : []} />
+              <ProfileDetail label="Idiomas" items={languages.map(languageName)} />
+              {availability.length > 0 && (
+                <ProfileDetail
+                  label="Disponibilidad"
+                  items={availability.map((value) => AVAILABILITY[value])}
+                />
+              )}
+            </dl>
+          </section>
+          {session?.profile && (
             <div className="flex flex-wrap gap-2">
-              <Button asChild>
-                <Link href="/perfil">Editar perfil</Link>
-              </Button>
-              {isRiotEnabled() && (
-                <Button asChild variant="outline">
-                  <Link href="/perfil/riot">Cuentas de Riot</Link>
-                </Button>
+              {!isMine && (
+                <OpenChatButton
+                  action={openDirect}
+                  fields={{ nombre_usuario: username }}
+                  label="Enviar mensaje"
+                  variant="default"
+                />
+              )}
+              {isMine && (
+                <>
+                  {isRiotEnabled() && (
+                    <Button asChild variant="outline">
+                      <Link href="/perfil/riot">Cuentas de Riot</Link>
+                    </Button>
+                  )}
+                  <Button asChild>
+                    <Link href="/perfil">Editar perfil</Link>
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -160,31 +240,6 @@ async function ProfileContent({ params }: { params: Params }) {
       <DetailColumns
         side={
           <>
-            <Section id="datos" title="Datos">
-              <DetailList>
-                <Detail label="Nacionalidad">
-                  {nationality ? (
-                    <span className="flex items-center gap-2">
-                      <Flag code={nationality} height={14} />
-                      {countryName(nationality)}
-                    </span>
-                  ) : (
-                    "Sin indicar"
-                  )}
-                </Detail>
-                <Detail label="Servidor principal">{server ?? "Sin indicar"}</Detail>
-                <Detail label="Idiomas">
-                  {languages.length > 0
-                    ? languages.map(languageName).join(", ")
-                    : "Sin indicar"}
-                </Detail>
-                {availability.length > 0 && (
-                  <Detail label="Disponibilidad">
-                    {availability.map((value) => AVAILABILITY[value]).join(", ")}
-                  </Detail>
-                )}
-              </DetailList>
-            </Section>
             <Section id="cuentas" title="Cuentas de Riot">
               {accounts.length === 0 ? (
                 <Empty>Sin cuenta de Riot vinculada</Empty>
@@ -200,7 +255,7 @@ async function ProfileContent({ params }: { params: Params }) {
                           {riotId}
                         </span>
                         <span className="text-muted-foreground">
-                          {server} · {rank}
+                          {server} · <RankLabel rank={rank} />
                         </span>
                       </span>
                       <CopyButton value={riotId} label={`Copiar ${riotId}`} />
@@ -217,7 +272,7 @@ async function ProfileContent({ params }: { params: Params }) {
             <Empty>No está en ningún equipo.</Empty>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
-              {teams.map(({ name, slug, logoUrl, role, titles, membership }) => (
+              {teams.map(({ name, slug, logoUrl, role, titles, membership, contract }) => (
                 <li key={slug}>
                   <Link
                     href={`/equipos/${slug}`}
@@ -236,6 +291,11 @@ async function ProfileContent({ params }: { params: Params }) {
                         {role && <RoleIcon role={role} className="size-4" />}
                         {[titles, membership].filter(Boolean).join(" · ")}
                       </span>
+                      {contract && (
+                        <span className="text-sm text-muted-foreground">
+                          Contrato: {contractStatus(contract, today)}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 </li>
@@ -243,6 +303,29 @@ async function ProfileContent({ params }: { params: Params }) {
             </ul>
           )}
         </Section>
+
+        {pastContracts.length > 0 && (
+          <Section id="contratos" title="Contratos anteriores">
+            <ul className="divide-y rounded-xl border bg-card">
+              {pastContracts.map(({ id, team, plan, endedAt, exit, early }) => (
+                <li key={id} className="grid gap-0.5 px-4 py-3 text-sm">
+                  <span>
+                    <Link
+                      href={`/equipos/${team.slug}`}
+                      className="font-semibold [overflow-wrap:anywhere] hover:underline"
+                    >
+                      {team.nombre}
+                    </Link>{" "}
+                    <span className="text-muted-foreground">· contrato {contractTerms(plan)}</span>
+                  </span>
+                  <span className={early ? "" : "text-muted-foreground"}>
+                    {exit} · {formatDay(toLocalDateTime(endedAt).slice(0, 10))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         <Section id="podios" title="Podios">
           {achievements.length === 0 ? (

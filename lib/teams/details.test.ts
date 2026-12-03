@@ -27,14 +27,7 @@ describe("parseTeamDetails", () => {
         tag: "LOB",
         focus: "academia",
         servers: ["EUW", "NA"],
-        links: {
-          twitch: "lobos",
-          youtube: "",
-          kick: "",
-          x: "",
-          tiktok: "",
-          instagram: "",
-        },
+        links: expect.objectContaining({ twitch: "lobos", youtube: "", wechat: "" }),
       },
     });
   });

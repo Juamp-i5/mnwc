@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/fichajes", label: "Fichajes" },
   { href: "/duo", label: "Duo" },
   { href: "/ranking", label: "Ranking" },
+  { href: "/soloq", label: "SoloQ" },
 ];
 
 function isCurrent(pathname: string, href: string) {

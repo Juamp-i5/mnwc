@@ -9,7 +9,13 @@ import { type FormState } from "@/lib/form-state";
 import { insertWithSlug } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
 import { parseTeamDetails } from "@/lib/teams/details";
-import { idSchema, invitationSchema, teamSchema } from "@/lib/teams/schemas";
+import {
+  idSchema,
+  invitationSchema,
+  inviteCodeSchema,
+  renameTeamSchema,
+  teamSchema,
+} from "@/lib/teams/schemas";
 
 export async function createTeam(
   _state: FormState,
@@ -46,7 +52,8 @@ export async function invitePlayer(
   const parsed = invitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { equipo_id, nombre_usuario, tipo, rol_juego, nota } = parsed.data;
+  const { equipo_id, nombre_usuario, tipo, rol_juego, nota, contrato_hasta, contrato_torneos } =
+    parsed.data;
   const supabase = await createClient();
   const { data: player } = await supabase
     .from("perfiles")
@@ -63,6 +70,8 @@ export async function invitePlayer(
     p_tipo: tipo,
     p_rol_juego: rol_juego,
     p_nota: nota ?? undefined,
+    p_contrato_hasta: contrato_hasta ?? undefined,
+    p_contrato_torneos: contrato_torneos ?? undefined,
   });
   if (error) return { error: databaseErrorMessage(error) };
 
@@ -130,4 +139,80 @@ export async function updateTeamDetails(
 
   revalidatePath("/", "layout");
   return { success: "Datos guardados." };
+}
+
+/** Crea el enlace del equipo; si había uno, deja de servir. */
+export async function createInviteLink(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const teamId = idSchema.safeParse(formData.get("equipo_id"));
+  if (!teamId.success) return { error: "El equipo no es válido." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("crear_enlace_invitacion", {
+    p_equipo_id: teamId.data,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Enlace listo para compartir." };
+}
+
+export async function disableInviteLink(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const teamId = idSchema.safeParse(formData.get("equipo_id"));
+  if (!teamId.success) return { error: "El equipo no es válido." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("desactivar_enlace_invitacion", {
+    p_equipo_id: teamId.data,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "El enlace ya no sirve." };
+}
+
+/** Entra al equipo sin asignar y lleva a su página. */
+export async function joinWithLink(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const code = inviteCodeSchema.safeParse(formData.get("codigo"));
+  if (!code.success) return { error: "Este enlace ya no sirve." };
+
+  const supabase = await createClient();
+  const { data: slug, error } = await supabase.rpc("unirse_con_enlace", {
+    p_codigo: code.data,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  redirect(`/equipos/${slug}`);
+}
+
+/** Cambia el nombre; la dirección del equipo sigue igual. */
+export async function renameTeam(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = renameTeamSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cambiar_nombre_equipo", {
+    p_equipo_id: parsed.data.equipo_id,
+    p_nombre: parsed.data.nombre,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Nombre guardado." };
 }

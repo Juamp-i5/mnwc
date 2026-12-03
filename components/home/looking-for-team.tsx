@@ -4,6 +4,7 @@ import { RoleIcon } from "@/components/role-icon";
 import { SectionHeading } from "@/components/section-heading";
 import { getPlayerListings } from "@/lib/transfers/queries";
 import { TRANSFER_ROLES } from "@/lib/transfers/options";
+import { RankLabel } from "@/components/rank-label";
 
 const SHOWN = 4;
 
@@ -39,7 +40,7 @@ export async function LookingForTeam() {
                     <span className="truncate font-semibold">{player.username}</span>
                     {best && (
                       <span className="truncate text-sm text-muted-foreground">
-                        {best.server} · {best.rank}
+                        {best.server} · <RankLabel rank={best.rank} />
                       </span>
                     )}
                   </span>

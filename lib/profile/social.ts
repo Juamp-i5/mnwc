@@ -1,19 +1,13 @@
 import { z } from "zod";
+import {
+  MAX_SOCIAL_LINKS,
+  SOCIAL_NETWORK_KEYS,
+  SOCIAL_NETWORKS,
+  type SocialLinks,
+  type SocialNetwork,
+} from "@/lib/profile/social-networks";
 
-/** Las redes de redes_perfiles_red_ck, en el orden en que se muestran. */
-export const SOCIAL_NETWORKS = {
-  twitch: { label: "Twitch", url: "https://www.twitch.tv/" },
-  youtube: { label: "YouTube", url: "https://www.youtube.com/@" },
-  kick: { label: "Kick", url: "https://kick.com/" },
-  x: { label: "X", url: "https://x.com/" },
-  tiktok: { label: "TikTok", url: "https://www.tiktok.com/@" },
-  instagram: { label: "Instagram", url: "https://www.instagram.com/" },
-} as const;
-
-export type SocialNetwork = keyof typeof SOCIAL_NETWORKS;
-export type SocialLinks = Record<SocialNetwork, string>;
-
-export const SOCIAL_NETWORK_KEYS = Object.keys(SOCIAL_NETWORKS) as SocialNetwork[];
+export * from "@/lib/profile/social-networks";
 
 // Debe coincidir con redes_perfiles_usuario_ck y redes_equipos_usuario_ck.
 function handleSchema(label: string) {
@@ -53,21 +47,10 @@ export function parseSocialLinks(
   );
   const result = linksSchema.safeParse(raw);
   if (!result.success) return { error: result.error.issues[0].message };
+  const filled = Object.values(result.data).filter(Boolean).length;
+  if (filled > MAX_SOCIAL_LINKS) {
+    return { error: `Puedes mostrar hasta ${MAX_SOCIAL_LINKS} redes.` };
+  }
   return { data: result.data };
 }
 
-export function socialUrl(network: SocialNetwork, handle: string): string {
-  return `${SOCIAL_NETWORKS[network].url}${encodeURIComponent(handle)}`;
-}
-
-/** Las redes con usuario, en orden y con su enlace. */
-export function socialLinkList(links: SocialLinks) {
-  return SOCIAL_NETWORK_KEYS.filter((network) => links[network]).map(
-    (network) => ({
-      network,
-      label: SOCIAL_NETWORKS[network].label,
-      handle: links[network],
-      url: socialUrl(network, links[network]),
-    }),
-  );
-}
