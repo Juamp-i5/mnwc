@@ -1,6 +1,6 @@
 # Decisiones técnicas — Mythical Northwest Carnaval
 
-> Copia del Project de claude.ai (23 nov 2026). Si cambia allá, actualízala aquí.
+> Fuente de verdad de lo decidido. Empezó como copia de un Project de claude.ai (23 nov 2026), que ya no se usa.
 
 ## Alcance de la primera versión (decidido 23 nov 2026)
 
@@ -50,6 +50,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Riot = cuenta vinculada, no método de login al inicio.
 - Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador. El navegador comprueba solo a los 6 minutos, desde cualquier página del sitio, y reintenta una vez un minuto después; el jugador deja el ícono puesto hasta que se le avisa si quedó vinculada o no. Con el sitio cerrado no se comprueba y vence a los 10 minutos. 30 segundos de espera entre búsquedas (24 nov 2026).
 - Con el prototipo, solicitar clave de producción + RSO en el Developer Portal.
+- Producción ya está desplegada en Vercel para respaldar esa solicitud; todavía no se abre al público ni se anuncia hasta tener la clave (12 dic 2026).
 - Conectar RSO a Supabase como proveedor OAuth/OIDC personalizado.
 
 ## Notificaciones (decidido 24 nov 2026)
@@ -86,7 +87,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Perfiles, cuentas de Riot, equipos y scrims son de cualquier servidor: LAN, LAS, NA, BR, EUW, EUNE, TR, ME, KR, JP, OCE, SEA, TW, VN y RU (tabla `servidores`). Los torneos siguen solo en LAN.
 - La cuenta de Riot se verifica en su servidor (el ícono y el rango se piden a la plataforma de ese servidor; la cuenta se busca en `americas`, que encuentra cuentas de todos).
-- Cada jugador vincula una cuenta de Riot por servidor (supuesto: no dos del mismo servidor, para que un torneo sepa con cuál entra).
+- Cada jugador vincula una cuenta de Riot por servidor, no dos del mismo, para que un torneo sepa con cuál entra (pregunta 15, decidido 30 nov 2026).
 - Cada equipo juega en uno o más servidores; empieza en LAN y los cambia el propietario o un manager. La página del equipo muestra, por servidor, cuántos titulares tienen cuenta ahí. Una scrim se busca en uno o más de los servidores del anfitrión (sin elegir, en todos). La acepta cualquier equipo, juegue o no en ese servidor: se ponen de acuerdo con las cuentas. Si se busca en varios, quien acepta elige en cuál se juega; al rechazarla vuelve a buscarse en todos.
 - En un torneo, cada jugador entra con su cuenta del servidor del torneo; sin ella queda fuera al inscribir. Cuando haya torneos en otros servidores, el mismo equipo podrá inscribirse en cada uno si tiene los titulares con cuenta ahí.
 
