@@ -171,19 +171,19 @@ Si pregunta si instala `supabase`, escribe `y`. La primera vez descarga varios G
 
 Cada vez que quieras verla:
 
-1. Abre **Docker Desktop** y espera a que esté en marcha.
-2. Abre Símbolo del sistema y pega una línea a la vez:
+1. Abre Símbolo del sistema y pega una línea a la vez:
 
    ```
    cd %USERPROFILE%\Documents\mnwc
    git switch main
    git pull
    npm ci
-   npx supabase start -x logflare,vector,imgproxy,edge-runtime,supavisor
-   npm run dev
+   npm run dev:all
    ```
 
-3. Abre <http://localhost:3000> en el navegador y deja la terminal abierta.
+   `npm run dev:all` abre Docker Desktop si está apagado, enciende la base de datos, le aplica las migraciones nuevas que trajo `git pull` y arranca la página. La primera vez tarda unos minutos.
+
+2. Abre <http://localhost:3000> en el navegador y deja la terminal abierta.
 
 Usa siempre `localhost`, no `127.0.0.1`: si no, la sesión no se guarda.
 
