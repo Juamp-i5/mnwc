@@ -17,7 +17,7 @@ Resolver antes de construir la función correspondiente.
 | Torneos de low, high o free elo | Sin categorías: solo rango mínimo y máximo | Pregunta 17 |
 | Limpiar la caja de notificaciones | Sin borrado manual; 50 más recientes, 90 días | Notificaciones |
 | Avatar, nacionalidad, región, idiomas en el perfil | Resuelto: públicos (30 nov 2026) | Pregunta 28 |
-| Fecha de nacimiento y celular | Opcionales y privados (30 nov 2026), pero el #57 deja mostrar la fecha en el perfil público: por decidir en el issue #67 | Pregunta 2 |
+| Fecha de nacimiento y celular | Resuelto: opcionales; la fecha es privada por defecto y solo la puede mostrar quien tiene 18 o más; el celular lo ven el dueño y los admins (12 dic 2026) | Perfil del jugador |
 | Check-in y apelaciones de partidos | Resuelto: sin check-in, derrota; apelaciones que resuelve un admin (30 nov 2026) | Partidos |
 | Scrims con contrapropuesta y calificación 0–10 | Resuelto: con contrapropuesta y calificaciones (30 nov 2026) | Scrims |
 | Roles de juego (top, jungla…) y de organización (propietario, manager) | Resuelto: propietario, manager y la etiqueta de capitán (30 nov 2026) | Base de datos |

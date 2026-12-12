@@ -23,7 +23,7 @@
 - Premio: pago manual por fuera, al propietario del equipo; se sube comprobante. Cuando haya pagos, irá a la cuenta de cobro que registre el equipo.
 - Torneos: los crean solo los admins por ahora.
 - Un jugador puede estar en varios equipos, pero solo en uno por torneo.
-- No hay edad mínima.
+- Edad mínima: 13 años, la que pide Riot para tener cuenta; va en los términos del sitio (decidido con Carlos, 12 dic 2026). Para cobrar premios en dinero: 18 años o autorización de un tutor (pregunta 2).
 - Los equipos llevan logo.
 - Al invitar a un jugador a un equipo, le sale una notificación dentro de la plataforma.
 
@@ -73,7 +73,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Scrims (decidido 26 nov 2026)
 
 - Las publica el capitán de un equipo; otro capitán la acepta y el anfitrión la confirma o la rechaza. Las disponibles son públicas.
-- Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario. Desde el 1 dic 2026 el Discord es público en el perfil (ver "Discord en el perfil").
+- Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario. Además, el jugador puede mostrarlo en su perfil (ver "Discord en el perfil").
 - Nadie la marca como jugada: pasa sola a jugada 3 horas después del inicio; hasta entonces se puede cancelar. Si nadie la confirmó antes de la hora, se cancela sola.
 - Se avisa al otro capitán cuando la aceptan, la confirman, la rechazan o la cancelan.
 
@@ -81,7 +81,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - `/jugadores/<usuario>` es pública y muestra el Riot ID con su rango, los equipos actuales, los podios en torneos finalizados (1.º a 3.º) y las redes del jugador.
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
-- Foto, nacionalidad, servidor principal e idiomas son públicos. Fecha de nacimiento y celular son opcionales y privados: solo los ve el dueño (tabla `perfiles_privados`), porque sin edad mínima pueden ser datos de menores (decidido con Carlos, 30 nov 2026). Sin MVP (no hay de dónde sacarlo). El usuario de Discord es público desde el 1 dic 2026 (ver "Discord en el perfil").
+- Foto, nacionalidad, servidor principal e idiomas son públicos. Fecha de nacimiento y celular son opcionales y van en `perfiles_privados` (ver "Perfil del jugador"). Sin MVP (no hay de dónde sacarlo). El usuario de Discord sale solo si el jugador lo elige (ver "Discord en el perfil").
 
 ## Servidores (decidido con Carlos, 30 nov 2026)
 
@@ -103,15 +103,15 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Perfil del jugador (decidido con Carlos, 1 y 2 dic 2026)
 
 - Diseño A: banner con foto, nombre y una línea con nacionalidad · equipo principal · rol principal · fecha de nacimiento y edad; debajo, las redes (solo el ícono, separadas por «·»). Servidor, idiomas, roles y disponibilidad van en la sección "Datos", que se queda.
-- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`. El celular nunca es público. La edad se calcula con el día de hoy en la zona del sitio.
+- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`, solo si tiene 18 años o más (decidido con Carlos, 12 dic 2026). El celular nunca es público: lo ven el jugador y los admins (supuesto: como el correo). La edad se calcula con el día de hoy en la zona del sitio.
 - Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
 
 ## Ladder de SoloQ y verificación de cuentas (2 dic 2026)
 
 - `/soloq` (pública, "SoloQ" en el menú): las cuentas clasificadas de los jugadores, por servidor, ordenadas por rango oficial de Riot y LP (sin MMR propio), con victorias, derrotas, % de victorias y fecha de actualización. Muestra los 100 mejores. La posición la calcula la vista `ladder_soloq`.
-- El rango, los LP, las victorias y las derrotas se guardan al vincular la cuenta y cuando el jugador pide "Actualizar rango" en Cuentas de Riot, como mucho cada 10 minutos por cuenta (límite de la clave personal: 100 consultas cada 2 minutos). Solo el servidor los escribe (`actualizar_rango_riot`).
+- El rango, los LP, las victorias y las derrotas se guardan al vincular la cuenta y cuando el jugador pide "Actualizar rango" en Cuentas de Riot, como mucho cada 10 minutos por cuenta (límite de la clave personal: 100 consultas cada 2 minutos). Ese límite se revisa de forma atómica, y mientras no haya clave de producción hay además un límite global para todo el sitio (decidido con Carlos, 12 dic 2026). Solo el servidor los escribe (`actualizar_rango_riot`).
 - Pendiente: "en partida" (consultar a cada jugador en cada visita agota la clave personal) y una actualización automática periódica, que conviene con la clave de producción.
-- Duo (2 dic 2026, inspirado en el ejemplo de Carlos): los anuncios van en una tabla con jugador (Riot ID, micrófono), rol, rango, roles que busca, campeones recientes con su % de victorias, barra de victorias y derrotas de SoloQ con su % y la racha (desde 2 seguidas), KDA promedio y su proporción, nota, antigüedad y "Postularme" (abre una ventana con la nota). Sin OpScore ni insignias MVP, que son de op.gg. Campeones, KDA y racha salen de sus últimas 10 partidas de SoloQ (Match-v5, una consulta por partida), leídas al vincular y al actualizar el rango, y se guardan en `cuentas_riot.partidas_recientes`. Íconos de Data Dragon (`lib/riot/champions.ts`).
+- Duo (2 dic 2026, inspirado en el ejemplo de Carlos): los anuncios van en una tabla con jugador (Riot ID, micrófono), rol, rango, roles que busca, campeones recientes con su % de victorias, barra de victorias y derrotas de SoloQ con su % y la racha (desde 2 seguidas), KDA promedio y su proporción, nota, antigüedad y "Postularme" (abre una ventana con la nota). Sin OpScore ni insignias MVP, que son de op.gg. Campeones, KDA y racha salen de sus últimas 5 partidas de SoloQ (Match-v5, una consulta por partida; eran 10 y se bajó a 5 para cuidar la clave personal, decidido con Carlos el 12 dic 2026), leídas al vincular y al actualizar el rango, y se guardan en `cuentas_riot.partidas_recientes`. Íconos de Data Dragon (`lib/riot/champions.ts`).
 - Verificación: se queda el ícono de invocador mientras no haya RSO. Carlos pide la clave de producción con RSO en el Developer Portal; cuando llegue, "Vincular con Riot" reemplaza al ícono (decidido con Carlos, 2 dic 2026).
 
 ## Correo de la cuenta (decidido con Carlos, 2 dic 2026)
@@ -119,7 +119,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - El correo del perfil es el de la cuenta: el de Google o Discord con que entró. Se ve en Editar perfil, con el proveedor del que viene; no se escribe a mano.
 - Es privado: solo lo ven el jugador y los admins (en los tickets de soporte, con `correo_de_perfil`).
 - También sirve para entrar: en "Entrar" se pide un enlace a ese correo y abre la misma cuenta. Supuesto: solo para cuentas que ya existen (`shouldCreateUser: false`); las nuevas se crean con Google o Discord. El mensaje es el mismo exista o no la cuenta.
-- Producción: hay que activar el inicio por correo en Supabase (Authentication → Providers → Email), poner el dominio en las URL de redirección y configurar un servicio de envío (SMTP propio): el que trae Supabase solo manda unos pocos correos por hora.
+- Producción: hay que activar el inicio por correo en Supabase (Authentication → Providers → Email), poner el dominio en las URL de redirección y configurar un servicio de envío (SMTP propio): el que trae Supabase solo manda unos pocos correos por hora. Se apaga solo el registro por correo (`[auth.email] enable_signup = false` y su ajuste en el panel), no el registro general, que también bloquearía las cuentas nuevas de Google y Discord; se comprueba que `signUp` con contraseña falla (decidido con Carlos, 12 dic 2026).
 
 ## Contratos al fichar (decidido con Carlos, 1 dic 2026)
 
@@ -132,15 +132,15 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - Diseño A: tarjeta con logo, tag, nombre, servidores · enfoque, redes y la reputación en scrims; pestañas Roster y Reputación (`?vista=reputacion`, la calificación promedio y las reseñas). Sin KDA ni estadísticas de partidas.
 - El roster es una tabla: jugador (foto, bandera, nombre y cargos), rol, lugar (titular, suplente, staff, sin asignar) y rango de SoloQ (el de su cuenta en el primer servidor del equipo o, sin ella, su mejor rango). Arriba, cuántos titulares tienen cuenta en cada servidor.
-- El propietario o un manager cambian el nombre del equipo en Editar equipo (2 dic 2026). Supuesto: la dirección (`/equipos/<slug>`) no cambia, para no romper enlaces compartidos; el nombre sigue sin repetirse entre equipos activos.
+- El propietario o un manager cambian el nombre del equipo en Editar equipo (2 dic 2026). Se puede cambiar en cualquier momento, también con un torneo en curso; podios y ranking muestran el nombre actual (decidido con Carlos, 12 dic 2026). Supuesto: la dirección (`/equipos/<slug>`) no cambia, para no romper enlaces compartidos; el nombre sigue sin repetirse entre equipos activos.
 - Administrar el equipo va en su propia página, `/equipos/<slug>/editar`, con el botón "Editar equipo" que solo ven el propietario y los managers: miembros (lugar, rol, capitán, managers, retirar, pasar la propiedad), invitaciones, enlace, anuncio de Fichajes, datos, logo y disolver. Quien no administra y la abre vuelve a la página del equipo.
 - Fuera por ahora: la pestaña "Torneos" del ejemplo (solo tendría estadísticas) y la fecha de entrada al equipo (cada cambio de rol abre una fila nueva, así que hoy sería la del último cambio).
 
 ## Invitaciones por enlace (decidido con Carlos, 1 dic 2026)
 
-- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`). Sirve sin límite de usos y sin elegir tipo ni rol.
-- Quien entra con él queda **sin asignar**: está en el equipo, pero no cuenta como titular ni suplente (inscripciones, cuentas por servidor ni rango) hasta que el propietario o un manager le asignen tipo y rol.
-- Supuestos: el enlace no caduca; hay uno activo por equipo y crear otro desactiva el anterior; también se puede desactivar. La invitación por nombre de usuario se queda; si alguien con una invitación pendiente entra por el enlace, la invitación se cancela. Por ahora no se avisa al propietario cuando alguien entra: lo ve en el roster.
+- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`), sin elegir tipo ni rol. Sirve para 20 entradas como máximo y quien lo crea elige cuándo caduca (decidido con Carlos, 12 dic 2026). Supuesto: 1 día, 7 días, 30 días o sin caducidad; 7 días por defecto.
+- Quien entra con él queda **sin asignar** y ve lo mismo que cualquier miembro (chat, calendario, disponibilidad); Carlos prefirió el límite de 20 entradas a restringirle el acceso. Está en el equipo, pero no cuenta como titular ni suplente (inscripciones, cuentas por servidor ni rango) hasta que el propietario o un manager le asignen tipo y rol.
+- Supuestos: hay uno activo por equipo y crear otro desactiva el anterior; también se puede desactivar. La invitación por nombre de usuario se queda; si alguien con una invitación pendiente entra por el enlace, la invitación se cancela. Por ahora no se avisa al propietario cuando alguien entra: lo ve en el roster.
 
 ## Ranking y salón de la fama (30 nov 2026)
 
@@ -168,7 +168,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Fecha de fin opcional, solo informativa.
 - Calendario: un admin pone fecha y hora a cada partido (`programado_en`, auditado). Sale en el calendario del torneo, en la llave y en el partido. Si un partido está programado, el plazo para empezar y reportar cuenta desde esa hora y no desde que quedó listo.
 - En la llave, cada equipo lleva a su página.
-- Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin.
+- Check-in (decidido con Carlos, 30 nov 2026): cada equipo hace check-in para cada partido; quien no lo hace, pierde por ausencia (W.O.). Abre 30 minutos antes de la hora del partido (la programada o, si no tiene, cuando quedó listo) y cierra 15 minutos después: los 15 minutos para empezar. Lo hace el propietario, un manager o el capitán; reportar el resultado también cuenta como check-in. Una tarea de cada minuto lo cierra; si ningún equipo lo hizo, el partido pasa a revisión de un admin. El W.O. automático solo se da si el partido tenía hora programada; sin hora, al cerrar el check-in pasa a revisión de un admin (decidido con Carlos, 12 dic 2026).
 - Apelaciones: el propietario, un manager o el capitán de uno de los dos equipos apela un partido (por el resultado o por otro problema) mientras el torneo está en curso; una abierta a la vez por equipo y partido. Un admin la acepta o la rechaza, siempre con respuesta y auditada. Si aceptarla cambia el resultado, lo corrige con "Corregir resultado". La ven los dos equipos y los admins; se avisa a los admins al abrirla y a quien apeló al resolverla.
 
 ## Buscador de duo (1 dic 2026)
@@ -176,7 +176,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Antes fuera de la v1; Carlos pidió construirlo. Página pública `/duo` con filtros de servidor, rol que juega, rol que busca, rango y micrófono.
 - Un anuncio por cuenta de Riot, así que uno por servidor: rol, roles buscados, micrófono y nota. El rango y el Riot ID salen de la cuenta; el Riot ID se puede copiar.
 - Supuesto: el anuncio vence a los 7 días de publicarlo y volver a publicarlo lo renueva. Así la lista no se llena de anuncios viejos.
-- Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso.
+- Otro jugador se postula con una nota opcional, que puede editar o retirar mientras esté pendiente. Quien publicó acepta o rechaza, y los dos reciben aviso. Si alguien retira su postulación y vuelve a postularse el mismo día, no se avisa otra vez (decidido con Carlos, 12 dic 2026).
 - Aceptada la postulación, cada uno ve el usuario, el Riot ID en ese servidor y el Discord del otro, como en las scrims confirmadas.
 - Los anuncios no se borran: se retiran, y así las postulaciones y sus avisos conservan su anuncio. Desvincular la cuenta retira su anuncio; eliminar la cuenta además borra las notas.
 - Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
@@ -202,15 +202,22 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Mensajes (1 dic 2026)
 
 - `/mensajes`: tus conversaciones a la izquierda y la abierta a la derecha. Tres tipos: directa entre dos jugadores (botón «Enviar mensaje» en su perfil), del equipo (la ven sus miembros activos; botón «Chat del equipo») y de la scrim tomada, confirmada o jugada (entre quienes administran a los dos equipos; botón «Chat con el rival»).
-- Bloquear: si uno bloquea al otro, ninguno de los dos le escribe al otro. Para reportar, se abre un ticket en Soporte.
+- Cualquier jugador le escribe a cualquier otro. Cada jugador elige en su perfil si acepta mensajes directos de todos o solo de quienes ya tienen relación con él: compañeros de equipo, una scrim, un duo aceptado o una invitación (decidido con Carlos, 12 dic 2026). Supuesto: de todos por defecto.
+- «Reportar conversación» abre un ticket de Soporte con la conversación adjunta; solo así un admin la lee (decidido con Carlos, 12 dic 2026).
+- No se le escribe a una cuenta anonimizada (decidido con Carlos, 12 dic 2026).
+- Bloquear: si uno bloquea al otro, ninguno de los dos le escribe al otro.
 - Los mensajes no se editan ni se borran. Límite de 20 mensajes por minuto por jugador.
 - Sin aviso por mensaje: el encabezado cuenta las conversaciones sin leer y la conversación abierta se actualiza sola cada 5 segundos. Supuesto: sin tiempo real (Supabase Realtime) por ahora.
 
 ## Discord en el perfil (decidido con Carlos, 1 dic 2026)
 
-- El usuario de Discord vinculado se ve en Redes del perfil público, para todos, y se copia al picarle. Cambia lo anterior: ya no es solo contacto de scrims confirmadas y duos aceptados.
+- El usuario de Discord vinculado se ve en Redes del perfil público solo si el jugador marca «Mostrar mi Discord en mi perfil» (apagada por defecto), y solo para usuarios con sesión, nunca para anónimos; se copia al picarle (decidido con Carlos, 12 dic 2026). El contacto en scrims confirmadas y duos aceptados funciona como antes, sin depender de la casilla.
 - Sale de la identidad de Discord (al entrar con Discord o al pulsar «Vincular Discord» en Editar perfil): lo confirma Discord y no se escribe a mano. Se puede desvincular solo si la cuenta tiene otra forma de entrar.
 - Requiere activar la vinculación manual de cuentas en Supabase (Auth › «Allow manual linking»; `enable_manual_linking` en `supabase/config.toml`).
+
+## Moderación (decidido con Carlos, 12 dic 2026)
+
+- Un admin puede quitar la foto de perfil de un jugador (como ya puede con los logos) y ocultar el comentario de una calificación de scrim. Las dos acciones quedan auditadas.
 
 ## Redes flexibles (decidido con Carlos, 1 dic 2026)
 
