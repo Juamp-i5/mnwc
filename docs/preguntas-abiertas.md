@@ -5,7 +5,7 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | # | Pregunta | Supuesto |
 |---|---|---|
 | 1 | Riot permite cobrar inscripción con el producto aprobado. ¿La comisión cuenta como inscripción y qué reglas hay para Latinoamérica? | Ninguno: preguntar a Riot antes de cobrar |
-| 2 | Sin edad mínima, ¿pueden pagar y cobrar premios los menores? ¿Lo permiten la pasarela y la ley? | Ninguno: resolver antes de cobrar |
+| 2 | La edad mínima es 13 años. Para cobrar premios en dinero, ¿se piden 18 años o autorización de un tutor? ¿Pueden pagar la inscripción los menores? ¿Qué permiten Stripe y la ley? | Ninguno: resolver antes de cobrar |
 | 4 | ¿Qué % de la inscripción va a la bolsa variable? | Configurable por torneo, de 70 % o más (regla de Riot) |
 | 6 | ¿Qué pasa si dos equipos pagan el último lugar o el pago llega tarde? | Lugar apartado unos minutos al pagar; si ya no hay cupo, reembolso completo |
 | 7 | Al cancelar un torneo, ¿se devuelve también la comisión? | Sí, reembolso completo |
