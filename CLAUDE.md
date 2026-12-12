@@ -2,6 +2,8 @@
 
 Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 
+- Carlos es el dueño: decide las reglas del negocio, pero casi no programa; le pide a Claude lo que quiere. Juamp es el líder técnico y revisa sus PRs.
+- Con Carlos, explica sin jerga y pregúntale por el negocio, no por la implementación. Lo que toque seguridad, datos de menores, permisos o base de datos, señálalo en el PR para que Juamp lo revise.
 - Negocio: lee `docs/decisiones-tecnicas.md` y `docs/preguntas-abiertas.md` antes de una funcionalidad. Si algo no está decidido, usa el supuesto y dilo.
 - Base de datos: usa el skill `mnwc-base-datos` para cualquier tabla, migración, función o política RLS.
 

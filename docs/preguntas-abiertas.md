@@ -15,7 +15,6 @@ Sin decidir. Mientras tanto se usa el supuesto; al decidir, pasa la respuesta a 
 | 11 | ¿Qué pasa al eliminar una cuenta con historial? | Se anonimiza el perfil; el historial se conserva |
 | 13 | ¿La v1 es solo de League of Legends? | Sí |
 | 14 | ¿Qué cola define el rango? | SoloQ |
-| 15 | ¿Cuántas cuentas de Riot por perfil? | Una por servidor (30 nov 2026) |
 | 16 | ¿Cómo entra un jugador a un equipo? | El capitán invita y el jugador acepta |
 | 17 | ¿Cuáles son las categorías de elo? | Sin categorías: solo rango mínimo y máximo |
 | 18 | ¿Qué significa horario flexible? | Solo informativo; `inicio_en` marca el arranque |
