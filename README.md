@@ -80,6 +80,7 @@ Studio queda en [127.0.0.1:54323](http://127.0.0.1:54323) y los correos de prueb
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo |
+| `npm run dev:all` | Abre Docker si hace falta, enciende Supabase local, aplica migraciones pendientes y corre `next dev` |
 | `npm run lint` | ESLint |
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:e2e` | Pruebas de punta a punta (Playwright), con Supabase local encendido |

@@ -13,7 +13,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 
 ## Versiones
 
-- No confíes en la memoria: revisa `package.json`. La documentación de la versión instalada de Next está en `node_modules/next/dist/docs/`; léela antes de usar una API.
+- No confíes en la memoria: revisa `package.json`. La regla de leer la documentación de Next instalada vive en `AGENTS.md` (la escribe `next dev`).
 - Next 16 con `cacheComponents: true` y `proxy.ts` (no `middleware.ts`).
 - Tailwind 3 con `tailwind.config.ts`; no uses la configuración por CSS de v4.
 - `next` y `eslint-config-next` van fijos en la misma versión; súbelos juntos.
@@ -37,6 +37,7 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 
 ## Forma de trabajar
 
+- Pendientes, errores y decisiones viven en issues de GitHub (`gh issue list`). El PR que resuelve uno lleva `Closes #N`; lo que encuentres y no arregles va a un issue nuevo, no a un documento.
 - Antes de programar una funcionalidad, resume en 3–5 líneas rutas, tablas y componentes.
 - Cambios pequeños. Corre `npm run lint`, `npm test` y `npm run build`; revisa en local los cambios de UI. Si cambias un flujo, corre `npm run test:e2e` y ajusta `e2e/`; no repitas a mano en el navegador lo que ya cubren.
 - Corrige la causa, no el síntoma; primero reprodúcelo.
@@ -44,11 +45,12 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 - Prueba comportamiento, no implementación. Si pasaría con la función vacía, no sirve.
 - Valida los datos al entrar; la lógica de negocio va en funciones puras.
 - Simplifica antes de agregar; una decisión vive en un solo lugar.
-- Supabase local para desarrollar (`npx supabase start`). Nunca cambies el esquema del proyecto remoto sin confirmación. El merge a `main` cuenta como confirmación: el CI aplica las migraciones (trabajo `migraciones`), así que no deben romper el código ya publicado.
+- Supabase local para desarrollar: `npm run dev:all` abre Docker, enciende Supabase, aplica las migraciones pendientes y corre `next dev`. Nunca cambies el esquema del proyecto remoto sin confirmación. El merge a `main` cuenta como confirmación: el CI aplica las migraciones (trabajo `migraciones`), así que no deben romper el código ya publicado.
 - Subagentes: delega solo lo que trae mucha salida o lectura. `verificador` corre lint, pruebas, build y CI; `explorador` busca en muchos archivos o lee documentación larga. No uses `general-purpose`.
   - Si lo resuelves con una o dos herramientas, hazlo tú: un subagente arranca en frío.
   - Junta en una sola llamada todo lo que haya que verificar o buscar.
   - En el prompt da rutas y comandos exactos.
   - Confía en su reporte: no repitas sus comandos ni releas lo que ya resumió. Revisa los cambios con `git diff`.
   - Base de datos, permisos, pagos, pruebas de seguridad y decisiones no se delegan.
+- Antes de abrir un PR, revisa el diff con el skill `code-review` y corrige lo que encuentre. Para revisar un PR de Carlos: `code-review` con su número; lo que no se arregle en el PR va a un issue.
 - No hagas commit, push ni PR sin que lo pidan.

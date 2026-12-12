@@ -42,7 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 # skills (junctions to .agents/skills)
-.claude/skills/frontend-design
 .claude/skills/supabase
 .claude/skills/supabase-postgres-best-practices
 .claude/skills/vercel-react-best-practices
