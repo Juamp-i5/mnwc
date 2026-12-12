@@ -5,7 +5,7 @@
 ## Alcance de la primera versión (decidido 23 nov 2026)
 
 - Incluye: cuentas y perfiles, equipos, torneos y scrims.
-- Fuera de la v1: fichajes, inhouse, ladder SoloQ, buscar duo, mensajes (salvo lo mínimo para torneos/scrims).
+- Fuera de la v1: fichajes, inhouse, ladder SoloQ, buscar duo, mensajes (salvo lo mínimo para torneos/scrims). Después se sumaron fichajes (30 nov 2026), buscador de duo, mensajes (1 dic 2026) y ladder SoloQ (2 dic 2026); inhouse sigue fuera.
 - Región inicial: solo LAN para los torneos. La plataforma (perfiles, equipos, scrims) es para toda la comunidad de LoL, de cualquier servidor (30 nov 2026).
 - Moneda: USD para inscripciones y premios.
 - Pagos: inscripciones cobradas dentro de la plataforma desde la v1 (pasarela integrada).
@@ -72,7 +72,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Scrims (decidido 26 nov 2026)
 
 - Las publica el capitán de un equipo; otro capitán la acepta y el anfitrión la confirma o la rechaza. Las disponibles son públicas.
-- Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario.
+- Contacto (pregunta 27): confirmada la scrim, cada capitán ve el usuario de Discord del otro, tomado de su login con Discord. Si entró con Google, solo se muestra su nombre de usuario. Desde el 1 dic 2026 el Discord es público en el perfil (ver "Discord en el perfil").
 - Nadie la marca como jugada: pasa sola a jugada 3 horas después del inicio; hasta entonces se puede cancelar. Si nadie la confirmó antes de la hora, se cancela sola.
 - Se avisa al otro capitán cuando la aceptan, la confirman, la rechazan o la cancelan.
 
@@ -80,7 +80,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - `/jugadores/<usuario>` es pública y muestra el Riot ID con su rango, los equipos actuales, los podios en torneos finalizados (1.º a 3.º) y las redes del jugador.
 - Redes: Twitch, YouTube, Kick, X, TikTok e Instagram. Se guarda el usuario, no el enlace; la app arma la URL, así que nadie puede enlazar a otro sitio. Al eliminar la cuenta se borran.
-- Foto, nacionalidad, servidor principal e idiomas son públicos. Fecha de nacimiento y celular son opcionales y privados: solo los ve el dueño (tabla `perfiles_privados`), porque sin edad mínima pueden ser datos de menores (decidido con Carlos, 30 nov 2026). Sin MVP (no hay de dónde sacarlo). El usuario de Discord sigue visible solo entre los equipos de una scrim confirmada.
+- Foto, nacionalidad, servidor principal e idiomas son públicos. Fecha de nacimiento y celular son opcionales y privados: solo los ve el dueño (tabla `perfiles_privados`), porque sin edad mínima pueden ser datos de menores (decidido con Carlos, 30 nov 2026). Sin MVP (no hay de dónde sacarlo). El usuario de Discord es público desde el 1 dic 2026 (ver "Discord en el perfil").
 
 ## Servidores (decidido con Carlos, 30 nov 2026)
 
