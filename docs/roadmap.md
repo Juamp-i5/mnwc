@@ -8,7 +8,7 @@ Resolver antes de construir la función correspondiente.
 
 | Pide el roadmap | Decidido hoy | Dónde |
 |---|---|---|
-| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Fichajes (30 nov 2026) y buscador de duo (1 dic 2026) hechos; lo demás sigue fuera de la v1 | Alcance |
+| Fichajes, buscador de duo, mensajes, ladder SoloQ, inhouse | Hechos: fichajes (30 nov 2026), buscador de duo y mensajes (1 dic 2026), ladder SoloQ (2 dic 2026). Inhouse sigue fuera de la v1 | Alcance |
 | Varios servidores; lema "la mejor liga amateur del continente" | Resuelto: torneos solo en LAN; la plataforma, para todos los servidores. El lema es aspiración de marca (30 nov 2026) | Alcance |
 | Hora local de cada jugador | Resuelto: cada quien ve y captura las fechas en la zona de su dispositivo (30 nov 2026) | Torneos |
 | Español, inglés y portugués de Brasil | Interfaz en español | `CLAUDE.md` |
@@ -97,6 +97,9 @@ Resolver antes de construir la función correspondiente.
 - Notificaciones: emparejamiento, partido próximo, fichajes, y todo lo que haya que saber.
 
 ### Sitio
+
+> Hechos: ranking y salón de la fama (30 nov 2026), ladder SoloQ en `/soloq` (2 dic 2026; sin "en partida" ni "en vivo") y aviso de Riot en el pie de página. Ver `decisiones-tecnicas.md`.
+
 - Ladder SoloQ de los jugadores registrados, solo con rangos oficiales de Riot (sin MMR propio); mostrar si están en partida o en vivo.
 - Redes de la organización: TikTok, Instagram, Discord, YouTube, Kick, Twitch, X.
 - Salón de la fama de equipos por podios, filtrable por torneo o región.
