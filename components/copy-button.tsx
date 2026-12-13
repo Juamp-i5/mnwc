@@ -40,6 +40,7 @@ export function CopyButton({
       setMessage("Copiado");
       setCopiedAt(Date.now());
     } catch {
+      setCopiedAt(0);
       setMessage("No se pudo copiar; selecciónalo a mano");
     }
   }

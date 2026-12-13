@@ -40,6 +40,7 @@ export function CopyHandleButton({
       setCopiedAt(Date.now());
       setMessage(`Copiado: ${handle}`);
     } catch {
+      setCopiedAt(0);
       setMessage(`No se pudo copiar. Su ${label} es ${handle}`);
     }
   }
