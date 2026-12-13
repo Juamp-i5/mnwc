@@ -114,7 +114,7 @@ function AdRow({
     sessionUserId !== ad.userId &&
     (!applied || applied.status === "pendiente" || applied.status === "retirada");
   const { recent } = ad;
-  const streak = streakLabel(recent.streak);
+  const streak = streakLabel(recent.streak, recent.games);
   const total = ad.wins !== null && ad.losses !== null ? ad.wins + ad.losses : 0;
   const cell = "px-3 py-3 align-middle";
   const empty = <span className="text-muted-foreground">—</span>;

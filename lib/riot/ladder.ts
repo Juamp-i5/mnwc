@@ -1,4 +1,5 @@
 // Ladder de SoloQ: rangos oficiales de Riot, sin MMR propio.
+import { RECENT_MATCHES } from "@/lib/riot/api";
 
 /** Cada cuánto puede un jugador pedir su rango: cuida el límite de la clave de Riot. */
 export const RANK_REFRESH_MINUTES = 10;
@@ -20,8 +21,14 @@ export function kdaRatio(kda: { kills: number; deaths: number; assists: number }
   return ((kda.kills + kda.assists) / kda.deaths).toFixed(2);
 }
 
-/** La racha, solo si es de dos o más; positiva son victorias. */
-export function streakLabel(streak: number): string | null {
-  if (Math.abs(streak) < 2) return null;
-  return `${Math.abs(streak)} ${streak > 0 ? "victorias" : "derrotas"} seguidas`;
+/**
+ * La racha, solo si es de dos o más; positiva son victorias. Si abarca todas
+ * las partidas leídas y se leyó el tope, pudo ser más larga: se muestra como
+ * mínimo. Con menos partidas que el tope no hay más historial y es exacta.
+ */
+export function streakLabel(streak: number, games?: number): string | null {
+  const length = Math.abs(streak);
+  if (length < 2) return null;
+  const atLeast = games !== undefined && length === games && games >= RECENT_MATCHES ? "+" : "";
+  return `${length}${atLeast} ${streak > 0 ? "victorias" : "derrotas"} seguidas`;
 }
