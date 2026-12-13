@@ -20,8 +20,13 @@ export function kdaRatio(kda: { kills: number; deaths: number; assists: number }
   return ((kda.kills + kda.assists) / kda.deaths).toFixed(2);
 }
 
-/** La racha, solo si es de dos o más; positiva son victorias. */
-export function streakLabel(streak: number): string | null {
-  if (Math.abs(streak) < 2) return null;
-  return `${Math.abs(streak)} ${streak > 0 ? "victorias" : "derrotas"} seguidas`;
+/**
+ * La racha, solo si es de dos o más; positiva son victorias. Si abarca todas
+ * las partidas leídas, pudo ser más larga: se muestra como mínimo.
+ */
+export function streakLabel(streak: number, games?: number): string | null {
+  const length = Math.abs(streak);
+  if (length < 2) return null;
+  const atLeast = length === games ? "+" : "";
+  return `${length}${atLeast} ${streak > 0 ? "victorias" : "derrotas"} seguidas`;
 }

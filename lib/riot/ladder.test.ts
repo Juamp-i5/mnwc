@@ -45,4 +45,10 @@ describe("streakLabel", () => {
     expect(streakLabel(-1)).toBeNull();
     expect(streakLabel(0)).toBeNull();
   });
+
+  it("si abarca todas las partidas leídas, es un mínimo", () => {
+    expect(streakLabel(5, 5)).toBe("5+ victorias seguidas");
+    expect(streakLabel(-5, 5)).toBe("5+ derrotas seguidas");
+    expect(streakLabel(4, 5)).toBe("4 victorias seguidas");
+  });
 });
