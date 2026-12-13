@@ -421,6 +421,9 @@ export async function getStripCandidates(now: Date) {
     // pendientes más próximos.
     .order("estado", { ascending: true })
     .order("programado_en", { ascending: true, nullsFirst: true })
+    // Entre los listos sin hora, primero los más recientes: si hubiera
+    // viejos que el plazo no movió, no desplazan a los que están en juego.
+    .order("listo_en", { ascending: false, nullsFirst: false })
     .limit(40);
   if (error) fail(error);
   return (data as unknown as StripRow[]).map((row) => ({
