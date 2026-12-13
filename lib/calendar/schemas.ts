@@ -26,20 +26,30 @@ function note(max: number) {
     .transform((value) => value || null);
 }
 
+const eventFields = {
+  titulo: z
+    .string({ error: "Escribe el título del evento." })
+    .trim()
+    .min(1, "Escribe el título del evento.")
+    .max(80, "El título debe tener hasta 80 caracteres."),
+  inicio_en: localDateTime("Escribe la fecha y hora de inicio."),
+  duracion: duration(EVENT_DURATIONS),
+  nota: note(500),
+};
+
+function withEnd<T extends { inicio_en: string; duracion: string }>({ duracion, ...event }: T) {
+  return { ...event, fin_en: endOf(event.inicio_en, duracion) };
+}
+
 /** Del formulario a crear_evento_equipo. */
 export const eventSchema = z
-  .object({
-    equipo_id: idSchema,
-    titulo: z
-      .string({ error: "Escribe el título del evento." })
-      .trim()
-      .min(1, "Escribe el título del evento.")
-      .max(80, "El título debe tener hasta 80 caracteres."),
-    inicio_en: localDateTime("Escribe la fecha y hora de inicio."),
-    duracion: duration(EVENT_DURATIONS),
-    nota: note(500),
-  })
-  .transform(({ duracion, ...event }) => ({ ...event, fin_en: endOf(event.inicio_en, duracion) }));
+  .object({ equipo_id: idSchema, ...eventFields })
+  .transform(withEnd);
+
+/** Del formulario a editar_evento_equipo. */
+export const eventEditSchema = z
+  .object({ evento_id: idSchema, ...eventFields })
+  .transform(withEnd);
 
 export const eventIdSchema = z.object({ evento_id: idSchema });
 

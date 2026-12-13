@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useEffectEvent, useRef } from "react";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { type FormState } from "@/lib/form-state";
@@ -9,17 +9,24 @@ import { type FormState } from "@/lib/form-state";
 export function ActionForm({
   action,
   submitLabel,
+  onSuccess,
   children,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
+  /** Por ejemplo, cerrar el diálogo que lo contiene. */
+  onSuccess?: () => void;
   children: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
 
+  const succeeded = useEffectEvent(() => onSuccess?.());
+
   useEffect(() => {
-    if (state.success) formRef.current?.reset();
+    if (!state.success) return;
+    formRef.current?.reset();
+    succeeded();
   }, [state]);
 
   return (

@@ -80,4 +80,40 @@ describe("groupByDay", () => {
     expect([...groups.values()].flat()).toEqual([]);
     expect(groups.size).toBe(7);
   });
+
+  const block = (id: string, startsAt: string, endsAt: string) => ({ id, startsAt, endsAt });
+  const ids = (groups: Map<string, { id: string }[]>, day: string) =>
+    groups.get(day)?.map((i) => i.id);
+
+  it("lo que cruza la medianoche sale en los dos días", () => {
+    const groups = groupByDay(
+      [block("noche", "2026-12-08T04:00:00Z", "2026-12-08T08:00:00Z")], // 7 dic 22:00 a 8 dic 02:00 en CDMX
+      days,
+      "America/Mexico_City",
+    );
+    expect(ids(groups, "2026-12-07")).toEqual(["noche"]);
+    expect(ids(groups, "2026-12-08")).toEqual(["noche"]);
+  });
+
+  it("lo que empezó el domingo anterior sale el lunes, antes que lo demás", () => {
+    const groups = groupByDay(
+      [
+        block("lunes", "2026-12-07T16:00:00Z", "2026-12-07T18:00:00Z"),
+        block("desde el domingo", "2026-12-06T14:00:00Z", "2026-12-07T14:00:00Z"), // 6 dic 08:00 a 7 dic 08:00
+      ],
+      days,
+      "America/Mexico_City",
+    );
+    expect(ids(groups, "2026-12-07")).toEqual(["desde el domingo", "lunes"]);
+  });
+
+  it("lo que termina justo a la medianoche no pasa al día siguiente", () => {
+    const groups = groupByDay(
+      [block("hasta las 00:00", "2026-12-08T03:00:00Z", "2026-12-08T06:00:00Z")], // 7 dic 21:00 a 00:00
+      days,
+      "America/Mexico_City",
+    );
+    expect(ids(groups, "2026-12-07")).toEqual(["hasta las 00:00"]);
+    expect(ids(groups, "2026-12-08")).toEqual([]);
+  });
 });

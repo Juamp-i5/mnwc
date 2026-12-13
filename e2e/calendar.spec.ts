@@ -4,7 +4,7 @@ import { createTeam, invite } from "./teams";
 
 const DAY_MS = 86_400_000;
 
-test("el equipo agenda un evento y sus miembros lo ven en su calendario", async ({
+test("el equipo agenda y cambia un evento y sus miembros lo ven en su calendario", async ({
   newPlayer,
 }) => {
   const owner = await newPlayer();
@@ -47,9 +47,23 @@ test("el equipo agenda un evento y sus miembros lo ven en su calendario", async 
   await outsider.page.goto(`${team.path}/calendario`);
   await expect(text(outsider.page, "This page could not be found.")).toBeVisible();
 
-  // El propietario lo borra.
+  // El propietario lo cambia y los miembros ven el cambio.
   await owner.page.goto(`${team.path}/calendario?semana=${day}`);
-  await owner.page.getByRole("button", { name: "Borrar Revisión de VODs" }).click();
+  await owner.page.getByRole("button", { name: "Editar Revisión de VODs" }).click();
+  const edit = owner.page.getByRole("dialog", { name: "Editar evento" });
+  await expect(edit.getByLabel("Inicio")).toHaveValue(`${day}T18:00`);
+  await edit.getByLabel("Título").fill("Revisión de rotaciones");
+  await edit.getByLabel("Inicio").fill(`${day}T19:00`);
+  await edit.getByLabel("Duración").selectOption({ label: "1 hora" });
+  await edit.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(edit).toBeHidden();
+  await member.page.goto(`/calendario?semana=${day}`);
+  await expect(
+    member.page.getByRole("listitem").filter({ hasText: "Revisión de rotaciones" }).last(),
+  ).toContainText("19:00–20:00 · Evento");
+
+  // El propietario lo borra.
+  await owner.page.getByRole("button", { name: "Borrar Revisión de rotaciones" }).click();
   await owner.page
     .getByRole("dialog", { name: "¿Borrar el evento?" })
     .getByRole("button", { name: "Borrar" })

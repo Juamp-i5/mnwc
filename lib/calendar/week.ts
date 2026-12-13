@@ -53,15 +53,27 @@ export function weekRange(start: string) {
   };
 }
 
-/** Cada cosa en el día de quien mira, en orden de hora; las de otra semana se quedan fuera. */
-export function groupByDay<T extends { startsAt: string }>(
+/**
+ * Cada cosa en los días de quien mira que toca, en orden de hora: lo que cruza
+ * la medianoche sale en los dos días. Lo de otra semana se queda fuera.
+ */
+export function groupByDay<T extends { startsAt: string; endsAt?: string | null }>(
   items: T[],
   days: string[],
   timeZone: string,
 ): Map<string, T[]> {
   const groups = new Map(days.map((day) => [day, [] as T[]]));
+  const localDay = (time: number) =>
+    toLocalDateTime(new Date(time).toISOString(), timeZone).slice(0, 10);
   for (const item of items.toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
-    groups.get(toLocalDateTime(item.startsAt, timeZone).slice(0, 10))?.push(item);
+    const start = Date.parse(item.startsAt);
+    const first = localDay(start);
+    // El fin no cuenta: lo que acaba a las 00:00 no toca el día siguiente.
+    const end = item.endsAt ? Date.parse(item.endsAt) - 1 : start;
+    const last = localDay(Math.max(start, end));
+    for (const day of days) {
+      if (day >= first && day <= last) groups.get(day)!.push(item);
+    }
   }
   return groups;
 }
