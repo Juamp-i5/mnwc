@@ -97,10 +97,12 @@ select is((select rango_pedido_en from public.cuentas_riot where id = pg_temp.cu
   now(), 'Pero no cambia el turno vigente');
 set local role service_role;
 
--- Pasados 10 minutos, toca otra vez.
+-- Pasados 10 minutos, toca otra vez. (Las reservas se corren un segundo para
+-- no chocar con el espaciado, que se prueba abajo.)
 reset role;
 update public.cuentas_riot set rango_pedido_en = now() - interval '10 minutes'
 where id = pg_temp.cuenta(1);
+update privado.reservas_riot set reservado_en = reservado_en - interval '1 second';
 set local role service_role;
 select lives_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
   pg_temp.u(1), pg_temp.cuenta(1)), 'A los 10 minutos puede pedirlo otra vez');
@@ -153,6 +155,30 @@ select lives_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)
 reset role;
 select is((select count(*)::int from privado.reservas_riot where motivo = 'actualizar_rango'),
   10, 'Solo quedan las de los últimos 2 minutos');
+
+-- ---------------------------------------------------------------------------
+-- Espaciado: 2 por segundo, porque la clave también tiene un límite de 20
+-- consultas por segundo y cada actualización hace unas 7.
+-- ---------------------------------------------------------------------------
+
+delete from privado.reservas_riot;
+select pg_temp.reservar(2, 0);
+select pg_temp.libera_turnos();
+set local role service_role;
+select throws_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
+  pg_temp.u(2), pg_temp.cuenta(2)), 'P0001',
+  'Muchos jugadores están actualizando su rango. Inténtalo en unos segundos',
+  'No caben 3 en el mismo segundo');
+reset role;
+select is((select rango_pedido_en from public.cuentas_riot where id = pg_temp.cuenta(2)),
+  null, 'Y no gasta el turno de la cuenta');
+
+delete from privado.reservas_riot;
+select pg_temp.reservar(2, 1);
+set local role service_role;
+select lives_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
+  pg_temp.u(2), pg_temp.cuenta(2)), 'Al segundo siguiente hay lugar');
+reset role;
 
 -- Un perfil anonimizado no actualiza.
 update public.perfiles set anonimizado_en = now() where id = pg_temp.u(1);

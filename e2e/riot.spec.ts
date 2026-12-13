@@ -151,7 +151,9 @@ test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
   // Si Riot está saturado (429), el turno no se devuelve: reintentar lo satura más.
   await setAccount({ ...account, status: 429 });
   await refresh.click();
-  await expect(linked).toContainText("Riot recibió demasiadas consultas.");
+  await expect(linked).toContainText(
+    "Riot recibió demasiadas consultas. Puedes volver a pedirlo en 10 minutos.",
+  );
   await oneMinuteLater();
   await player.page.reload();
   await refresh.click();

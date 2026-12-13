@@ -17,6 +17,9 @@
 --   empezar la siguiente, 20 en segundos, y eso pasa el límite de la clave.
 --   Bajar el cupo a 5 también lo evitaba, pero dejaba la mitad de la clave sin
 --   usar todo el tiempo.
+--   Además, como mucho 2 por segundo: la clave también limita a 20 consultas
+--   por segundo, y 10 actualizaciones a la vez serían unas 70. Con 2 son unas
+--   14. Quien choca con el espaciado lo intenta de nuevo en unos segundos.
 -- - Duo: retirarse y volver a postular el mismo día no vuelve a avisar.
 
 -- El último turno apartado. Aparte de rango_actualizado_en, que se ve en el
@@ -25,7 +28,7 @@
 alter table public.cuentas_riot add column rango_pedido_en timestamptz;
 
 -- Un lugar apartado en el cupo del sitio. Solo importan las de los últimos
--- 2 minutos; las viejas se borran al apartar, así que la tabla queda chica.
+-- 2 minutos (y, para el espaciado, las del último segundo); las viejas se borran al apartar, así que la tabla queda chica.
 -- No es historial: el historial del rango vive en cuentas_riot.
 create table privado.reservas_riot (
   id bigint generated always as identity primary key,
@@ -46,6 +49,8 @@ declare
   c_espera constant interval := interval '10 minutes';
   c_ventana constant interval := interval '2 minutes';
   c_cupo constant int := 10;
+  c_espaciado constant interval := interval '1 second';
+  c_por_espaciado constant int := 2;
   v_ahora timestamptz;
 begin
   perform privado.exigir_perfil_activo(p_perfil_id);
@@ -84,6 +89,11 @@ begin
     -- La excepción deshace también el turno de la cuenta.
     raise exception 'Muchos jugadores están actualizando su rango. Inténtalo en % minutos',
       extract(epoch from c_ventana)::int / 60;
+  end if;
+  if (select count(*) from privado.reservas_riot r
+      where r.motivo = 'actualizar_rango' and r.reservado_en > v_ahora - c_espaciado)
+      >= c_por_espaciado then
+    raise exception 'Muchos jugadores están actualizando su rango. Inténtalo en unos segundos';
   end if;
   insert into privado.reservas_riot (motivo, reservado_en)
   values ('actualizar_rango', v_ahora);
