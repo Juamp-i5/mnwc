@@ -355,14 +355,14 @@ isOneToOne: false
                   ]
                 },"discord_perfiles": {
                   Row: {
-                    "actualizado_en": string,"perfil_id": string,"usuario": string
+                    "actualizado_en": string,"mostrar": boolean,"perfil_id": string,"usuario": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"perfil_id": string,"usuario": string
+                    "actualizado_en"?: string,"mostrar"?: boolean,"perfil_id": string,"usuario": string
                   }
                   Update: {
-                    "actualizado_en"?: string,"perfil_id"?: string,"usuario"?: string
+                    "actualizado_en"?: string,"mostrar"?: boolean,"perfil_id"?: string,"usuario"?: string
                   }
                   Relationships: [
                     {

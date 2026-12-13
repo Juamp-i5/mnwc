@@ -113,8 +113,15 @@ export const getPublicProfile = cache(async (username: string) => {
       .select("roles, disponibilidad")
       .eq("perfil_id", profile.id)
       .maybeSingle(),
-    // Público por decisión: el usuario de Discord vinculado.
-    supabase.from("discord_perfiles").select("usuario").eq("perfil_id", profile.id).maybeSingle(),
+    // Solo si el jugador marcó «Mostrar mi Discord»; la base además lo esconde
+    // a los anónimos. El filtro hace que el propio jugador vea lo mismo que
+    // los demás.
+    supabase
+      .from("discord_perfiles")
+      .select("usuario")
+      .eq("perfil_id", profile.id)
+      .eq("mostrar", true)
+      .maybeSingle(),
     // Públicos: los vigentes y los que ya terminaron.
     supabase
       .from("contratos_con_torneos")
@@ -200,20 +207,29 @@ export const getPublicProfile = cache(async (username: string) => {
 });
 
 /**
- * El Discord vinculado a la cuenta y si lo puede quitar: solo si tiene otra
- * forma de entrar. El usuario sale de la misma copia que el perfil público.
+ * El Discord vinculado a la cuenta, si lo muestra en su perfil y si lo puede
+ * quitar: solo si tiene otra forma de entrar. El usuario sale de la misma
+ * copia que el perfil público.
  */
 export async function getMyDiscord(userId: string) {
   const supabase = await createClient();
   const [discord, identities] = await Promise.all([
-    supabase.from("discord_perfiles").select("usuario").eq("perfil_id", userId).maybeSingle(),
+    supabase
+      .from("discord_perfiles")
+      .select("usuario, mostrar")
+      .eq("perfil_id", userId)
+      .maybeSingle(),
     supabase.auth.getUserIdentities(),
   ]);
   if (discord.error) fail(discord.error);
   // Si Auth no responde, solo se esconde «Desvincular».
   const list = identities.data?.identities ?? [];
   const username = discord.data?.usuario ?? null;
-  return { username, canUnlink: username !== null && list.length > 1 };
+  return {
+    username,
+    shown: discord.data?.mostrar ?? false,
+    canUnlink: username !== null && list.length > 1,
+  };
 }
 
 /**

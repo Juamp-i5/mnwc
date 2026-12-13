@@ -200,7 +200,11 @@ async function ProfileForm() {
       </FormSection>
 
       <FormSection id="redes" title="Redes" description="Se muestran en tu perfil público con su logo.">
-        <DiscordLink username={discord.username} canUnlink={discord.canUnlink} />
+        <DiscordLink
+          username={discord.username}
+          shown={discord.shown}
+          canUnlink={discord.canUnlink}
+        />
         <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
           <SocialLinkFields values={links} />
         </ActionForm>

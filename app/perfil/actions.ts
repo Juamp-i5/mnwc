@@ -13,6 +13,7 @@ import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
 
 export type ProfileFormState = {
   username: string;
@@ -94,6 +95,37 @@ export async function updateSocialLinks(
   revalidatePath("/perfil");
   revalidatePath(`/jugadores/${username}`);
   return { success: "Redes guardadas." };
+}
+
+// La casilla llega como "on" o no llega.
+const discordVisibilitySchema = z.literal("on").nullable();
+
+/**
+ * «Mostrar mi Discord en mi perfil»: aun marcada, solo lo ven usuarios con
+ * sesión. La base solo deja cambiar la fila propia.
+ */
+export async function updateDiscordVisibility(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId, username } = await requireProfile();
+  const parsed = discordVisibilitySchema.safeParse(formData.get("mostrar_discord"));
+  if (!parsed.success) return { error: "Revisa la casilla de Discord." };
+  const shown = parsed.data === "on";
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("discord_perfiles")
+    .update({ mostrar: shown })
+    .eq("perfil_id", userId)
+    .select("perfil_id");
+  if (error) return { error: databaseErrorMessage(error) };
+  // Sin fila: desvinculó Discord desde otra pestaña.
+  if (data.length === 0) return { error: "Vincula tu Discord para mostrarlo." };
+
+  revalidatePath("/perfil");
+  revalidatePath(`/jugadores/${username}`);
+  return { success: shown ? "Tu Discord se ve en tu perfil." : "Tu Discord ya no se ve en tu perfil." };
 }
 
 /** Nacionalidad, servidor, idiomas y los datos privados; todo opcional. */
