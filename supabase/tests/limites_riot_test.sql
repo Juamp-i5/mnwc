@@ -27,7 +27,14 @@ create function pg_temp.cuenta(n int) returns bigint language sql stable as
 $$ select id from cuentas where perfil_id = pg_temp.u(n) $$;
 
 -- El cupo del sitio empieza vacío.
-update privado.cupos_riot set ventana_inicio = now(), usadas = 0 where motivo = 'actualizar_rango';
+delete from privado.reservas_riot;
+
+-- Llena el cupo con n reservas hechas hace los segundos dados.
+create function pg_temp.reservar(n int, hace_segundos int) returns void language sql as $$
+  insert into privado.reservas_riot (motivo, reservado_en)
+  select 'actualizar_rango', clock_timestamp() - make_interval(secs => hace_segundos)
+  from generate_series(1, n)
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Permisos
@@ -40,7 +47,7 @@ select is_empty($$
     ('public.devolver_actualizacion_rango(bigint, timestamptz)')) f (f)
   where has_function_privilege(r.r, f.f, 'execute')
 $$, 'Solo el servidor aparta y devuelve turnos');
-select ok(not has_table_privilege('authenticated', 'privado.cupos_riot', 'select'),
+select ok(not has_table_privilege('authenticated', 'privado.reservas_riot', 'select'),
   'Nadie lee el cupo del sitio');
 select ok(not has_column_privilege('anon', 'public.cuentas_riot', 'rango_pedido_en', 'select')
   and not has_column_privilege('authenticated', 'public.cuentas_riot', 'rango_pedido_en', 'select'),
@@ -68,18 +75,27 @@ select throws_ok(format('select * from public.apartar_actualizacion_rango(%L, %s
   'Ya se actualizó hace poco. Puedes volver a pedirlo cada 10 minutos',
   'Recién vinculada, espera los 10 minutos');
 
--- Si Riot falla, se devuelve el turno.
+-- Si Riot falla (salvo 429), se devuelve el turno con una espera corta: cada
+-- cuenta usa como mucho un lugar del cupo por minuto.
 select lives_ok(format('select public.devolver_actualizacion_rango(%s, now())', pg_temp.cuenta(1)),
   'Devuelve el turno');
-select is((select puuid from public.apartar_actualizacion_rango(pg_temp.u(1), pg_temp.cuenta(1))),
-  'limites-1', 'Con el turno devuelto puede volver a pedirlo');
--- Devolver un turno viejo no borra uno más nuevo.
-select lives_ok(format($$select public.devolver_actualizacion_rango(%s, now() - interval '1 minute')$$,
-  pg_temp.cuenta(1)), 'Devolver otro turno no falla');
 select throws_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
   pg_temp.u(1), pg_temp.cuenta(1)), 'P0001',
   'Ya se actualizó hace poco. Puedes volver a pedirlo cada 10 minutos',
-  'Pero no libera el turno vigente');
+  'Con el turno devuelto no puede pedirlo enseguida');
+reset role;
+update public.cuentas_riot set rango_pedido_en = rango_pedido_en - interval '1 minute'
+where id = pg_temp.cuenta(1);
+set local role service_role;
+select is((select puuid from public.apartar_actualizacion_rango(pg_temp.u(1), pg_temp.cuenta(1))),
+  'limites-1', 'Al minuto puede volver a pedirlo');
+-- Devolver un turno viejo no toca uno más nuevo.
+select lives_ok(format($$select public.devolver_actualizacion_rango(%s, now() - interval '1 minute')$$,
+  pg_temp.cuenta(1)), 'Devolver otro turno no falla');
+reset role;
+select is((select rango_pedido_en from public.cuentas_riot where id = pg_temp.cuenta(1)),
+  now(), 'Pero no cambia el turno vigente');
+set local role service_role;
 
 -- Pasados 10 minutos, toca otra vez.
 reset role;
@@ -90,16 +106,22 @@ select lives_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)
   pg_temp.u(1), pg_temp.cuenta(1)), 'A los 10 minutos puede pedirlo otra vez');
 
 -- ---------------------------------------------------------------------------
--- Cupo del sitio: 10 actualizaciones cada 2 minutos
+-- Cupo del sitio: 10 actualizaciones en cualquier lapso de 2 minutos
 -- ---------------------------------------------------------------------------
 
 reset role;
-select is((select usadas::int from privado.cupos_riot where motivo = 'actualizar_rango'),
+select is((select count(*)::int from privado.reservas_riot where motivo = 'actualizar_rango'),
   3, 'Cada turno apartado cuenta en el cupo del sitio');
-update privado.cupos_riot set usadas = 10 where motivo = 'actualizar_rango';
-update public.cuentas_riot set rango_pedido_en = null, rango_actualizado_en = now() - interval '1 hour'
-where id in (pg_temp.cuenta(1), pg_temp.cuenta(2));
 
+create function pg_temp.libera_turnos() returns void language sql as $$
+  update public.cuentas_riot set rango_pedido_en = null, rango_actualizado_en = now() - interval '1 hour'
+  where id in (pg_temp.cuenta(1), pg_temp.cuenta(2))
+$$;
+
+-- 10 reservas en los últimos 2 minutos llenan el cupo.
+delete from privado.reservas_riot;
+select pg_temp.reservar(10, 100);
+select pg_temp.libera_turnos();
 set local role service_role;
 select throws_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
   pg_temp.u(2), pg_temp.cuenta(2)), 'P0001',
@@ -109,14 +131,28 @@ reset role;
 select is((select rango_pedido_en from public.cuentas_riot where id = pg_temp.cuenta(2)),
   null, 'Y no gasta el turno de la cuenta');
 
--- Una ventana nueva vacía el cupo.
-update privado.cupos_riot set ventana_inicio = now() - interval '2 minutes' where motivo = 'actualizar_rango';
+-- El caso de la revisión: 5 al final de un lapso y 5 al empezar el siguiente.
+-- Con ventanas fijas cabían 20 en segundos; aquí cuentan juntas.
+delete from privado.reservas_riot;
+select pg_temp.reservar(5, 115);
+select pg_temp.reservar(5, 5);
+set local role service_role;
+select throws_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
+  pg_temp.u(2), pg_temp.cuenta(2)), 'P0001',
+  'Muchos jugadores están actualizando su rango. Inténtalo en 2 minutos',
+  'No caben más de 10 en ningún lapso de 2 minutos');
+
+-- Las reservas de hace más de 2 minutos ya no cuentan, y se borran.
+reset role;
+delete from privado.reservas_riot;
+select pg_temp.reservar(9, 5);
+select pg_temp.reservar(10, 121);
 set local role service_role;
 select lives_ok(format('select * from public.apartar_actualizacion_rango(%L, %s)',
-  pg_temp.u(2), pg_temp.cuenta(2)), 'Pasados 2 minutos se puede otra vez');
+  pg_temp.u(2), pg_temp.cuenta(2)), 'Las viejas dejan lugar');
 reset role;
-select is((select usadas::int from privado.cupos_riot where motivo = 'actualizar_rango'),
-  1, 'La ventana nueva empieza a contar desde uno');
+select is((select count(*)::int from privado.reservas_riot where motivo = 'actualizar_rango'),
+  10, 'Solo quedan las de los últimos 2 minutos');
 
 -- Un perfil anonimizado no actualiza.
 update public.perfiles set anonimizado_en = now() where id = pg_temp.u(1);

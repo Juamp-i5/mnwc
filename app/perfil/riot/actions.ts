@@ -175,8 +175,9 @@ export async function unlinkRiotAccount(
 
 /**
  * Vuelve a leer su rango de Riot. La base aparta el turno antes de consultar
- * (cada cuenta, como mucho cada 10 minutos, y un cupo para todo el sitio) y lo
- * devuelve si Riot falla.
+ * (cada cuenta, como mucho cada 10 minutos, y un cupo para todo el sitio). Si
+ * Riot falla, lo devuelve con un minuto de espera; con 429 no, porque la clave
+ * ya está saturada.
  */
 export async function refreshRiotRank(
   _state: FormState,
@@ -197,12 +198,15 @@ export async function refreshRiotRank(
 
   const stats = await getRiotApi().findSoloStats(turn.puuid, turn.region);
   if (!stats.ok) {
-    const returned = await admin.rpc("devolver_actualizacion_rango", {
-      p_cuenta_id: id.data,
-      p_pedido_en: turn.pedido_en,
-    });
-    // Si no se devuelve, el turno vence a los 10 minutos.
-    if (returned.error) console.error(`Riot devolver turno: ${returned.error.code}`);
+    // Con 429 la clave ya está saturada: el turno se queda los 10 minutos.
+    if (stats.reason !== "busy") {
+      const returned = await admin.rpc("devolver_actualizacion_rango", {
+        p_cuenta_id: id.data,
+        p_pedido_en: turn.pedido_en,
+      });
+      // Si no se devuelve, el turno vence a los 10 minutos.
+      if (returned.error) console.error(`Riot devolver turno: ${returned.error.code}`);
+    }
     return { error: failureMessage(stats.reason, FAILURES.unavailable) };
   }
   const recent = await findRecentGames(turn.puuid, turn.region);
