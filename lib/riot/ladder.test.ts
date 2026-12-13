@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRefreshRank, kdaRatio, RANK_REFRESH_MINUTES, streakLabel, winRate } from "@/lib/riot/ladder";
-
-describe("canRefreshRank", () => {
-  const now = new Date("2026-12-02T20:00:00Z");
-
-  it("se puede si nunca se actualizó o ya pasaron los minutos de espera", () => {
-    expect(canRefreshRank(null, now)).toBe(true);
-    expect(canRefreshRank("2026-12-02T19:50:00Z", now)).toBe(true);
-  });
-
-  it("no antes, para cuidar el límite de la clave de Riot", () => {
-    expect(RANK_REFRESH_MINUTES).toBe(10);
-    expect(canRefreshRank("2026-12-02T19:51:00Z", now)).toBe(false);
-  });
-});
+import { kdaRatio, streakLabel, winRate } from "@/lib/riot/ladder";
 
 describe("winRate", () => {
   it("redondea el porcentaje de victorias", () => {

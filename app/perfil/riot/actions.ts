@@ -7,7 +7,6 @@ import { type FormState } from "@/lib/form-state";
 import { type RiotFailure } from "@/lib/riot/api";
 import { riotIdSchema } from "@/lib/riot/rules";
 import { isServerCode } from "@/lib/riot/servers";
-import { canRefreshRank, RANK_REFRESH_MINUTES } from "@/lib/riot/ladder";
 import {
   findRecentGames,
   getRankId,
@@ -174,7 +173,11 @@ export async function unlinkRiotAccount(
   return {};
 }
 
-/** Vuelve a leer su rango de Riot; cada cuenta, como mucho cada 10 minutos. */
+/**
+ * Vuelve a leer su rango de Riot. La base aparta el turno antes de consultar
+ * (cada cuenta, como mucho cada 10 minutos, y un cupo para todo el sitio) y lo
+ * devuelve si Riot falla.
+ */
 export async function refreshRiotRank(
   _state: FormState,
   formData: FormData,
@@ -184,25 +187,26 @@ export async function refreshRiotRank(
   const id = idSchema.safeParse(formData.get("cuenta_id"));
   if (!id.success) return { error: "La cuenta no es válida." };
 
-  // El puuid es privado: se lee con la llave secreta, y solo si es suya.
-  const { data: account } = await createAdminClient()
-    .from("cuentas_riot")
-    .select("id, perfil_id, puuid, region, rango_actualizado_en")
-    .eq("id", id.data)
-    .maybeSingle();
-  if (!account || account.perfil_id !== userId || !isServerCode(account.region)) {
-    return { error: "La cuenta no es válida." };
-  }
-  if (!canRefreshRank(account.rango_actualizado_en, new Date())) {
-    return {
-      error: `Ya se actualizó hace poco. Puedes volver a pedirlo cada ${RANK_REFRESH_MINUTES} minutos.`,
-    };
-  }
+  // El puuid es privado: lo devuelve la base con la llave secreta, y solo si es suya.
+  const admin = createAdminClient();
+  const { data: turn, error } = await admin
+    .rpc("apartar_actualizacion_rango", { p_perfil_id: userId, p_cuenta_id: id.data })
+    .single();
+  if (error) return { error: databaseErrorMessage(error) };
+  if (!isServerCode(turn.region)) return { error: "La cuenta no es válida." };
 
-  const stats = await getRiotApi().findSoloStats(account.puuid, account.region);
-  if (!stats.ok) return { error: failureMessage(stats.reason, FAILURES.unavailable) };
-  const recent = await findRecentGames(account.puuid, account.region);
-  await saveSoloStats(account.id, stats.data, recent);
+  const stats = await getRiotApi().findSoloStats(turn.puuid, turn.region);
+  if (!stats.ok) {
+    const returned = await admin.rpc("devolver_actualizacion_rango", {
+      p_cuenta_id: id.data,
+      p_pedido_en: turn.pedido_en,
+    });
+    // Si no se devuelve, el turno vence a los 10 minutos.
+    if (returned.error) console.error(`Riot devolver turno: ${returned.error.code}`);
+    return { error: failureMessage(stats.reason, FAILURES.unavailable) };
+  }
+  const recent = await findRecentGames(turn.puuid, turn.region);
+  await saveSoloStats(id.data, stats.data, recent);
 
   revalidatePath("/", "layout");
   return { success: "Rango actualizado." };

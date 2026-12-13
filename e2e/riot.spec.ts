@@ -141,6 +141,13 @@ test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
      where puuid = '${account.puuid}'`,
   );
   await player.page.reload();
+
+  // Si Riot falla, el turno se devuelve y puede pedirlo otra vez enseguida.
+  await setAccount({ ...account, status: 503 });
+  await refresh.click();
+  await expect(linked).toContainText("No se pudo consultar a Riot.");
+  await setAccount({ ...account, entries: solo("DIAMOND", "IV", 10, 20, 10) });
+  await player.page.reload();
   await refresh.click();
   await expect(linked).toContainText("Diamante IV");
   await expect(linked).toContainText("10 LP");
