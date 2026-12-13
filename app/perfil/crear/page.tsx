@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { createProfile } from "@/app/perfil/actions";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
@@ -8,6 +7,8 @@ import { SiteHeader } from "@/components/site-header";
 import { UsernameForm } from "@/components/username-form";
 import { requireUser } from "@/lib/auth/session";
 import { firstParam, type SearchParams } from "@/lib/search-params";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Crea tu perfil" };
 
@@ -36,9 +37,9 @@ export default function CreateProfilePage({
     <>
       <SiteHeader />
       <FormPage title="Crea tu perfil" description="Elige cómo te verán los demás jugadores.">
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={1} fields={4} />}>
           <CreateForm searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

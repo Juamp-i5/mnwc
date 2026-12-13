@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
 import { SiteHeader } from "@/components/site-header";
@@ -11,6 +10,8 @@ import { getServers } from "@/lib/servers";
 import { getMyTeams } from "@/lib/teams/queries";
 import { getRanks } from "@/lib/tournaments/queries";
 import { getTeamAd } from "@/lib/transfers/queries";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Crear anuncio de equipo" };
 
@@ -60,9 +61,9 @@ export default function AdPage() {
         description="Si tu equipo busca jugadores: el anuncio aparece en Fichajes › Equipos. Lo publica el propietario o un manager."
         back={{ href: "/fichajes?ver=equipos", label: "Equipos" }}
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={1} fields={5} />}>
           <Ads />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

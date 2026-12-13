@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { refreshRiotRank, unlinkRiotAccount } from "@/app/perfil/riot/actions";
 import { ActionForm } from "@/components/action-form";
 import { LocalShortDateTime } from "@/components/local-time";
@@ -20,6 +19,8 @@ import {
   isRiotEnabled,
 } from "@/lib/riot/server";
 import { RankLabel } from "@/components/rank-label";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Cuentas de Riot" };
 
@@ -182,9 +183,9 @@ export default function RiotPage() {
         description="Tus Riot ID y tus rangos serán públicos."
         back={{ href: "/perfil", label: "Editar perfil" }}
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={2} fields={2} />}>
           <RiotAccount />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { publishDuoAd, withdrawDuoAd } from "@/app/duo/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -17,6 +16,8 @@ import { requireProfile } from "@/lib/auth/session";
 import { describeDuoRoles, DUO_ROLES, isExpired } from "@/lib/duo/options";
 import { APPLICATION_STATUSES, getMyDuo } from "@/lib/duo/queries";
 import { getLinkedAccounts } from "@/lib/riot/server";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Publicar en duo" };
 
@@ -161,9 +162,9 @@ export default function PublishDuoPage() {
         description="Tu anuncio sale en el buscador de duo. Aquí también respondes a quienes se postulan."
         back={{ href: "/duo", label: "Buscador de duo" }}
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={1} fields={5} />}>
           <MyDuo />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { createTeamEvent, deleteTeamEvent } from "@/app/calendario/actions";
 import { ActionForm } from "@/components/action-form";
 import { EditEventDialog } from "@/components/calendar/edit-event-dialog";
@@ -20,6 +19,8 @@ import { getAvailability, getCalendarItems } from "@/lib/calendar/queries";
 import { parseWeek, weekDays, weekRange } from "@/lib/calendar/week";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getTeam } from "@/lib/teams/queries";
+import { DetailHeadingSkeleton, HeadingBone, TableSkeleton, WeekSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 
@@ -158,6 +159,20 @@ async function TeamCalendar({
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function TeamCalendarSkeleton() {
+  return (
+    <>
+      <DetailHeadingSkeleton />
+      <WeekSkeleton />
+      <div className="grid gap-3">
+        <HeadingBone />
+        <TableSkeleton columns={6} rows={5} />
+      </div>
+    </>
+  );
+}
+
 export default function TeamCalendarPage({
   params,
   searchParams,
@@ -169,9 +184,9 @@ export default function TeamCalendarPage({
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<TeamCalendarSkeleton />}>
           <TeamCalendar params={params} searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

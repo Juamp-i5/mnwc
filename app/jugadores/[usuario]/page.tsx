@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Cake } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { openDirect } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
@@ -26,6 +25,8 @@ import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 import { RankLabel } from "@/components/rank-label";
+import { BannerSkeleton, HeadingBone, RowListSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ usuario: string }>;
 
@@ -370,14 +371,33 @@ async function ProfileContent({ params }: { params: Params }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function ProfileSkeleton() {
+  return (
+    <>
+      <BannerSkeleton mediaClassName="size-20 sm:size-28" footer />
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-3">
+          <HeadingBone />
+          <RowListSkeleton rows={3} media />
+        </div>
+        <div className="grid gap-3">
+          <HeadingBone />
+          <RowListSkeleton rows={3} />
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function PlayerPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ProfileSkeleton />}>
           <ProfileContent params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { blockPlayer, sendMessage, unblockPlayer } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
@@ -18,6 +17,8 @@ import { requireProfile } from "@/lib/auth/session";
 import { getConversation } from "@/lib/messages/queries";
 import { idSchema } from "@/lib/teams/schemas";
 import { cn } from "@/lib/utils";
+import { ChatSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ id: string }>;
 
@@ -153,9 +154,9 @@ export default function ConversationPage({ params }: { params: Params }) {
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 pb-16 pt-8 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight">Mensajes</h1>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ChatSkeleton />}>
           <Conversation params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

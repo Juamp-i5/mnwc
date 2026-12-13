@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
 import { invitePlayer } from "@/app/equipos/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
@@ -38,6 +37,8 @@ import {
 } from "@/lib/transfers/queries";
 import { cn } from "@/lib/utils";
 import { RankLabel, RankRange } from "@/components/rank-label";
+import { ButtonBone, CardGridSkeleton, FiltersSkeleton, TextLines, TitleBone } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Fichajes",
@@ -403,14 +404,33 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function TransfersSkeleton() {
+  return (
+    <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid content-start gap-2">
+        <TextLines count={5} />
+      </div>
+      <div className="grid content-start gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <TitleBone />
+          <ButtonBone className="w-36" />
+        </div>
+        <FiltersSkeleton fields={4} />
+        <CardGridSkeleton media lines={3} />
+      </div>
+    </div>
+  );
+}
+
 export default function TransfersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<TransfersSkeleton />}>
           <Transfers searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

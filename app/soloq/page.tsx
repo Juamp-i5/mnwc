@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { Flag } from "@/components/flag";
 import { LocalDate } from "@/components/local-time";
@@ -15,6 +14,8 @@ import { getLadder, LADDER_LIMIT } from "@/lib/riot/ladder-queries";
 import { isServerCode } from "@/lib/riot/servers";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
+import { FiltersSkeleton, TableSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Ladder de SoloQ",
@@ -157,9 +158,9 @@ export default function SoloQPage({ searchParams }: { searchParams: SearchParams
             propio. Cada quien lo actualiza desde Cuentas de Riot.
           </p>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<><FiltersSkeleton fields={1} /><TableSkeleton columns={6} rows={10} media /></>}>
           <Ladder searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

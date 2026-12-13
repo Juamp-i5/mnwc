@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { RegistrationList } from "@/components/registration-list";
 import { DetailColumns } from "@/components/detail-columns";
 import { Detail, DetailList } from "@/components/detail-list";
@@ -25,6 +24,8 @@ import { getTournament } from "@/lib/tournaments/queries";
 import { FORMATS, SCHEDULES } from "@/lib/tournaments/options";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
 import { RankRange } from "@/components/rank-label";
+import { DetailHeadingSkeleton, DetailSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 
@@ -196,9 +197,9 @@ export default function TournamentPage({ params }: { params: Params }) {
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<><DetailHeadingSkeleton /><DetailSkeleton sections={3} details={8} /></>}>
           <TournamentContent params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

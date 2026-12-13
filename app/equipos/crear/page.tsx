@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { createTeam } from "@/app/equipos/actions";
 import { ActionForm } from "@/components/action-form";
 import { FormPage } from "@/components/form-page";
@@ -9,6 +8,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth/session";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Crear equipo" };
 
@@ -47,9 +48,9 @@ export default function CreateTeamPage() {
     <>
       <SiteHeader />
       <FormPage title="Crear equipo" back={{ href: "/equipos", label: "Mis equipos" }}>
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={1} fields={3} />}>
           <CreateForm />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

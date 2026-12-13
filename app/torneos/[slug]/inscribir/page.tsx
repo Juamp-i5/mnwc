@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { RegistrationReview } from "@/components/registration-review";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
@@ -13,6 +12,8 @@ import { getTournament, type Tournament } from "@/lib/tournaments/queries";
 import { getRegistrations } from "@/lib/tournaments/registration-queries";
 import { describeStatus, isOpen } from "@/lib/tournaments/status";
 import { RankRange } from "@/components/rank-label";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Inscribir equipo" };
 
@@ -99,9 +100,9 @@ export default function RegisterPage({ params }: { params: Params }) {
     <>
       <SiteHeader />
       <FormPage title="Inscribir equipo">
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={1} fields={3} />}>
           <Registration params={params} />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

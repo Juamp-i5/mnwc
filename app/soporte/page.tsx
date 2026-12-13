@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { LocalDate } from "@/components/local-time";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +9,8 @@ import { firstParam, type SearchParams } from "@/lib/search-params";
 import { TICKET_STATES, TICKET_TYPES, type TicketState } from "@/lib/support/options";
 import { getTickets } from "@/lib/support/queries";
 import { cn } from "@/lib/utils";
+import { RowListSkeleton } from "@/components/page-skeletons";
+import { Deferred, Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Soporte" };
 
@@ -90,6 +91,21 @@ async function Tickets({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function TicketsSkeleton() {
+  return (
+    <>
+      <div aria-hidden className="flex flex-wrap gap-2">
+        <Skeleton className="h-9 w-20 rounded-full" />
+        <Skeleton className="h-9 w-24 rounded-full" />
+        <Skeleton className="h-9 w-20 rounded-full" />
+        <Skeleton className="h-9 w-24 rounded-full" />
+      </div>
+      <RowListSkeleton rows={5} media />
+    </>
+  );
+}
+
 export default function SupportPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
@@ -104,9 +120,9 @@ export default function SupportPage({ searchParams }: { searchParams: SearchPara
             </Button>
           }
         />
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<TicketsSkeleton />}>
           <Tickets searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );
