@@ -51,4 +51,10 @@ describe("streakLabel", () => {
     expect(streakLabel(-5, 5)).toBe("5+ derrotas seguidas");
     expect(streakLabel(4, 5)).toBe("4 victorias seguidas");
   });
+
+  it("si leyó menos partidas que el tope, no hay más historial: la racha es exacta", () => {
+    expect(streakLabel(3, 3)).toBe("3 victorias seguidas");
+    expect(streakLabel(-2, 2)).toBe("2 derrotas seguidas");
+    expect(streakLabel(10, 10)).toBe("10+ victorias seguidas");
+  });
 });
