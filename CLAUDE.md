@@ -48,6 +48,10 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
 - Valida los datos al entrar; la lógica de negocio va en funciones puras.
 - Simplifica antes de agregar; una decisión vive en un solo lugar.
 - Supabase local para desarrollar: `npm run dev:all` abre Docker, enciende Supabase, aplica las migraciones pendientes y corre `next dev`. Nunca cambies el esquema del proyecto remoto sin confirmación. El merge a `main` cuenta como confirmación: el CI aplica las migraciones (trabajo `migraciones`), así que no deben romper el código ya publicado.
+- Sesiones en paralelo: cada una con `claude -w <nombre>`, en su worktree y su rama, sobre issues que no toquen los mismos archivos. En un worktree:
+  - Corre primero `npm ci`: `.env.local` se copia solo (`.worktreeinclude`), pero `node_modules` no, y Turbopack no acepta un enlace a otra carpeta.
+  - Supabase local es uno para todos: en un worktree no apliques migraciones ni corras pgTAP o e2e; eso se hace solo en la carpeta principal, una sesión a la vez. Si el issue necesita la base, dilo y detente.
+  - Para ver la página usa otro puerto: `npm run dev -- -p 3001`.
 - Subagentes: delega solo lo que trae mucha salida o lectura. `verificador` corre lint, pruebas, build y CI; `explorador` busca en muchos archivos o lee documentación larga. No uses `general-purpose`.
   - Si lo resuelves con una o dos herramientas, hazlo tú: un subagente arranca en frío.
   - Junta en una sola llamada todo lo que haya que verificar o buscar.

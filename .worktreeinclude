@@ -1,0 +1,2 @@
+# Archivos ignorados por git que se copian a cada worktree de Claude.
+.env.local
