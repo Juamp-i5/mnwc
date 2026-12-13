@@ -11,6 +11,10 @@ export default {
   ],
   theme: {
     extend: {
+      transitionTimingFunction: {
+        // Desaceleración natural: llega rápido y se asienta. Ver «Movimiento» en DESIGN.md.
+        out: "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },

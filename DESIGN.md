@@ -69,6 +69,32 @@ Inter en todo el sitio. Títulos de página en 30 px y negrita; títulos de secc
 - **Páginas de detalle** (torneo, partido, scrim, equipo, jugador): 1024 px.
 - **Formularios:** 768 px.
 
+## Movimiento
+
+El movimiento confirma una acción, explica un cambio de estado o marca un momento grande; nunca decora. Si quitarlo no pierde información, sobra.
+
+- **Duración:** 100–150 ms para responder a un clic; 150–300 ms para un cambio de estado; la salida, más corta que la entrada. Nada de coreografías al cargar una página.
+- **Curva:** `ease-out` (en `tailwind.config.ts` vale `cubic-bezier(0.16, 1, 0.3, 1)`): llega rápido y se asienta. Sin rebotes ni curvas elásticas.
+- **Material:** opacidad, transformaciones y un desenfoque breve. No se animan `width`, `height` ni márgenes.
+- **Al pasar el mouse** nada se desplaza ni empuja al vecino: cambian el borde, el fondo o un hijo.
+- **Movimiento reducido:** con `prefers-reduced-motion` se quitan escala, desplazamiento y desenfoque, y se conservan el fundido y el cambio de color, porque confirman la acción. Las entradas de menús ya lo hacen desde `app/globals.css`; lo demás usa `motion-reduce:`.
+- **Accesibilidad:** el cambio visible siempre tiene su aviso para lectores de pantalla (`role="status"` o `aria-live`), y todo funciona igual con teclado.
+- **Herramientas:** CSS, Tailwind y `tailwindcss-animate`. No hay librería de animación.
+
+Patrones en uso:
+
+- **Cambio en el mismo lugar** (`Swap`): un ícono o un texto se cambia por otro sin mover lo de alrededor; el ícono se encoge con un desenfoque breve, el texto sube. Copiar («Copiar» → «Copiado» con palomita, 2 s) y el ícono del tema.
+- **Confirmar al guardar:** el botón de enviar muestra una palomita que se dibuja y «Listo», con un pulso de acento que se abre una sola vez.
+- **Error:** el mensaje de error entra con una sacudida horizontal corta (3 vaivenes, 300 ms); con movimiento reducido solo aparece.
+- **Casillas:** la palomita se dibuja al marcar.
+- **Menús:** abren desde el botón que los dispara (escala de 95 % y fundido, 150 ms) y cierran más rápido. Con más de seis opciones se agrupan con separadores (ley de Hick).
+- **Tarjetas de lista:** toda la tarjeta es el enlace (ley de Fitts) y, al pasar el mouse o con el foco, cambia su borde.
+- **Diálogos:** el fondo se oscurece y se desenfoca para dejar solo la decisión a la vista.
+- **Números que suben** (avisos sin leer): si el número creció desde la última página que viste, entra con un pequeño salto de escala; si no cambió, no se anima.
+- **Confeti:** solo en momentos grandes (hoy, al aceptar una invitación a un equipo), una ráfaga corta con los colores del tema; con movimiento reducido no aparece.
+- **Respuesta en menos de 400 ms:** todo botón cambia a «Enviando…» al instante; donde no hay riesgo (marcar avisos como leídos) la interfaz se actualiza antes de que responda el servidor.
+- **Objetivos táctiles:** 40 px como mínimo para los controles frecuentes, aunque el dibujo sea más chico.
+
 ## Componentes
 
 - `Card`: borde de 1 px, radio de 12 px, sin sombra.
