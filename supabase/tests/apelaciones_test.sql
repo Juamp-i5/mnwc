@@ -150,5 +150,30 @@ select lives_ok($$select pg_temp.apelar('resultado', 'Ahora sí: el marcador est
   'Resuelta la anterior, puede apelar otra vez');
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Solo mientras el torneo está en curso (issue #65): lo exige bloquear_partido.
+-- El equipo 4 no ha apelado.
+-- ---------------------------------------------------------------------------
+
+update public.torneos set estado = 'finalizado' where id = pg_temp.torneo();
+select pg_temp.como(41);
+select throws_ok($$select pg_temp.apelar('resultado', 'El torneo ya terminó y apelo igual')$$,
+  'P0001', 'El torneo no está en curso',
+  'No se apela un partido de un torneo terminado');
+reset role;
+
+update public.torneos set estado = 'cancelado' where id = pg_temp.torneo();
+select pg_temp.como(41);
+select throws_ok($$select pg_temp.apelar('resultado', 'El torneo se canceló y apelo igual')$$,
+  'P0001', 'El torneo no está en curso',
+  'Ni de uno cancelado');
+reset role;
+
+update public.torneos set estado = 'en_curso' where id = pg_temp.torneo();
+select pg_temp.como(41);
+select lives_ok($$select pg_temp.apelar('resultado', 'El marcador quedó al revés')$$,
+  'En curso, el equipo 4 sí apela');
+reset role;
+
 select * from finish();
 rollback;
