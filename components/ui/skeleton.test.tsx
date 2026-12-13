@@ -31,4 +31,15 @@ describe("Deferred", () => {
     expect(html).not.toContain("skeleton");
     expect(html).not.toContain("aria-busy");
   });
+
+  it("el contenido que llega no queda dentro de un elemento extra", () => {
+    const html = renderToStaticMarkup(
+      <Deferred fallback={<Skeleton />}>
+        <h1>Torneo de invierno</h1>
+        <p>Borrador</p>
+      </Deferred>,
+    );
+
+    expect(html).toBe("<h1>Torneo de invierno</h1><p>Borrador</p>");
+  });
 });

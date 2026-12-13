@@ -130,21 +130,10 @@
     animation: skeleton-glint 2.6s cubic-bezier(0.45, 0, 0.4, 1) infinite;
   }
 
-  /* El contenido que reemplaza al esqueleto. */
-  .reveal {
-    display: contents;
-  }
-  .reveal > * {
-    animation: reveal 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .skeleton {
       animation: none;
       background-image: none;
-    }
-    .reveal > * {
-      animation: none;
     }
   }
 }
@@ -156,11 +145,5 @@
   70%,
   100% {
     background-position: 100vw 0;
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
   }
 }

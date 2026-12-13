@@ -3,9 +3,8 @@ import { cn } from "@/lib/utils";
 
 /*
   Carga de las páginas: mientras llega una parte, se ve su forma (encabezados,
-  tarjetas, filas) con un brillo lento que cruza toda la pantalla a la vez; al
-  llegar, el contenido aparece con un fundido corto. El brillo y el fundido
-  viven en app/globals.css (.skeleton y .reveal) y se apagan con
+  tarjetas, filas) con un brillo lento que cruza toda la pantalla a la vez. El
+  brillo vive en app/globals.css (.skeleton) y se apaga con
   prefers-reduced-motion.
 */
 
@@ -31,10 +30,10 @@ export function SkeletonCard({
 
 /**
  * Suspense con esqueleto: mientras carga, la región queda ocupada (aria-busy)
- * y los lectores de pantalla oyen «Cargando…»; al llegar, el contenido
- * aparece con un fundido. Las dos envolturas usan `display: contents`, así que
- * el esqueleto y el contenido quedan en la rejilla del padre como si no
- * estuvieran envueltos.
+ * y los lectores de pantalla oyen «Cargando…». La envoltura del esqueleto usa
+ * `display: contents` para quedar en la rejilla del padre. El contenido que
+ * llega no lleva envoltura: un elemento extra cambiaría la estructura de la
+ * página (el h1 y su estado quedarían dentro de otro div).
  */
 export function Deferred({
   fallback,
@@ -52,7 +51,7 @@ export function Deferred({
         </div>
       }
     >
-      <div className="reveal">{children}</div>
+      {children}
     </Suspense>
   );
 }
