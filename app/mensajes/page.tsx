@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { MessagesShell } from "@/components/messages/messages-shell";
 import { SiteHeader } from "@/components/site-header";
 import { requireProfile } from "@/lib/auth/session";
+import { ChatSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Mensajes" };
 
@@ -26,9 +27,9 @@ export default function MessagesPage() {
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 pb-16 pt-8 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight">Mensajes</h1>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ChatSkeleton conversation={false} />}>
           <Inbox />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

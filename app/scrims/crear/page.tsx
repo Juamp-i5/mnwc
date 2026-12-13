@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { publishScrim } from "@/app/scrims/actions";
 import { ActionForm } from "@/components/action-form";
 import { SelectField, type Option } from "@/components/form-fields";
@@ -14,6 +13,8 @@ import { requireProfile } from "@/lib/auth/session";
 import { SCRIM_FORMATS } from "@/lib/scrims/status";
 import { getMyTeams } from "@/lib/teams/queries";
 import { getRanks } from "@/lib/tournaments/queries";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Publicar scrim" };
 
@@ -110,9 +111,9 @@ export default function PublishScrimPage() {
         description="Tu equipo propone un horario; otro equipo la acepta, tal cual o con cambios, y tú confirmas."
         back={{ href: "/scrims", label: "Scrims" }}
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={2} fields={4} />}>
           <PublishForm />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

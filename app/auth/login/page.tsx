@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { EmailLogin } from "@/components/email-login";
 import { ProviderButtons } from "@/components/provider-buttons";
@@ -8,6 +7,8 @@ import { SiteHeader } from "@/components/site-header";
 import { getSession } from "@/lib/auth/session";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { site } from "@/lib/site-content";
+import { ButtonBone, FieldBone } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Entrar",
@@ -28,6 +29,18 @@ async function LoginOptions({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function LoginSkeleton() {
+  return (
+    <div className="grid gap-3">
+      <ButtonBone className="w-full" />
+      <ButtonBone className="w-full" />
+      <FieldBone className="mt-3" />
+      <ButtonBone className="w-full" />
+    </div>
+  );
+}
+
 export default function LoginPage({
   searchParams,
 }: {
@@ -40,9 +53,9 @@ export default function LoginPage({
         title="Entrar"
         description="Si es tu primera vez, tu cuenta se crea al entrar."
       >
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<LoginSkeleton />}>
           <LoginOptions searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </CenteredCard>
     </>
   );

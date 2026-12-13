@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { openTicket } from "@/app/soporte/actions";
 import { ActionForm } from "@/components/action-form";
 import { InputField, SelectField } from "@/components/form-fields";
@@ -10,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { requireProfile } from "@/lib/auth/session";
 import { TICKET_TYPES } from "@/lib/support/options";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Abrir ticket" };
 
@@ -68,9 +69,9 @@ export default function NewTicketPage() {
         description="Cuéntanos qué te gustó, qué mejorarías o qué pasó."
         back={{ href: "/soporte", label: "Soporte" }}
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={2} fields={3} />}>
           <NewTicketForm />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

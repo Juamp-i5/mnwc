@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { updateTournament } from "@/app/torneos/actions";
 import { ActionForm } from "@/components/action-form";
 import { FormPage } from "@/components/form-page";
@@ -9,6 +8,8 @@ import { TournamentFields } from "@/components/tournament-fields";
 import { requireAdmin } from "@/lib/auth/session";
 import { getTournament } from "@/lib/tournaments/queries";
 import { isEditable } from "@/lib/tournaments/status";
+import { FormSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Editar torneo" };
 
@@ -43,9 +44,9 @@ export default function EditTournamentPage({ params }: { params: Params }) {
       <FormPage
         title="Editar torneo"
       >
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<FormSkeleton sections={2} fields={4} />}>
           <EditForm params={params} />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

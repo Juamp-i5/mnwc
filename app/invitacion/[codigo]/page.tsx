@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { joinWithLink } from "@/app/equipos/actions";
 import { ActionForm } from "@/components/action-form";
 import { FormPage } from "@/components/form-page";
@@ -10,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth/session";
 import { getInvite } from "@/lib/teams/queries";
 import { inviteCodeSchema } from "@/lib/teams/schemas";
+import { ButtonBone, HeadingBone, MediaBone, TextLines } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ codigo: string }>;
 
@@ -77,14 +78,26 @@ async function Invite({ params }: { params: Params }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function InviteSkeleton() {
+  return (
+    <div className="grid justify-items-start gap-4 py-8">
+      <MediaBone className="size-16 rounded-xl" />
+      <HeadingBone className="w-56" />
+      <TextLines count={1} />
+      <ButtonBone className="w-36" />
+    </div>
+  );
+}
+
 export default function InvitePage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
       <FormPage narrow title="Invitación a un equipo" back={{ href: "/equipos", label: "Mis equipos" }}>
-        <Suspense fallback={<p className="py-8">Cargando…</p>}>
+        <Deferred fallback={<InviteSkeleton />}>
           <Invite params={params} />
-        </Suspense>
+        </Deferred>
       </FormPage>
     </>
   );

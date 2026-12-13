@@ -15,6 +15,8 @@ import {
   type TournamentFilters,
 } from "@/lib/tournaments/queries";
 import { FORMATS, type Format } from "@/lib/tournaments/options";
+import { ListSectionSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Torneos",
@@ -134,9 +136,9 @@ export default function TournamentsPage({
         <Suspense>
           <AdminTools />
         </Suspense>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ListSectionSkeleton fields={2} />}>
           <Tournaments searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

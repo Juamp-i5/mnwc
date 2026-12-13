@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import {
   appealMatch,
   checkIn,
@@ -43,6 +42,8 @@ import {
   type Match,
 } from "@/lib/tournaments/match-queries";
 import { getTournament } from "@/lib/tournaments/queries";
+import { DetailHeadingSkeleton, DetailSkeleton, MediaBone } from "@/components/page-skeletons";
+import { Deferred, Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string; id: string }>;
 
@@ -481,14 +482,33 @@ async function MatchContent({ params }: { params: Params }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function MatchSkeleton() {
+  return (
+    <>
+      <DetailHeadingSkeleton />
+      <DetailSkeleton
+        details={6}
+        lead={
+          <SkeletonCard className="flex items-center justify-between gap-6 p-6">
+            <MediaBone className="size-14 rounded-xl" />
+            <Skeleton className="h-8 w-24" />
+            <MediaBone className="size-14 rounded-xl" />
+          </SkeletonCard>
+        }
+      />
+    </>
+  );
+}
+
 export default function MatchPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<MatchSkeleton />}>
           <MatchContent params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

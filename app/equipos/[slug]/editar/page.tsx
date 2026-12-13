@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import {
   createInviteLink,
   disableInviteLink,
@@ -39,6 +38,8 @@ import { describeTitles } from "@/lib/teams/positions";
 import { getInviteCode, getSentInvitations, getTeam } from "@/lib/teams/queries";
 import { ROSTER_TYPES } from "@/lib/teams/schemas";
 import { getTeamAd } from "@/lib/transfers/queries";
+import { FormPageSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 type Team = NonNullable<Awaited<ReturnType<typeof getTeam>>>;
@@ -352,11 +353,9 @@ export default function EditTeamPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
-      <Suspense
-        fallback={<p className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8">Cargando…</p>}
-      >
+      <Deferred fallback={<FormPageSkeleton sections={7} />}>
         <EditTeamTitle params={params} />
-      </Suspense>
+      </Deferred>
     </>
   );
 }

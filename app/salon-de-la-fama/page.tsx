@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { TournamentDate } from "@/components/tournament-date";
@@ -18,6 +17,8 @@ import {
   getTournamentPodium,
 } from "@/lib/teams/stats";
 import { cn } from "@/lib/utils";
+import { FiltersSkeleton, RowListSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Salón de la fama",
@@ -244,9 +245,9 @@ export default function HallOfFamePage({
             Ver el ranking
           </Link>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<><FiltersSkeleton fields={1} /><RowListSkeleton rows={6} media /></>}>
           <HallOfFame searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

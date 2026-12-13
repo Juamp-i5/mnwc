@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
 import { applyToDuo, withdrawApplication } from "@/app/duo/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -37,6 +36,8 @@ import { championIconUrl, championName } from "@/lib/riot/champions";
 import { kdaRatio, streakLabel } from "@/lib/riot/ladder";
 import { cn } from "@/lib/utils";
 import { Mic } from "lucide-react";
+import { FiltersSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -524,6 +525,19 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function DuoSkeleton() {
+  return (
+    <>
+      <FiltersSkeleton fields={5} />
+      <div className="grid gap-3">
+        <HeadingBone />
+        <TableSkeleton columns={9} rows={6} />
+      </div>
+    </>
+  );
+}
+
 export default function DuoPage({
   searchParams,
 }: {
@@ -542,9 +556,9 @@ export default function DuoPage({
             </Button>
           }
         />
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<DuoSkeleton />}>
           <Duo searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

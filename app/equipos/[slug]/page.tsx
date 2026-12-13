@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { leaveTeam } from "@/app/equipos/admin-actions";
 import { openTeamChat } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
@@ -29,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { siteToday } from "@/lib/dates";
 import { contractStatus } from "@/lib/teams/contracts";
 import { RankLabel } from "@/components/rank-label";
+import { BannerSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ vista?: string | string[] }>;
@@ -353,6 +354,19 @@ function Coverage({ team }: { team: Team }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function TeamSkeleton() {
+  return (
+    <>
+      <BannerSkeleton />
+      <div className="grid gap-3">
+        <HeadingBone />
+        <TableSkeleton columns={5} rows={5} media />
+      </div>
+    </>
+  );
+}
+
 export default function TeamPage({
   params,
   searchParams,
@@ -364,9 +378,9 @@ export default function TeamPage({
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<TeamSkeleton />}>
           <TeamContent params={params} searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

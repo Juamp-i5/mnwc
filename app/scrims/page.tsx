@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ScrimCard } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
 import { TimeZoneInput } from "@/components/local-time";
@@ -19,6 +18,8 @@ import { scrimView } from "@/lib/scrims/status";
 import { getMyTeams } from "@/lib/teams/queries";
 import { getTeamSummaries } from "@/lib/teams/summary";
 import { getRanks } from "@/lib/tournaments/queries";
+import { ListSectionSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Scrims",
@@ -218,12 +219,12 @@ export default function ScrimsPage({
             otro. Después de jugar, cada equipo califica al otro.
           </p>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ListSectionSkeleton count={3} lines={3} />}>
           <TeamScrims />
-        </Suspense>
-        <Suspense fallback={<p>Cargando…</p>}>
+        </Deferred>
+        <Deferred fallback={<ListSectionSkeleton fields={4} lines={3} />}>
           <AvailableScrims searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

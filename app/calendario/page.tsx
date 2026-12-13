@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { WeekNav } from "@/components/calendar/week-nav";
 import { MyAvailability } from "@/components/calendar/my-availability";
 import { WeekView } from "@/components/calendar/week-view";
@@ -14,6 +13,8 @@ import {
 import { parseWeek, weekDays, weekRange } from "@/lib/calendar/week";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getMyTeams } from "@/lib/teams/queries";
+import { SectionSkeleton, WeekSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Calendario" };
 
@@ -86,6 +87,19 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function CalendarSkeleton() {
+  return (
+    <>
+      <WeekSkeleton />
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        <SectionSkeleton lines={5} />
+        <SectionSkeleton lines={5} />
+      </div>
+    </>
+  );
+}
+
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
@@ -98,9 +112,9 @@ export default function CalendarPage({ searchParams }: { searchParams: SearchPar
             semana, en tu hora.
           </p>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<CalendarSkeleton />}>
           <Calendar searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );
