@@ -8,6 +8,7 @@ import {
   type MatchState,
   type ReviewReason,
 } from "@/lib/tournaments/match";
+import { stripWindowStart } from "@/lib/tournaments/strip";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los partidos", { cause: error });
@@ -385,7 +386,8 @@ type StripRow = {
 
 /**
  * Partidos de torneos en curso, con los dos rivales, que están por jugarse
- * o en juego, para la barra del encabezado. El orden y el corte los decide stripMatches.
+ * o en juego, para la barra del encabezado. Solo trae los que tienen hora
+ * dentro de la ventana de stripWindowStart; el orden y el corte los decide stripMatches.
  */
 export async function getStripCandidates(now: Date) {
   const supabase = await createClient();
@@ -396,8 +398,8 @@ export async function getStripCandidates(now: Date) {
     .eq("etapas.torneos.estado", "en_curso")
     .not("participante_a_id", "is", null)
     .not("participante_b_id", "is", null)
-    .or(`estado.eq.listo,programado_en.gte.${now.toISOString()}`)
-    .order("programado_en", { ascending: true, nullsFirst: true })
+    .gte("programado_en", stripWindowStart(now).toISOString())
+    .order("programado_en", { ascending: true })
     .limit(40);
   if (error) fail(error);
   return (data as unknown as StripRow[]).map((row) => ({

@@ -12,11 +12,11 @@ function match(
 }
 
 describe("stripMatches", () => {
-  it("marca en juego el partido listo cuya hora ya pasó o que no tiene hora", () => {
+  it("marca en juego el partido listo cuya hora pasó hace menos de 3 horas", () => {
     const result = stripMatches(
       [
         match(1, "listo", "2026-12-05T19:30:00Z"),
-        match(2, "listo", null),
+        match(2, "listo", "2026-12-05T17:00:00Z"),
       ],
       NOW,
     );
@@ -24,15 +24,33 @@ describe("stripMatches", () => {
     expect(result.every((m) => m.live)).toBe(true);
   });
 
+  it("descarta el partido listo cuya hora pasó hace más de 3 horas", () => {
+    const result = stripMatches(
+      [
+        match(1, "listo", "2026-12-05T16:59:00Z"),
+        match(2, "listo", "2026-12-02T20:00:00Z"),
+      ],
+      NOW,
+    );
+    expect(result).toEqual([]);
+  });
+
+  it("descarta los partidos sin hora", () => {
+    const result = stripMatches(
+      [match(1, "listo", null), match(2, "pendiente", null)],
+      NOW,
+    );
+    expect(result).toEqual([]);
+  });
+
   it("deja como próximos los partidos con hora futura", () => {
     const [result] = stripMatches([match(1, "listo", "2026-12-05T22:00:00Z")], NOW);
     expect(result.live).toBe(false);
   });
 
-  it("descarta pendientes sin hora y pendientes cuya hora ya pasó", () => {
+  it("descarta pendientes cuya hora ya pasó", () => {
     const result = stripMatches(
       [
-        match(1, "pendiente", null),
         match(2, "pendiente", "2026-12-05T18:00:00Z"),
         match(3, "pendiente", "2026-12-06T18:00:00Z"),
       ],
