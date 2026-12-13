@@ -399,6 +399,8 @@ export async function getStripCandidates(now: Date) {
     .not("participante_a_id", "is", null)
     .not("participante_b_id", "is", null)
     .gte("programado_en", stripWindowStart(now).toISOString())
+    // Los pendientes cuya hora ya pasó no salen: que no ocupen el tope.
+    .or(`estado.eq.listo,programado_en.gte.${now.toISOString()}`)
     .order("programado_en", { ascending: true })
     .limit(40);
   if (error) fail(error);
