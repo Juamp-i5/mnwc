@@ -8,6 +8,7 @@ import {
   type MatchState,
   type ReviewReason,
 } from "@/lib/tournaments/match";
+import { stripWindowStart } from "@/lib/tournaments/strip";
 
 function fail(error: unknown): never {
   throw new Error("No se pudieron leer los partidos", { cause: error });
@@ -371,23 +372,27 @@ export async function getOpenAppeals(tournamentId: number) {
   }));
 }
 
-const STRIP_COLUMNS = `id, estado, programado_en, mejor_de, etapas!inner(torneos!inner(slug, nombre, estado)), a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
+const STRIP_COLUMNS = `id, estado, programado_en, listo_en, mejor_de, etapas!inner(torneos!inner(slug, nombre, estado, inicio_en)), a:participantes_etapa!partidos_participante_a_fk(${SIDE}), b:participantes_etapa!partidos_participante_b_fk(${SIDE})`;
 
 type StripRow = {
   id: number;
   estado: string;
   programado_en: string | null;
+  listo_en: string | null;
   mejor_de: number;
-  etapas: { torneos: { slug: string; nombre: string } };
+  etapas: { torneos: { slug: string; nombre: string; inicio_en: string } };
   a: Side;
   b: Side;
 };
 
 /**
  * Partidos de torneos en curso, con los dos rivales, que están por jugarse
- * o en juego, para la barra del encabezado. El orden y el corte los decide stripMatches.
+ * o en juego, para la barra del encabezado. La hora efectiva, el orden y el
+ * corte los decide stripMatches; aquí solo se descarta lo que nunca saldría,
+ * para que no ocupe el tope.
  */
 export async function getStripCandidates(now: Date) {
+  const start = stripWindowStart(now).toISOString();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("partidos")
@@ -396,14 +401,37 @@ export async function getStripCandidates(now: Date) {
     .eq("etapas.torneos.estado", "en_curso")
     .not("participante_a_id", "is", null)
     .not("participante_b_id", "is", null)
-    .or(`estado.eq.listo,programado_en.gte.${now.toISOString()}`)
+    // La hora de un listo es greatest(listo_en, coalesce(programado_en, inicio
+    // del torneo)). Sale si listo_en o programado_en caen en la ventana, o si
+    // no tiene hora: depende del inicio del torneo, que PostgREST no deja
+    // combinar en este OR. Los listos viejos no se acumulan porque los plazos
+    // de check-in y de reporte los pasan a revisión. Un pendiente solo sale con
+    // hora futura.
+    .or(
+      [
+        `and(estado.eq.listo,listo_en.gte.${start})`,
+        `and(estado.eq.listo,programado_en.gte.${start})`,
+        "and(estado.eq.listo,programado_en.is.null)",
+        `programado_en.gte.${now.toISOString()}`,
+      ].join(","),
+    )
+    // Si hay más de 40, como en stripMatches: primero los listos («listo» va
+    // antes que «pendiente»; sin hora o
+    // con la más antigua, que son los que están en juego) y luego los
+    // pendientes más próximos.
+    .order("estado", { ascending: true })
     .order("programado_en", { ascending: true, nullsFirst: true })
+    // Entre los listos sin hora, primero los más recientes: si hubiera
+    // viejos que el plazo no movió, no desplazan a los que están en juego.
+    .order("listo_en", { ascending: false, nullsFirst: false })
     .limit(40);
   if (error) fail(error);
   return (data as unknown as StripRow[]).map((row) => ({
     id: row.id,
     state: row.estado as MatchState,
     scheduledAt: row.programado_en,
+    readyAt: row.listo_en,
+    tournamentStartsAt: row.etapas.torneos.inicio_en,
     bestOf: row.mejor_de,
     tournament: { slug: row.etapas.torneos.slug, name: row.etapas.torneos.nombre },
     a: row.a!.inscripciones.equipos,
