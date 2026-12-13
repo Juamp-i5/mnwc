@@ -19,7 +19,7 @@ export type CalendarItem = {
   endsAt: string | null;
   href: string | null;
   team: string;
-  /** Solo los eventos: para borrarlos. */
+  /** Solo los eventos: para editarlos y borrarlos. */
   eventId?: number;
   /** Solo la disponibilidad. */
   state?: AvailabilityState;
@@ -36,7 +36,7 @@ async function events(teams: CalendarTeam[], { from, to }: Range): Promise<Calen
     .from("eventos_equipos")
     .select("id, equipo_id, titulo, inicio_en, fin_en, nota")
     .in("equipo_id", teams.map(({ id }) => id))
-    .gte("inicio_en", from)
+    .gt("fin_en", from)
     .lt("inicio_en", to);
   if (error) fail(error);
   return data.map((row) => ({
@@ -129,8 +129,8 @@ async function matches(teams: CalendarTeam[], { from, to }: Range): Promise<Cale
 
 /**
  * Partidos programados, scrims tomadas o confirmadas y eventos de los equipos
- * dados, que empiezan dentro del rango. La RLS deja ver solo los equipos
- * propios.
+ * dados, dentro del rango; los eventos, también si empezaron antes y siguen.
+ * La RLS deja ver solo los equipos propios.
  */
 export async function getCalendarItems(teams: CalendarTeam[], range: Range) {
   if (teams.length === 0) return [];
@@ -151,7 +151,10 @@ export type AvailabilityBlock = {
   note: string | null;
 };
 
-/** Bloques que empiezan en el rango; la RLS solo deja ver los propios y los de compañeros. */
+/**
+ * Bloques que se enciman con el rango, aunque hayan empezado antes (duran
+ * hasta 24 horas). La RLS solo deja ver los propios y los de compañeros.
+ */
 export async function getAvailability(userIds: string[], { from, to }: Range) {
   if (userIds.length === 0) return [];
   const supabase = await createClient();
@@ -159,7 +162,7 @@ export async function getAvailability(userIds: string[], { from, to }: Range) {
     .from("bloques_disponibilidad")
     .select("id, perfil_id, inicio_en, fin_en, estado, nota")
     .in("perfil_id", userIds)
-    .gte("inicio_en", from)
+    .gt("fin_en", from)
     .lt("inicio_en", to)
     .order("inicio_en");
   if (error) fail(error);

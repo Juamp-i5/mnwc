@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import {
   availabilitySchema,
   blockIdSchema,
+  eventEditSchema,
   eventIdSchema,
   eventSchema,
 } from "@/lib/calendar/schemas";
@@ -35,6 +36,29 @@ export async function createTeamEvent(
 
   revalidatePath("/", "layout");
   return { success: "Evento agregado." };
+}
+
+/** El propietario o un manager cambia un evento que aún no termina. */
+export async function editTeamEvent(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = eventEditSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("editar_evento_equipo", {
+    p_evento_id: parsed.data.evento_id,
+    p_titulo: parsed.data.titulo,
+    p_inicio_en: parsed.data.inicio_en,
+    p_fin_en: parsed.data.fin_en,
+    p_nota: parsed.data.nota ?? undefined,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Evento guardado." };
 }
 
 export async function deleteTeamEvent(

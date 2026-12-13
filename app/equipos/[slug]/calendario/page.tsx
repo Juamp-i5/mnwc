@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createTeamEvent, deleteTeamEvent } from "@/app/calendario/actions";
 import { ActionForm } from "@/components/action-form";
+import { EditEventDialog } from "@/components/calendar/edit-event-dialog";
 import { WeekNav } from "@/components/calendar/week-nav";
 import { TeamAvailability } from "@/components/calendar/team-availability";
 import { WeekView } from "@/components/calendar/week-view";
@@ -41,7 +42,8 @@ async function TeamCalendar({
   // Solo lo ven sus miembros; para los demás, no existe.
   if (!team || team.isDissolved || !me) notFound();
 
-  const week = parseWeek(firstParam((await searchParams).semana), new Date());
+  const today = new Date();
+  const week = parseWeek(firstParam((await searchParams).semana), today);
   const range = weekRange(week);
   const [items, blocks] = await Promise.all([
     getCalendarItems([{ id: team.id, nombre: team.name, slug }], range),
@@ -120,7 +122,7 @@ async function TeamCalendar({
               <p className="text-sm text-muted-foreground">No hay eventos esta semana.</p>
             ) : (
               <ul className="divide-y rounded-xl border bg-card">
-                {events.map(({ key, eventId, title, startsAt }) => (
+                {events.map(({ key, eventId, title, detail, startsAt, endsAt }) => (
                   <li key={key} className="flex flex-wrap items-center justify-between gap-3 p-4">
                     <span className="grid">
                       <span className="font-semibold [overflow-wrap:anywhere]">{title}</span>
@@ -128,15 +130,23 @@ async function TeamCalendar({
                         <LocalDateTime iso={startsAt} />
                       </span>
                     </span>
-                    <ConfirmDialog
-                      action={deleteTeamEvent}
-                      fields={{ evento_id: eventId! }}
-                      label="Borrar"
-                      ariaLabel={`Borrar ${title}`}
-                      title="¿Borrar el evento?"
-                      description={`Se quita «${title}» del calendario del equipo.`}
-                      confirmLabel="Borrar"
-                    />
+                    <span className="flex gap-2">
+                      {/* La base no deja cambiar un evento que ya terminó. */}
+                      {Date.parse(endsAt!) > today.getTime() && (
+                        <EditEventDialog
+                          event={{ id: eventId!, title, note: detail, startsAt, endsAt: endsAt! }}
+                        />
+                      )}
+                      <ConfirmDialog
+                        action={deleteTeamEvent}
+                        fields={{ evento_id: eventId! }}
+                        label="Borrar"
+                        ariaLabel={`Borrar ${title}`}
+                        title="¿Borrar el evento?"
+                        description={`Se quita «${title}» del calendario del equipo.`}
+                        confirmLabel="Borrar"
+                      />
+                    </span>
                   </li>
                 ))}
               </ul>
