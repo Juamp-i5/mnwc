@@ -119,9 +119,12 @@ export async function saveProfile(
     }
 
     const { error: messagesError } = await supabase
-      .from("perfiles")
-      .update({ mensajes_directos: directMessages.data })
-      .eq("id", userId);
+      .from("preferencias_mensajes")
+      .upsert({
+        perfil_id: userId,
+        mensajes_directos: directMessages.data,
+        actualizado_en: new Date().toISOString(),
+      });
     if (messagesError) return databaseErrorMessage(messagesError);
 
     // Al final: es lo que más falla (ya ocupado) y cambia las direcciones.

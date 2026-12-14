@@ -133,17 +133,28 @@ reset role;
 -- tienen relación contigo (supuesto: mismo equipo, scrim, duo o invitación).
 -- ---------------------------------------------------------------------------
 
-select is((select mensajes_directos from public.perfiles where id = pg_temp.u(2)), 'todos',
-  'Por defecto recibe de todos');
+select is_empty($$select 1 from public.preferencias_mensajes where perfil_id = '00000000-0000-0000-0029-000000000002'$$,
+  'Por defecto no hay preferencia: recibe de todos');
 select pg_temp.como(5);
 select public.abrir_conversacion_directa('prueba_me2') as con52 \gset
 reset role;
 
 select pg_temp.como(2);
-select lives_ok($$update public.perfiles set mensajes_directos = 'relacionados'
-  where id = (select auth.uid())$$, 'El 2 elige solo quienes tienen relación');
-select throws_ok($$update public.perfiles set mensajes_directos = 'nadie'
-  where id = (select auth.uid())$$, '23514', null, 'Solo esas dos opciones');
+select lives_ok($$insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+  values ((select auth.uid()), 'relacionados')$$, 'El 2 elige solo quienes tienen relación');
+select throws_ok($$update public.preferencias_mensajes set mensajes_directos = 'nadie'
+  where perfil_id = (select auth.uid())$$, '23514', null, 'Solo esas dos opciones');
+reset role;
+select pg_temp.como(5);
+select is_empty($$select 1 from public.preferencias_mensajes$$,
+  'La preferencia de otro no se ve');
+select throws_ok($$insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+  values ('00000000-0000-0000-0029-000000000002', 'todos')$$, '42501', null,
+  'Ni se cambia la de otro');
+reset role;
+select pg_temp.como();
+select throws_ok($$select 1 from public.preferencias_mensajes$$, '42501', null,
+  'Sin sesión no se lee');
 reset role;
 
 select pg_temp.como(5);
@@ -172,6 +183,10 @@ reset role;
 select pg_temp.como(2);
 select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Ya puedes'),
   'Quien eligió la restricción sí escribe');
+reset role;
+select pg_temp.como(5);
+select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Gracias'),
+  'Y quien recibió su mensaje le puede contestar');
 reset role;
 
 -- ---------------------------------------------------------------------------

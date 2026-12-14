@@ -3,14 +3,36 @@
 -- Supuestos: «todos» por defecto; relación es estar hoy en el mismo equipo,
 -- administrar los dos equipos de una scrim tomada, confirmada o jugada, un duo
 -- aceptado o una invitación a un equipo entre los dos (en cualquier estado).
--- Vale también para una conversación que ya existía.
+-- Vale también para una conversación que ya existía, salvo para contestarle a
+-- quien ya te escribió en ella.
+--
+-- La preferencia es privada: va en su propia tabla, que solo lee su dueño. Sin
+-- fila, es «todos».
 
-alter table public.perfiles
-  add column mensajes_directos text not null default 'todos',
-  add constraint perfiles_mensajes_directos_ck
-    check (mensajes_directos in ('todos', 'relacionados'));
+create table public.preferencias_mensajes (
+  perfil_id uuid primary key references public.perfiles (id),
+  mensajes_directos text not null,
+  actualizado_en timestamptz not null default now(),
+  constraint preferencias_mensajes_directos_ck
+    check (mensajes_directos in ('todos', 'relacionados'))
+);
 
-grant update (mensajes_directos) on public.perfiles to authenticated;
+alter table public.preferencias_mensajes enable row level security;
+revoke all on public.preferencias_mensajes from public, anon, authenticated, service_role;
+-- update de perfil_id: el upsert de la API lo reescribe con el mismo valor; la
+-- política exige que sea el propio.
+grant select, insert, update (perfil_id, mensajes_directos, actualizado_en)
+  on public.preferencias_mensajes to authenticated;
+grant select on public.preferencias_mensajes to service_role;
+
+create policy preferencias_mensajes_leer_propia on public.preferencias_mensajes
+  for select to authenticated using (perfil_id = (select auth.uid()));
+create policy preferencias_mensajes_crear_propia on public.preferencias_mensajes
+  for insert to authenticated with check (perfil_id = (select auth.uid()));
+create policy preferencias_mensajes_editar_propia on public.preferencias_mensajes
+  for update to authenticated
+  using (perfil_id = (select auth.uid()))
+  with check (perfil_id = (select auth.uid()));
 
 create function privado.tienen_relacion(p_uno uuid, p_otro uuid) returns boolean
 language sql stable set search_path = '' as $$
@@ -51,13 +73,21 @@ language sql stable set search_path = '' as $$
     );
 $$;
 
--- Falla si p_destino solo acepta mensajes de quienes tienen relación con él y
--- p_autor no la tiene.
+-- Falla si p_destino solo acepta mensajes de quienes tienen relación con él,
+-- p_autor no la tiene y p_destino no le ha escrito antes en su conversación.
 create function privado.exigir_permiso_mensaje(p_autor uuid, p_destino uuid) returns void
 language plpgsql stable set search_path = '' as $$
 begin
-  if (select p.mensajes_directos from public.perfiles p where p.id = p_destino) = 'relacionados'
-    and not privado.tienen_relacion(p_autor, p_destino) then
+  if coalesce((select pm.mensajes_directos from public.preferencias_mensajes pm
+      where pm.perfil_id = p_destino), 'todos') = 'relacionados'
+    and not privado.tienen_relacion(p_autor, p_destino)
+    and not exists (
+      select 1 from public.conversaciones c
+      join public.mensajes m on m.conversacion_id = c.id
+      where c.perfil_a_id = least(p_autor, p_destino)
+        and c.perfil_b_id = greatest(p_autor, p_destino)
+        and m.autor_id = p_destino
+    ) then
     raise exception 'Este jugador solo recibe mensajes de quienes tienen relación con él';
   end if;
 end;

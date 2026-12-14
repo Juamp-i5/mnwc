@@ -1023,14 +1023,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "actualizado_en": string,"anonimizado_en": string | null,"avatar_ruta": string | null,"creado_en": string,"edad_minima_confirmada_en": string | null,"fecha_nacimiento_publica": string | null,"id": string,"mensajes_directos": string,"nacionalidad": string | null,"nombre_usuario": string,"servidor_principal": string | null
+                    "actualizado_en": string,"anonimizado_en": string | null,"avatar_ruta": string | null,"creado_en": string,"edad_minima_confirmada_en": string | null,"fecha_nacimiento_publica": string | null,"id": string,"nacionalidad": string | null,"nombre_usuario": string,"servidor_principal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"edad_minima_confirmada_en"?: string | null,"fecha_nacimiento_publica"?: string | null,"id": string,"mensajes_directos"?: string,"nacionalidad"?: string | null,"nombre_usuario": string,"servidor_principal"?: string | null
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"edad_minima_confirmada_en"?: string | null,"fecha_nacimiento_publica"?: string | null,"id": string,"nacionalidad"?: string | null,"nombre_usuario": string,"servidor_principal"?: string | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"edad_minima_confirmada_en"?: string | null,"fecha_nacimiento_publica"?: string | null,"id"?: string,"mensajes_directos"?: string,"nacionalidad"?: string | null,"nombre_usuario"?: string,"servidor_principal"?: string | null
+                    "actualizado_en"?: string,"anonimizado_en"?: string | null,"avatar_ruta"?: string | null,"creado_en"?: string,"edad_minima_confirmada_en"?: string | null,"fecha_nacimiento_publica"?: string | null,"id"?: string,"nacionalidad"?: string | null,"nombre_usuario"?: string,"servidor_principal"?: string | null
                   }
                   Relationships: [
                     {
@@ -1141,6 +1141,26 @@ isOneToOne: false
       foreignKeyName: "postulaciones_equipos_respondida_por_fkey"
       columns: ["respondida_por"]
 isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"preferencias_mensajes": {
+                  Row: {
+                    "actualizado_en": string,"mensajes_directos": string,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"mensajes_directos": string,"perfil_id": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"mensajes_directos"?: string,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "preferencias_mensajes_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: true
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }

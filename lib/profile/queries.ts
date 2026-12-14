@@ -27,11 +27,11 @@ function avatarUrl(supabase: Client, path: string | null) {
 /** Lo que el usuario edita de su perfil, incluidos sus datos privados. */
 export async function getProfileDetails(userId: string) {
   const supabase = await createClient();
-  const [profile, privateData] = await Promise.all([
+  const [profile, privateData, messages] = await Promise.all([
     supabase
       .from("perfiles")
       .select(
-        "avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, mensajes_directos, perfiles_idiomas(idioma)",
+        "avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, perfiles_idiomas(idioma)",
       )
       .eq("id", userId)
       .single(),
@@ -41,9 +41,16 @@ export async function getProfileDetails(userId: string) {
       .select("fecha_nacimiento, celular")
       .eq("perfil_id", userId)
       .maybeSingle(),
+    // Privada: sin fila, recibe de todos.
+    supabase
+      .from("preferencias_mensajes")
+      .select("mensajes_directos")
+      .eq("perfil_id", userId)
+      .maybeSingle(),
   ]);
   if (profile.error) fail(profile.error);
   if (privateData.error) fail(privateData.error);
+  if (messages.error) fail(messages.error);
 
   return {
     avatarUrl: avatarUrl(supabase, profile.data.avatar_ruta),
@@ -54,7 +61,7 @@ export async function getProfileDetails(userId: string) {
     // Si la hizo pública, hay una copia en su perfil.
     showBirthDate: profile.data.fecha_nacimiento_publica !== null,
     phone: privateData.data?.celular ?? null,
-    directMessages: profile.data.mensajes_directos,
+    directMessages: messages.data?.mensajes_directos ?? "todos",
   };
 }
 
