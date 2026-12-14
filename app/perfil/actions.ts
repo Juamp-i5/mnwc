@@ -56,100 +56,75 @@ export async function createProfile(
   redirect(getSafeRedirectPath(formData.get("next"), origin, "/"));
 }
 
-export async function updateUsername(
-  _state: ProfileFormState,
-  formData: FormData,
-): Promise<ProfileFormState> {
-  const { userId } = await requireProfile();
-  const { raw, username, error: invalid } = parseUsername(formData);
-  if (!username) return { username: raw, error: invalid };
-
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("perfiles")
-    .update({ nombre_usuario: username })
-    .eq("id", userId)
-    .select("id")
-    .single();
-  if (error) return { username: raw, error: profileErrorMessage(error.code) };
-
-  revalidatePath("/", "layout");
-  return { username, saved: true };
-}
-
-/** Reemplaza todas las redes; la base solo toca las del usuario de la sesión. */
-export async function updateSocialLinks(
-  _state: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const { username } = await requireProfile();
-  const { data: links, error: invalid } = parseSocialLinks(formData);
-  if (!links) return { error: invalid };
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("guardar_redes_perfil", {
-    p_redes: links,
-  });
-  if (error) return { error: databaseErrorMessage(error) };
-
-  revalidatePath("/perfil");
-  revalidatePath(`/jugadores/${username}`);
-  return { success: "Redes guardadas." };
-}
-
 // La casilla llega como "on" o no llega.
-const discordVisibilitySchema = z.literal("on").nullable();
+const checkboxSchema = z.literal("on").nullable();
 
 /**
- * «Mostrar mi Discord en mi perfil»: aun marcada, solo lo ven usuarios con
- * sesión. La base solo deja cambiar la fila propia.
+ * Editar perfil guarda todo junto: datos, redes, si se muestra el Discord y
+ * el nombre de usuario. Primero valida todo: si algo no es válido no guarda
+ * nada. Si la base rechaza un paso, lo anterior ya quedó guardado.
  */
-export async function updateDiscordVisibility(
+export async function saveProfile(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { userId, username } = await requireProfile();
-  const parsed = discordVisibilitySchema.safeParse(formData.get("mostrar_discord"));
-  if (!parsed.success) return { error: "Revisa la casilla de Discord." };
-  const shown = parsed.data === "on";
+  const { userId, username: current } = await requireProfile();
+
+  const { username, error: invalidUsername } = parseUsername(formData);
+  if (!username) return { error: invalidUsername };
+  const details = parseProfileDetails(formData);
+  if (!details.data) return { error: details.error };
+  const links = parseSocialLinks(formData);
+  if (!links.data) return { error: links.error };
+  // Solo viene la casilla si tiene Discord vinculado.
+  const hasDiscord = formData.get("discord_vinculado") === "1";
+  const discord = checkboxSchema.safeParse(formData.get("mostrar_discord"));
+  if (!discord.success) return { error: "Revisa la casilla de Discord." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("discord_perfiles")
-    .update({ mostrar: shown })
-    .eq("perfil_id", userId)
-    .select("perfil_id");
-  if (error) return { error: databaseErrorMessage(error) };
-  // Sin fila: desvinculó Discord desde otra pestaña.
-  if (data.length === 0) return { error: "Vincula tu Discord para mostrarlo." };
+  const error = await (async () => {
+    const data = details.data;
+    const { error: detailsError } = await supabase.rpc("actualizar_datos_perfil", {
+      p_nacionalidad: data.nationality ?? undefined,
+      p_servidor: data.server ?? undefined,
+      p_idiomas: data.languages,
+      p_fecha_nacimiento: data.birthDate ?? undefined,
+      p_celular: data.phone ?? undefined,
+      p_mostrar_nacimiento: data.showBirthDate,
+    });
+    if (detailsError) return databaseErrorMessage(detailsError);
 
-  revalidatePath("/perfil");
-  revalidatePath(`/jugadores/${username}`);
-  return { success: shown ? "Tu Discord se ve en tu perfil." : "Tu Discord ya no se ve en tu perfil." };
-}
+    const { error: linksError } = await supabase.rpc("guardar_redes_perfil", {
+      p_redes: links.data,
+    });
+    if (linksError) return databaseErrorMessage(linksError);
 
-/** Nacionalidad, servidor, idiomas y los datos privados; todo opcional. */
-export async function updateProfileDetails(
-  _state: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  await requireProfile();
-  const { data, error: invalid } = parseProfileDetails(formData);
-  if (!data) return { error: invalid };
+    // Si lo desvinculó desde otra pestaña no hay fila y no cambia nada.
+    if (hasDiscord) {
+      const { error: discordError } = await supabase
+        .from("discord_perfiles")
+        .update({ mostrar: discord.data === "on" })
+        .eq("perfil_id", userId);
+      if (discordError) return databaseErrorMessage(discordError);
+    }
 
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("actualizar_datos_perfil", {
-    p_nacionalidad: data.nationality ?? undefined,
-    p_servidor: data.server ?? undefined,
-    p_idiomas: data.languages,
-    p_fecha_nacimiento: data.birthDate ?? undefined,
-    p_celular: data.phone ?? undefined,
-    p_mostrar_nacimiento: data.showBirthDate,
-  });
-  if (error) return { error: databaseErrorMessage(error) };
+    // Al final: es lo que más falla (ya ocupado) y cambia las direcciones.
+    if (username !== current) {
+      const { error: usernameError } = await supabase
+        .from("perfiles")
+        .update({ nombre_usuario: username })
+        .eq("id", userId)
+        .select("id")
+        .single();
+      if (usernameError) return profileErrorMessage(usernameError.code);
+    }
+    return null;
+  })();
 
+  // Aun con error, lo que sí se guardó debe verse.
   revalidatePath("/", "layout");
-  return { success: "Datos guardados." };
+  if (error) return { error };
+  return { success: "Cambios guardados." };
 }
 
 /** Sin avatar_ruta, quita la foto. El archivo ya lo subió el navegador. */

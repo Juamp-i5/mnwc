@@ -14,7 +14,7 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
-import { ImageUploadForm } from "@/components/image-upload-form";
+import { ImagePicker } from "@/components/image-upload-form";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { InviteLink } from "@/components/invite-link";
 import { MemberTools } from "@/components/member-tools";
@@ -288,7 +288,19 @@ async function ManagerTools({
         title="Ajustes del equipo"
         description="El logo es público. Solo el propietario disuelve el equipo."
       >
-        <div className="flex flex-wrap items-center gap-5">
+        <ImagePicker
+          action={updateLogo}
+          bucket={LOGO_BUCKET}
+          folder={team.id}
+          pathField="logo_ruta"
+          fields={{ equipo_id: team.id }}
+          maxBytes={LOGO_MAX_BYTES}
+          id="logo"
+          label="Logo"
+          help="PNG, JPEG o WebP de hasta 1 MB. Es público."
+          noun="logo"
+          hasImage={Boolean(team.logoUrl)}
+        >
           {team.logoUrl ? (
             // Sin optimizar: viene de Storage, ya limitado a 1 MB.
             <Image
@@ -297,27 +309,12 @@ async function ManagerTools({
               width={80}
               height={80}
               unoptimized
-              className="size-20 object-contain"
+              className="size-20 rounded-xl object-contain"
             />
           ) : (
             <TeamBadge name={team.name} size={80} />
           )}
-          <div className="min-w-0 flex-1">
-            <ImageUploadForm
-              action={updateLogo}
-              bucket={LOGO_BUCKET}
-              folder={team.id}
-              pathField="logo_ruta"
-              fields={{ equipo_id: team.id }}
-              maxBytes={LOGO_MAX_BYTES}
-              id="logo"
-              label="Logo"
-              help="PNG, JPEG o WebP de hasta 1 MB. Es público."
-              noun="logo"
-              hasImage={Boolean(team.logoUrl)}
-            />
-          </div>
-        </div>
+        </ImagePicker>
         {/* Solo el propietario disuelve. */}
         {me.isOwner && (
           <div>
