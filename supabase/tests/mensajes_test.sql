@@ -130,7 +130,8 @@ reset role;
 
 -- ---------------------------------------------------------------------------
 -- Quién te escribe (decidido con Carlos, 12 dic 2026): todos, o solo quienes
--- tienen relación contigo (supuesto: mismo equipo, scrim, duo o invitación).
+-- tienen relación contigo (supuesto: mismo equipo, scrim, duo, o una invitación
+-- que mandaste tú o que aceptaste).
 -- ---------------------------------------------------------------------------
 
 select is_empty($$select 1 from public.preferencias_mensajes where perfil_id = '00000000-0000-0000-0029-000000000002'$$,
@@ -176,8 +177,18 @@ select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0
   'Este jugador solo recibe mensajes de quienes tienen relación con él',
   'El propietario de otro equipo, sin relación, no');
 select public.invitar_jugador(pg_temp.equipo(2), pg_temp.u(2), 'suplente', 'adc');
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Invitarlo no basta: si no, cualquiera invita y cancela para escribirle');
+reset role;
+select pg_temp.como(2);
+select public.responder_invitacion(
+  (select id from public.invitaciones_equipos
+   where perfil_id = pg_temp.u(2) and equipo_id = pg_temp.equipo(2)), true);
+reset role;
+select pg_temp.como(21);
 select lives_ok($$select public.abrir_conversacion_directa('prueba_me2')$$,
-  'Después de invitarlo, sí');
+  'Cuando él la acepta, sí');
 reset role;
 
 select pg_temp.como(2);

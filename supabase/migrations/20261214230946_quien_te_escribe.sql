@@ -2,7 +2,8 @@
 -- acepta mensajes directos de todos o solo de quienes tienen relación con él.
 -- Supuestos: «todos» por defecto; relación es estar hoy en el mismo equipo,
 -- administrar los dos equipos de una scrim tomada, confirmada o jugada, un duo
--- aceptado o una invitación a un equipo entre los dos (en cualquier estado).
+-- aceptado, o una invitación a un equipo que tú le mandaste o que aceptaste
+-- (invitar a alguien no te deja escribirle).
 -- Vale también para una conversación que ya existía, salvo para contestarle a
 -- quien ya te escribió en ella.
 --
@@ -34,6 +35,8 @@ create policy preferencias_mensajes_editar_propia on public.preferencias_mensaje
   using (perfil_id = (select auth.uid()))
   with check (perfil_id = (select auth.uid()));
 
+-- Si p_uno le puede escribir a p_otro por tener relación. No es simétrica: una
+-- invitación solo abre el camino a quien la recibió, salvo que se acepte.
 create function privado.tienen_relacion(p_uno uuid, p_otro uuid) returns boolean
 language sql stable set search_path = '' as $$
   select
@@ -65,11 +68,12 @@ language sql stable set search_path = '' as $$
         and ((p.perfil_id = p_uno and a.perfil_id = p_otro)
           or (p.perfil_id = p_otro and a.perfil_id = p_uno))
     )
-    -- Una invitación a un equipo.
+    -- Una invitación que p_otro le mandó a p_uno, o que se aceptó. Invitar no
+    -- basta: cualquiera crea un equipo, invita y cancela.
     or exists (
       select 1 from public.invitaciones_equipos i
       where (i.perfil_id = p_uno and i.creado_por = p_otro)
-         or (i.perfil_id = p_otro and i.creado_por = p_uno)
+         or (i.perfil_id = p_otro and i.creado_por = p_uno and i.estado = 'aceptada')
     );
 $$;
 
