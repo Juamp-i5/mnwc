@@ -5,6 +5,7 @@ import { addSocial } from "./social";
 import { createTeam } from "./teams";
 import { pick, unpick } from "./pick";
 import { dayButton, pickDay, shownDay } from "./dates";
+import { chooseImage, saveBar, saveChanges } from "./profile-edit";
 
 test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   newPlayer,
@@ -19,16 +20,16 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   const links = page.getByRole("region", { name: "Redes" });
   const twitch = await addSocial(links, "Twitch");
   await twitch.fill("https://twitch.tv/lobo");
-  await links.getByRole("button", { name: "Guardar redes" }).click();
+  await saveChanges(page);
   await expect(
-    links.getByText("Escribe solo el usuario de Twitch, sin el enlace."),
+    saveBar(page).getByText("Escribe solo el usuario de Twitch, sin el enlace."),
   ).toBeVisible();
   await twitch.fill("@lobo_rojo");
   await (await addSocial(links, "X")).fill("lobo.rojo");
   // Una red sin página de perfil se copia al picarle.
   await (await addSocial(links, "WeChat")).fill("lobo_cn");
-  await links.getByRole("button", { name: "Guardar redes" }).click();
-  await expect(links.getByText("Redes guardadas.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
   await expect(links.getByLabel("Twitch", { exact: true })).toHaveValue("lobo_rojo");
 
   // Sin sesión, desde el roster del equipo.
@@ -62,13 +63,13 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
     visitor.getByRole("button", { name: "Copiar el WeChat lobo_cn" }),
   ).toBeVisible();
 
-  // Quitar una red la saca del perfil. Se recarga antes para que «Redes
-  // guardadas.» no siga ahí del guardado anterior: si no, el visitante podría
+  // Quitar una red la saca del perfil. Se recarga antes para que «Cambios
+  // guardados.» no siga ahí del guardado anterior: si no, el visitante podría
   // recargar antes de que este guardado termine.
   await page.reload();
   await links.getByRole("button", { name: "Quitar X" }).click();
-  await links.getByRole("button", { name: "Guardar redes" }).click();
-  await expect(links.getByText("Redes guardadas.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByRole("link", { name: /Twitch/ })).toBeVisible();
   await expect(visitor.getByRole("link", { name: /X lobo\.rojo/ })).toBeHidden();
@@ -103,8 +104,8 @@ test("tu perfil se abre como lo ven los demás y desde ahí se edita", async ({
   await expect(page).toHaveURL("/perfil");
   const links = page.getByRole("region", { name: "Redes" });
   await (await addSocial(links, "Kick")).fill("mi_canal");
-  await links.getByRole("button", { name: "Guardar redes" }).click();
-  await expect(links.getByText("Redes guardadas.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
 
   await page.getByRole("link", { name: "Ver mi perfil" }).click();
   await expect(page).toHaveURL(`/jugadores/${username}`);
@@ -138,11 +139,11 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await pick(data, "Idiomas", "Portugués");
   await pickDay(data, "Fecha de nacimiento", "2008-05-20");
   await data.getByLabel("Celular").fill("5512345678");
-  await data.getByRole("button", { name: "Guardar datos" }).click();
-  await expect(data.getByText("Escribe el celular con lada internacional")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Escribe el celular con lada internacional")).toBeVisible();
   await data.getByLabel("Celular").fill("+52 55 1234 5678");
-  await data.getByRole("button", { name: "Guardar datos" }).click();
-  await expect(data.getByText("Datos guardados.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
 
   // Una foto horizontal de 300 × 150: al subirla se recorta cuadrada.
   const wide = await page.evaluate(() => {
@@ -152,7 +153,7 @@ test("datos y foto: los públicos se ven y los privados no", async ({
     canvas.getContext("2d")?.fillRect(0, 0, 300, 150);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await page.getByLabel("Foto de perfil").setInputFiles({
+  await chooseImage(page, "Subir foto", {
     name: "foto.png",
     mimeType: "image/png",
     buffer: Buffer.from(wide, "base64"),
@@ -193,8 +194,8 @@ test("datos y foto: los públicos se ven y los privados no", async ({
 
   // Si lo activa, se ven la fecha y la edad; el celular, nunca.
   await data.getByLabel("Mostrar mi fecha de nacimiento y mi edad").check();
-  await data.getByRole("button", { name: "Guardar datos" }).click();
-  await expect(data.getByText("Datos guardados.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
   await visitor.reload();
   const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" })
     .format(new Date())

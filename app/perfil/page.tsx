@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  deleteAccount,
-  updateAvatar,
-  updateProfileDetails,
-  updateSocialLinks,
-  updateUsername,
-} from "@/app/perfil/actions";
-import { ActionForm } from "@/components/action-form";
+import { deleteAccount, saveProfile, updateAvatar } from "@/app/perfil/actions";
 import { Avatar } from "@/components/avatar";
-import { DiscordLink } from "@/components/discord-link";
+import { DiscordLink, DiscordLinkForms } from "@/components/discord-link";
 import { FormPage } from "@/components/form-page";
 import { FieldRow, FormSection } from "@/components/form-section";
-import { ImageUploadForm } from "@/components/image-upload-form";
+import { ImagePicker } from "@/components/image-upload-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SelectField, type Option } from "@/components/form-fields";
 import { SiteHeader } from "@/components/site-header";
 import { MultiSelect } from "@/components/multi-select";
 import { SocialLinkFields } from "@/components/social-links";
-import { UsernameForm } from "@/components/username-form";
+import {
+  ResetsOnSave,
+  UnsavedChangesForm,
+} from "@/components/unsaved-changes-form";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
@@ -37,7 +33,6 @@ import {
   getSocialLinks,
 } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
-import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
@@ -47,18 +42,17 @@ export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers, listing, discord, email] = await Promise.all([
+  const [links, details, servers, discord, email] = await Promise.all([
     getSocialLinks(userId),
     getProfileDetails(userId),
     getServers(),
-    getMyListing(userId),
     getMyDiscord(userId),
     getMyEmail(),
   ]);
   return (
     <FormPage
       title="Editar perfil"
-      description="Lo que se ve en tu perfil público, tu ficha de fichajes y tu cuenta."
+      description="Lo que se ve en tu perfil público y tu cuenta."
       actions={
         <>
           <Button asChild variant="outline">
@@ -72,20 +66,14 @@ async function ProfileForm() {
         </>
       }
     >
-      <FormSection
-        id="foto-nombre"
-        title="Foto y nombre"
-        description="Tu foto y tu nombre de usuario son públicos."
-      >
-        <div className="flex flex-wrap items-center gap-5">
-          <Avatar
-            url={details.avatarUrl}
-            username={username}
-            size={80}
-            className="size-20 text-3xl"
-          />
-          <div className="min-w-0 flex-1">
-            <ImageUploadForm
+      <UnsavedChangesForm action={saveProfile} className="grid border-b">
+        <FormSection
+          id="foto-nombre"
+          title="Foto y nombre"
+          description="Tu foto y tu nombre de usuario son públicos. Pica la foto para cambiarla."
+        >
+          <div className="flex flex-wrap items-start gap-6">
+            <ImagePicker
               action={updateAvatar}
               bucket={AVATAR_BUCKET}
               folder={userId}
@@ -97,120 +85,134 @@ async function ProfileForm() {
               noun="foto"
               hasImage={details.avatarUrl !== null}
               crop={{ aspect: 1, width: 400, round: true }}
-            />
-          </div>
-        </div>
-        <div className="border-t pt-4">
-          <UsernameForm
-            action={updateUsername}
-            submitLabel="Guardar cambios"
-            username={username}
-          />
-        </div>
-      </FormSection>
-
-      <FormSection
-        id="datos"
-        title="Datos"
-        description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas; el celular solo lo ves tú."
-      >
-        <ActionForm action={updateProfileDetails} submitLabel="Guardar datos">
-          <FieldRow>
-            <SelectField
-              name="nacionalidad"
-              label="Nacionalidad"
-              options={[
-                ["", "Sin decir"],
-                ...countryOptions().map(({ code, name }): Option => [code, name]),
-              ]}
-              defaultValue={details.nationality ?? ""}
-            />
-            <SelectField
-              name="servidor"
-              label="Servidor principal"
-              options={[
-                ["", "Sin decir"],
-                ...servers.map(({ code, name }): Option => [code, `${code} · ${name}`]),
-              ]}
-              defaultValue={details.server ?? ""}
-            />
-          </FieldRow>
-          <MultiSelect
-            name="idiomas"
-            legend="Idiomas"
-            options={LANGUAGE_CODES.map((code) => [code, languageName(code)])}
-            selected={details.languages}
-          />
-          <FieldRow>
-            <div className="grid content-start gap-2">
-              <DateField
-                id="fecha_nacimiento"
-                name="fecha_nacimiento"
-                label="Fecha de nacimiento"
-                min="1900-01-01"
-                openYearsAgo={18}
-                defaultValue={details.birthDate ?? ""}
+              round
+            >
+              <Avatar
+                url={details.avatarUrl}
+                username={username}
+                size={96}
+                className="size-24 text-4xl"
               />
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox
-                  name="mostrar_nacimiento"
-                  defaultChecked={details.showBirthDate}
-                  className="mt-0.5"
+            </ImagePicker>
+            <ResetsOnSave>
+              <div className="grid min-w-0 flex-1 gap-2">
+                <Label htmlFor="nombre_usuario">Nombre de usuario</Label>
+                <Input
+                  id="nombre_usuario"
+                  name="nombre_usuario"
+                  defaultValue={username}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  aria-describedby="nombre_usuario_ayuda"
                 />
-                Mostrar mi fecha de nacimiento y mi edad en mi perfil público
-              </label>
-            </div>
-            <div className="grid content-start gap-2">
-              <Label htmlFor="celular">Celular (privado)</Label>
-              <Input
-                id="celular"
-                name="celular"
-                type="tel"
-                autoComplete="tel"
-                placeholder="+52 55 1234 5678"
-                defaultValue={details.phone ?? ""}
-                aria-describedby="celular_ayuda"
+                <p
+                  id="nombre_usuario_ayuda"
+                  className="text-sm text-muted-foreground"
+                >
+                  De 3 a 30 caracteres: letras sin acentos, números, punto,
+                  guion y guion bajo.
+                </p>
+              </div>
+            </ResetsOnSave>
+          </div>
+        </FormSection>
+
+        <FormSection
+          id="datos"
+          title="Datos"
+          description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas; el celular solo lo ves tú."
+        >
+          <ResetsOnSave>
+            <FieldRow>
+              <SelectField
+                name="nacionalidad"
+                label="Nacionalidad"
+                options={[
+                  ["", "Sin decir"],
+                  ...countryOptions().map(({ code, name }): Option => [
+                    code,
+                    name,
+                  ]),
+                ]}
+                defaultValue={details.nationality ?? ""}
               />
-              <p id="celular_ayuda" className="text-xs text-muted-foreground">
-                Con lada internacional.
-              </p>
-            </div>
-          </FieldRow>
-        </ActionForm>
-      </FormSection>
+              <SelectField
+                name="servidor"
+                label="Servidor principal"
+                options={[
+                  ["", "Sin decir"],
+                  ...servers.map(({ code, name }): Option => [
+                    code,
+                    `${code} · ${name}`,
+                  ]),
+                ]}
+                defaultValue={details.server ?? ""}
+              />
+            </FieldRow>
+            <MultiSelect
+              name="idiomas"
+              legend="Idiomas"
+              options={LANGUAGE_CODES.map((code) => [code, languageName(code)])}
+              selected={details.languages}
+            />
+            <FieldRow>
+              <div className="grid content-start gap-2">
+                <DateField
+                  id="fecha_nacimiento"
+                  name="fecha_nacimiento"
+                  label="Fecha de nacimiento"
+                  min="1900-01-01"
+                  openYearsAgo={18}
+                  defaultValue={details.birthDate ?? ""}
+                />
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    name="mostrar_nacimiento"
+                    defaultChecked={details.showBirthDate}
+                    className="mt-0.5"
+                  />
+                  Mostrar mi fecha de nacimiento y mi edad en mi perfil público
+                </label>
+              </div>
+              <div className="grid content-start gap-2">
+                <Label htmlFor="celular">Celular (privado)</Label>
+                <Input
+                  id="celular"
+                  name="celular"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+52 55 1234 5678"
+                  defaultValue={details.phone ?? ""}
+                  aria-describedby="celular_ayuda"
+                />
+                <p id="celular_ayuda" className="text-xs text-muted-foreground">
+                  Con lada internacional.
+                </p>
+              </div>
+            </FieldRow>
+          </ResetsOnSave>
+        </FormSection>
 
-      <FormSection
-        id="fichajes-duo"
-        title="Fichajes y duo"
-        description="Tu ficha para buscar equipo y tu anuncio para buscar duo se publican en sus apartados."
-      >
-        <p className="text-sm text-muted-foreground">
-          {listing
-            ? "Tienes una ficha publicada en Fichajes."
-            : "No tienes una ficha publicada en Fichajes."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href="/fichajes/ficha">
-              {listing ? "Cambiar mi ficha en Fichajes" : "Publicar mi ficha en Fichajes"}
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/duo/publicar">Publicar en duo</Link>
-          </Button>
-        </div>
-      </FormSection>
-
-      <FormSection id="redes" title="Redes" description="Se muestran en tu perfil público con su logo.">
-        <DiscordLink
-          username={discord.username}
-          shown={discord.shown}
-          canUnlink={discord.canUnlink}
-        />
-        <ActionForm action={updateSocialLinks} submitLabel="Guardar redes">
-          <SocialLinkFields values={links} />
-        </ActionForm>
-      </FormSection>
+        <FormSection
+          id="redes"
+          title="Redes"
+          description="Se muestran en tu perfil público con su logo."
+        >
+          <ResetsOnSave>
+            <DiscordLink
+              username={discord.username}
+              shown={discord.shown}
+              canUnlink={discord.canUnlink}
+            />
+            <SocialLinkFields values={links} />
+          </ResetsOnSave>
+        </FormSection>
+      </UnsavedChangesForm>
+      <DiscordLinkForms />
 
       <FormSection
         id="correo"
@@ -223,12 +225,13 @@ async function ProfileForm() {
             <p className="text-sm text-muted-foreground">
               {email.source
                 ? `Es el de tu cuenta de ${email.source}.`
-                : "Es el de tu cuenta."}{" "}
-              También puedes entrar con un enlace a este correo desde «Entrar».
+                : "Es el de tu cuenta."}
             </p>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Tu cuenta no tiene correo.</p>
+          <p className="text-sm text-muted-foreground">
+            Tu cuenta no tiene correo.
+          </p>
         )}
       </FormSection>
 

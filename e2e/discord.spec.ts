@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { runInDatabase } from "./database";
 import { expect, test, text } from "./fixtures";
+import { saveBar, saveChanges } from "./profile-edit";
 
 /** Simula que el jugador entró con Discord: Discord no se puede usar en pruebas. */
 async function linkDiscordIdentity(username: string, discord: string) {
@@ -37,8 +38,8 @@ test("el Discord se muestra solo si el jugador lo elige y solo a quien tiene ses
   await player.page.goto("/perfil");
 
   await show.check();
-  await links.getByRole("button", { name: "Guardar Discord" }).click();
-  await expect(text(player.page, "Tu Discord se ve en tu perfil.")).toBeVisible();
+  await saveChanges(player.page);
+  await expect(saveBar(player.page).getByText("Cambios guardados.")).toBeVisible();
 
   // Con sesión lo ve y lo copia.
   await viewer.context.grantPermissions(["clipboard-read", "clipboard-write"]);

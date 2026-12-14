@@ -1,13 +1,27 @@
 import { siDiscord } from "simple-icons";
 import { linkDiscord, unlinkDiscord } from "@/app/auth/actions";
-import { updateDiscordVisibility } from "@/app/perfil/actions";
-import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
+const LINK_FORM = "discord-vincular";
+const UNLINK_FORM = "discord-desvincular";
+
+/**
+ * Los formularios de vincular y desvincular. Van fuera del formulario de
+ * Editar perfil (no se anidan) y sus botones los usan con el atributo form.
+ */
+export function DiscordLinkForms() {
+  return (
+    <>
+      <form id={LINK_FORM} action={linkDiscord} hidden />
+      <form id={UNLINK_FORM} action={unlinkDiscord} hidden />
+    </>
+  );
+}
+
 /**
  * En Editar perfil: el Discord vinculado con la casilla para mostrarlo, o el
- * botón para vincularlo.
+ * botón para vincularlo. La casilla se guarda con el resto del perfil.
  */
 export function DiscordLink({
   username,
@@ -36,18 +50,14 @@ export function DiscordLink({
         </p>
         {username ? (
           canUnlink && (
-            <form action={unlinkDiscord}>
-              <Button type="submit" variant="outline" size="sm">
-                Desvincular
-              </Button>
-            </form>
+            <Button type="submit" form={UNLINK_FORM} variant="outline" size="sm">
+              Desvincular
+            </Button>
           )
         ) : (
-          <form action={linkDiscord}>
-            <Button type="submit" size="sm">
-              Vincular Discord
-            </Button>
-          </form>
+          <Button type="submit" form={LINK_FORM} size="sm">
+            Vincular Discord
+          </Button>
         )}
       </div>
       <p className="text-sm text-muted-foreground">
@@ -56,12 +66,11 @@ export function DiscordLink({
           : "Lo tomamos directo de Discord, así nadie puede poner uno falso. Tú decides si se ve en tu perfil."}
       </p>
       {username && (
-        <ActionForm action={updateDiscordVisibility} submitLabel="Guardar Discord">
-          <label className="flex items-start gap-2 text-sm">
-            <Checkbox name="mostrar_discord" defaultChecked={shown} className="mt-0.5" />
-            Mostrar mi Discord en mi perfil
-          </label>
-        </ActionForm>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="hidden" name="discord_vinculado" value="1" />
+          <Checkbox name="mostrar_discord" defaultChecked={shown} className="mt-0.5" />
+          Mostrar mi Discord en mi perfil
+        </label>
       )}
     </div>
   );

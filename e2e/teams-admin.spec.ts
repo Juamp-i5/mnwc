@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page } from "@playwright/test";
 import { expect, test, text } from "./fixtures";
 import { createTeam, invite, openEdit, type Player } from "./teams";
+import { chooseImage } from "./profile-edit";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -178,20 +179,18 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
   const { name } = await createTeam(page);
   await openEdit(page);
   const logo = page.getByRole("img", { name: `Logo de ${name}` });
-  const field = page.getByLabel("Logo");
   const exists = async (url: string) =>
     (await request.get(`${url}?nocache=${Date.now()}`)).ok();
 
-  await field.setInputFiles(png);
-  await page.getByRole("button", { name: "Subir logo" }).click();
+  // Se sube en cuanto se elige.
+  await chooseImage(page, "Subir logo", png);
   await expect(text(page, "Logo actualizado.")).toBeVisible();
   await expect(logo).toBeVisible();
   const first = (await logo.getAttribute("src"))!;
   // Visible no es descargada: hay que esperar a que cargue.
   await expect(logo).toHaveJSProperty("naturalWidth", 1);
 
-  await field.setInputFiles(png);
-  await page.getByRole("button", { name: "Cambiar logo" }).click();
+  await chooseImage(page, "Cambiar logo", png);
   await expect(logo).not.toHaveAttribute("src", first);
   const second = (await logo.getAttribute("src"))!;
   expect(await exists(second)).toBe(true);
@@ -203,23 +202,16 @@ test("subir, cambiar y quitar el logo borra el archivo anterior", async ({
   expect(await exists(second)).toBe(false);
 });
 
-test("el logo rechaza SVG, más de 1 MB y vacío", async ({ newPlayer }) => {
+test("el logo rechaza SVG y más de 1 MB", async ({ newPlayer }) => {
   const { page } = await newPlayer();
   await createTeam(page);
   await openEdit(page);
-  const submit = page.getByRole("button", { name: "Subir logo" });
-
-  await submit.click();
-  await expect(text(page, "Elige una imagen.")).toBeVisible();
-
   const svg = { ...png, name: "x.svg", mimeType: "image/svg+xml" };
-  await page.getByLabel("Logo").setInputFiles(svg);
-  await submit.click();
+  await chooseImage(page, "Subir logo", svg);
   await expect(text(page, "Usa una imagen PNG, JPEG o WebP.")).toBeVisible();
 
   const large = { ...png, buffer: Buffer.alloc(1_048_577) };
-  await page.getByLabel("Logo").setInputFiles(large);
-  await submit.click();
+  await chooseImage(page, "Subir logo", large);
   await expect(text(page, "debe pesar 1 MB o menos")).toBeVisible();
 });
 
@@ -276,8 +268,7 @@ test("quien no administra no lo hace aunque tenga los formularios", async ({
 
   await reopenAsCaptain();
   await useMemberSession();
-  await page.getByLabel("Logo").setInputFiles(png);
-  await page.getByRole("button", { name: "Subir logo" }).click();
+  await chooseImage(page, "Subir logo", png);
   await expect(text(page, "No se pudo subir la imagen")).toBeVisible();
 
   await reopenAsCaptain();

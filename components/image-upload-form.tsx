@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { LoaderCircle, Pencil } from "lucide-react";
+import {
+  useActionState,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { FormMessage, useFormMessage } from "@/components/form-message";
 import { type CropSource, ImageCropper } from "@/components/image-cropper";
 import { Button } from "@/components/ui/button";
@@ -9,6 +16,7 @@ import { cropRect, type CropState, outputSize, SOURCE_MAX_BYTES } from "@/lib/cr
 import { type FormState } from "@/lib/form-state";
 import { imagePath, IMAGE_TYPES, validateImage } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 type Crop = {
   /** Ancho entre alto, p. ej. 1 para una foto cuadrada. */
@@ -41,6 +49,8 @@ function cropToBlob(source: CropSource, type: string, state: CropState, crop: Cr
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
 }
 
+const noop = () => () => {};
+
 function loadImage(url: string) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     const image = new window.Image();
@@ -50,25 +60,7 @@ function loadImage(url: string) {
   });
 }
 
-/**
- * Sube la imagen a Storage y después la guarda con `action`. Sirve para logos,
- * fotos de perfil y portadas: cada una con su bucket, su carpeta y su campo.
- * Con `crop`, antes de subirla se abre una ventana para recortarla.
- */
-export function ImageUploadForm({
-  action,
-  bucket,
-  folder,
-  pathField,
-  fields = {},
-  maxBytes,
-  id,
-  label,
-  help,
-  noun,
-  hasImage,
-  crop,
-}: {
+type UploadOptions = {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   bucket: string;
   /** La carpeta donde la política de Storage deja subir. */
@@ -77,14 +69,26 @@ export function ImageUploadForm({
   pathField: string;
   fields?: Record<string, string | number>;
   maxBytes: number;
-  id: string;
-  label: string;
-  help: string;
   /** "logo", "foto", "portada": para los botones. */
   noun: string;
-  hasImage: boolean;
   crop?: Crop;
-}) {
+};
+
+/**
+ * Sube la imagen a Storage y después la guarda con `action`. Sirve para logos,
+ * fotos de perfil y portadas: cada una con su bucket, su carpeta y su campo.
+ * Con `crop`, antes de subirla se abre una ventana para recortarla.
+ */
+function useImageUpload({
+  action,
+  bucket,
+  folder,
+  pathField,
+  fields = {},
+  maxBytes,
+  noun,
+  crop,
+}: UploadOptions) {
   const [state, updateAction] = useActionState(action, {});
   const [shown, showLocal] = useFormMessage(state);
   const [pending, startTransition] = useTransition();
@@ -101,6 +105,8 @@ export function ImageUploadForm({
   function closeCropper() {
     if (source) URL.revokeObjectURL(source.url);
     setSource(undefined);
+    // Así se puede volver a elegir el mismo archivo.
+    if (inputRef.current) inputRef.current.value = "";
   }
 
   /** Con recorte, abre la ventana; sin él, sube el archivo tal cual. */
@@ -153,6 +159,43 @@ export function ImageUploadForm({
     });
   }
 
+  function remove() {
+    showLocal();
+    startTransition(() => save());
+  }
+
+  const cropper =
+    source && crop ? (
+      <ImageCropper
+        key={source.url}
+        source={source}
+        aspect={crop.aspect}
+        round={crop.round ?? false}
+        noun={noun}
+        onApply={sendCrop}
+        onCancel={closeCropper}
+      />
+    ) : null;
+
+  return { inputRef, start, remove, pending, shown, cropper };
+}
+
+/** Un campo de archivo con sus botones, para formularios largos (portadas). */
+export function ImageUploadForm({
+  id,
+  label,
+  help,
+  hasImage,
+  ...options
+}: UploadOptions & {
+  id: string;
+  label: string;
+  help: string;
+  hasImage: boolean;
+}) {
+  const { inputRef, start, remove, pending, shown, cropper } = useImageUpload(options);
+  const { noun, crop } = options;
+
   return (
     <form
       onSubmit={(event) => {
@@ -182,31 +225,107 @@ export function ImageUploadForm({
           {pending ? "Guardando…" : hasImage ? `Cambiar ${noun}` : `Subir ${noun}`}
         </Button>
         {hasImage && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() => {
-              showLocal();
-              startTransition(() => save());
-            }}
-          >
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={remove}>
             Quitar {noun}
           </Button>
         )}
       </div>
-      {source && crop && (
-        <ImageCropper
-          key={source.url}
-          source={source}
-          aspect={crop.aspect}
-          round={crop.round ?? false}
-          noun={noun}
-          onApply={sendCrop}
-          onCancel={closeCropper}
-        />
-      )}
+      {cropper}
     </form>
+  );
+}
+
+/**
+ * La imagen actual con un lápiz encima: al picarle se elige otra, y se sube en
+ * cuanto se elige (y se recorta, si hay `crop`). No es un <form>: puede ir
+ * dentro de otro formulario.
+ */
+export function ImagePicker({
+  id,
+  label,
+  help,
+  hasImage,
+  round = false,
+  children,
+  ...options
+}: UploadOptions & {
+  id: string;
+  /** El nombre del campo de archivo, p. ej. "Foto de perfil". */
+  label: string;
+  help: string;
+  hasImage: boolean;
+  round?: boolean;
+  /** La imagen actual o su sustituto. */
+  children: React.ReactNode;
+}) {
+  const { inputRef, start, remove, pending, shown, cropper } = useImageUpload(options);
+  const { noun } = options;
+  // Antes de hidratar, el lápiz no abriría nada.
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const shape = round ? "rounded-full" : "rounded-xl";
+
+  return (
+    <div className="grid w-fit justify-items-center gap-1.5">
+      <div className="group relative">
+        {children}
+        <button
+          type="button"
+          disabled={pending || !hydrated}
+          data-pending={pending || undefined}
+          onClick={() => inputRef.current?.click()}
+          aria-label={hasImage ? `Cambiar ${noun}` : `Subir ${noun}`}
+          aria-describedby={`${id}_ayuda`}
+          title={help}
+          className={cn(
+            "absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[pending]:opacity-100",
+            shape,
+          )}
+        >
+          {pending ? (
+            <LoaderCircle aria-hidden className="size-6 animate-spin motion-reduce:animate-none" />
+          ) : (
+            <Pencil aria-hidden className="size-6" />
+          )}
+        </button>
+        {/* En pantallas táctiles no hay hover: el lápiz chico siempre se ve. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground transition-opacity group-hover:opacity-0"
+        >
+          <Pencil className="size-3.5" />
+        </span>
+      </div>
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        tabIndex={-1}
+        aria-label={label}
+        accept={IMAGE_TYPES.join(",")}
+        onChange={start}
+        className="sr-only"
+      />
+      <p id={`${id}_ayuda`} className="sr-only">
+        {help}
+      </p>
+      {hasImage && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={remove}
+          className="rounded px-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          Quitar {noun}
+        </button>
+      )}
+      <div className="max-w-56 text-center">
+        <FormMessage {...shown} attempt={shown} />
+      </div>
+      {cropper}
+    </div>
   );
 }

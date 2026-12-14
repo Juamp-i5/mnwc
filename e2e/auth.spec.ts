@@ -1,4 +1,5 @@
 import { expect, test, text, uniqueName } from "./fixtures";
+import { saveBar, saveChanges } from "./profile-edit";
 
 test.describe("sin sesión", () => {
   for (const path of ["/perfil", "/equipos", "/equipos/crear", "/torneos/crear"]) {
@@ -83,8 +84,8 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
   await expect(header).toContainText(username);
 
   await field.fill(`${username}x`);
-  await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(text(page, "Cambios guardados.")).toBeVisible();
+  await saveChanges(page);
+  await expect(saveBar(page).getByText("Cambios guardados.")).toBeVisible();
   await expect(header).toContainText(`${username}x`);
 
   await header.getByRole("button", { name: /Menú de cuenta/ }).click();
