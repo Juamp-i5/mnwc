@@ -2,7 +2,6 @@ import { ArrowDown } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,8 @@ import {
   type RankingSort,
 } from "@/lib/teams/ranking";
 import { getRanking } from "@/lib/teams/stats";
+import { FiltersSkeleton, TableSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Ranking de equipos",
@@ -188,9 +189,9 @@ export default function RankingPage({
             Salón de la fama
           </Link>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<><FiltersSkeleton fields={1} /><TableSkeleton columns={7} rows={10} /></>}>
           <Ranking searchParams={searchParams} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

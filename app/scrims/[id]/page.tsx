@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { ScrimActions } from "@/components/scrim-actions";
 import { describeSummary, scrimTitle } from "@/components/scrim-card";
 import { DetailColumns } from "@/components/detail-columns";
@@ -29,6 +28,8 @@ import { ID_PATTERN } from "@/lib/slug";
 import { getMyTeams } from "@/lib/teams/queries";
 import { getTeamSummaries, type TeamSummary } from "@/lib/teams/summary";
 import { RankRange } from "@/components/rank-label";
+import { DetailHeadingSkeleton, DetailSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ id: string }>;
 
@@ -289,9 +290,9 @@ export default function ScrimPage({ params }: { params: Params }) {
             Volver a scrims
           </Link>
         </p>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<><DetailHeadingSkeleton /><DetailSkeleton details={7} /></>}>
           <ScrimContent params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

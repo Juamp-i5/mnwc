@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { AnswerInvitation } from "@/components/invitation-actions";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
@@ -11,6 +10,8 @@ import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
 import { getMyInvitations, getMyTeams } from "@/lib/teams/queries";
+import { ListSectionSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Mis equipos" };
 
@@ -104,9 +105,9 @@ export default function TeamsPage() {
             <Link href="/equipos/crear">Crear equipo</Link>
           </Button>
         </div>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<ListSectionSkeleton media count={3} />}>
           <Teams />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

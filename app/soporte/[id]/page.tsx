@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { closeTicket, replyTicket } from "@/app/soporte/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -15,6 +14,8 @@ import { TICKET_STATES, TICKET_TYPES } from "@/lib/support/options";
 import { getTicket } from "@/lib/support/queries";
 import { idSchema } from "@/lib/teams/schemas";
 import { cn } from "@/lib/utils";
+import { ButtonBone, TextLines, TitleBone } from "@/components/page-skeletons";
+import { Deferred, Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 
 type Params = Promise<{ id: string }>;
 
@@ -142,14 +143,37 @@ async function Ticket({ params }: { params: Params }) {
   );
 }
 
+/** Lo que se ve mientras carga, con la forma de la página. */
+function TicketSkeleton() {
+  return (
+    <>
+      <div aria-hidden className="grid gap-1.5 border-b pb-6">
+        <Skeleton className="h-3 w-24" />
+        <TitleBone />
+        <TextLines count={2} />
+      </div>
+      <SkeletonCard className="grid max-w-[46rem] gap-1.5 p-4">
+        <TextLines count={3} />
+      </SkeletonCard>
+      <SkeletonCard className="ml-auto grid w-full max-w-[46rem] gap-1.5 p-4">
+        <TextLines count={2} offset={2} />
+      </SkeletonCard>
+      <SkeletonCard className="grid gap-4 p-5">
+        <Skeleton className="h-24 w-full" />
+        <ButtonBone className="justify-self-end" />
+      </SkeletonCard>
+    </>
+  );
+}
+
 export default function TicketPage({ params }: { params: Params }) {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-5xl gap-6 px-5 pb-16 pt-8 sm:px-8">
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<TicketSkeleton />}>
           <Ticket params={params} />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

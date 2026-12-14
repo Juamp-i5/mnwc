@@ -54,7 +54,7 @@ const matchSchema = (puuid: string) =>
     });
 
 /** Partidas de SoloQ que se leen para los campeones recientes: una consulta cada una. */
-export const RECENT_MATCHES = 10;
+export const RECENT_MATCHES = 5;
 const SOLO_QUEUE = 420;
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];

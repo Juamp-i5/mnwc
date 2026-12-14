@@ -1,0 +1,93 @@
+import { runInDatabase } from "./database";
+import { closeRegistration, type Team } from "./matches";
+import { createFullTeam, registerDirectly } from "./registrations";
+import { createDraft, expect, expectStatus, publish, test } from "./tournaments";
+
+function slugOf({ path }: { path: string }) {
+  const slug = path.split("/").pop()!;
+  expect(slug).toMatch(/^[a-z0-9-]+$/);
+  return slug;
+}
+
+/**
+ * Mueve al pasado la hora programada del partido listo de ese equipo y, si se
+ * pide, también cuándo quedó listo.
+ */
+async function moveBack(
+  tournament: { path: string },
+  team: Team,
+  times: { scheduled: string; ready?: string },
+) {
+  for (const interval of [times.scheduled, times.ready ?? "0 hours"]) {
+    expect(interval).toMatch(/^\d+ (hours|days)$/);
+  }
+  const ready = times.ready ? `, listo_en = now() - interval '${times.ready}'` : "";
+  await runInDatabase(
+    `update public.partidos p set programado_en = now() - interval '${times.scheduled}'${ready}
+     from public.etapas e, public.torneos t, public.participantes_etapa pe,
+       public.inscripciones i, public.equipos eq
+     where e.id = p.etapa_id and t.id = e.torneo_id and t.slug = '${slugOf(tournament)}'
+       and p.estado = 'listo'
+       and pe.id in (p.participante_a_id, p.participante_b_id)
+       and i.id = pe.inscripcion_id and eq.id = i.equipo_id
+       and eq.slug = '${slugOf(team)}'`,
+  );
+}
+
+test("la barra marca en juego los partidos listos de las últimas horas, con o sin hora", async ({
+  newAdmin,
+  newPlayer,
+}) => {
+  test.slow();
+  const admin = await newAdmin();
+  const tournament = await createDraft(admin.page);
+  await publish(admin.page);
+  await expectStatus(admin.page, "Inscripciones abiertas");
+
+  const teams: Team[] = [];
+  for (let i = 0; i < 4; i++) {
+    const team = await createFullTeam(await newPlayer());
+    await registerDirectly(team, tournament);
+    teams.push(team);
+  }
+  const [t1, t2, t3, t4] = teams;
+  await closeRegistration(tournament);
+
+  await admin.page.goto(tournament.path);
+  await admin.page
+    .getByRole("region", { name: "Iniciar torneo" })
+    .getByRole("button", { name: "Iniciar torneo" })
+    .click();
+  await expectStatus(admin.page, "En curso");
+  // Que el torneo ya haya empezado: la hora de un partido sin programar es su inicio.
+  await runInDatabase(
+    `update public.torneos set inicio_en = now() - interval '1 minute'
+     where slug = '${slugOf(tournament)}'`,
+  );
+
+  // La barra muestra 8: que estos partidos no queden en juego y estorben a
+  // otras corridas (el cierre del check-in también los saca a los 15 minutos).
+  try {
+    const strip = admin.page.getByRole("region", { name: "Barra de partidos" });
+    const semi1 = strip.getByRole("link").filter({ hasText: `${t1.name} vs ${t4.name}` });
+    const semi2 = strip.getByRole("link").filter({ hasText: `${t2.name} vs ${t3.name}` });
+
+    // Sin calendario: las dos semifinales están listas y en juego.
+    await admin.page.goto("/");
+    await expect(semi1).toContainText("En juego");
+    await expect(semi2).toContainText("En juego");
+
+    // Una estaba programada hace 5 horas pero quedó lista ahora: sigue en juego.
+    // La otra quedó lista y programada hace 2 días: ya no sale.
+    await moveBack(tournament, t1, { scheduled: "5 hours" });
+    await moveBack(tournament, t2, { scheduled: "2 days", ready: "2 days" });
+
+    await admin.page.goto("/");
+    await expect(semi1).toContainText("En juego");
+    await expect(semi2).toHaveCount(0);
+  } finally {
+    for (const team of [t1, t2]) {
+      await moveBack(tournament, team, { scheduled: "2 days", ready: "2 days" });
+    }
+  }
+});

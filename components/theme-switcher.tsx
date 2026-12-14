@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Swap } from "@/components/ui/swap";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,26 +34,16 @@ const ThemeSwitcher = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label="Cambiar tema">
-          {theme === "light" ? (
-            <Sun
-              key="light"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          ) : theme === "dark" ? (
-            <Moon
-              key="dark"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          ) : (
-            <Laptop
-              key="system"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          )}
+        {/* 40 px, como la campana: es un objetivo frecuente. */}
+        <Button variant="ghost" size="icon" className="size-10" aria-label="Cambiar tema">
+          <Swap
+            value={theme === "light" || theme === "dark" ? theme : "system"}
+            items={{
+              light: <Sun size={ICON_SIZE} className="text-muted-foreground" />,
+              dark: <Moon size={ICON_SIZE} className="text-muted-foreground" />,
+              system: <Laptop size={ICON_SIZE} className="text-muted-foreground" />,
+            }}
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-content" align="start">

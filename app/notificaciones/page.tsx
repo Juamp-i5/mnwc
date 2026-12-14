@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { openNotification } from "@/app/notificaciones/actions";
 import { MarkAllRead } from "@/components/mark-all-read";
 import { NotificationText } from "@/components/notification-text";
@@ -11,6 +10,8 @@ import {
 } from "@/lib/notifications/describe";
 import { countUnread, getNotifications } from "@/lib/notifications/queries";
 import { cn } from "@/lib/utils";
+import { CardGridSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Notificaciones" };
 
@@ -87,9 +88,9 @@ export default function NotificationsPage() {
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-3xl gap-8 px-5 pb-16 pt-8 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight">Notificaciones</h1>
-        <Suspense fallback={<p>Cargando…</p>}>
+        <Deferred fallback={<CardGridSkeleton className="gap-3" count={5} lines={1} />}>
           <Notifications />
-        </Suspense>
+        </Deferred>
       </main>
     </>
   );

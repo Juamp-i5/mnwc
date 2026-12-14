@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import {
   deleteAccount,
   updateAvatar,
@@ -39,6 +38,8 @@ import {
 import { getServers } from "@/lib/servers";
 import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
+import { FormPageSkeleton } from "@/components/page-skeletons";
+import { Deferred } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 
@@ -272,11 +273,9 @@ export default function ProfilePage() {
   return (
     <>
       <SiteHeader />
-      <Suspense
-        fallback={<p className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">Cargando…</p>}
-      >
+      <Deferred fallback={<FormPageSkeleton sections={6} />}>
         <ProfileForm />
-      </Suspense>
+      </Deferred>
     </>
   );
 }

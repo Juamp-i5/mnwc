@@ -38,7 +38,7 @@ export async function MatchStrip() {
                   </span>
                 ) : (
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    <LocalShortDateTime iso={match.scheduledAt!} />
+                    <LocalShortDateTime iso={match.time} />
                   </span>
                 )}
                 <span className="font-semibold">

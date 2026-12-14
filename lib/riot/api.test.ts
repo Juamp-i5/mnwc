@@ -83,7 +83,7 @@ describe("createRiotApi", () => {
   });
 
   it("resume sus últimas partidas de SoloQ: campeones, KDA y racha", async () => {
-    const ids = "/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10";
+    const ids = "/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=5";
     const match = (champion: string, win: boolean) => ({
       body: {
         info: {
@@ -113,7 +113,7 @@ describe("createRiotApi", () => {
   });
 
   it("si Riot falla en una partida, no inventa campeones", async () => {
-    replies["/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=10"] = { body: ["LA1_1"] };
+    replies["/lol/match/v5/matches/by-puuid/p-1/ids?queue=420&count=5"] = { body: ["LA1_1"] };
     replies["/lol/match/v5/matches/LA1_1"] = { status: 429, body: {} };
     expect(await api().findRecentGames("p-1", "LAN")).toEqual({ ok: false, reason: "busy" });
   });
