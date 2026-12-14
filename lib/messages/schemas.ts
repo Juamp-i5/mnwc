@@ -18,3 +18,17 @@ export const usernameTargetSchema = z.object({
 export const conversationIdSchema = z.object({ conversacion_id: idSchema });
 export const teamTargetSchema = z.object({ equipo_id: idSchema });
 export const scrimTargetSchema = z.object({ scrim_id: idSchema });
+
+/** Quién le puede escribir: igual que perfiles_mensajes_directos_ck. */
+export const DIRECT_MESSAGES_OPTIONS = [
+  { value: "todos", label: "Todos los jugadores" },
+  {
+    value: "relacionados",
+    label:
+      "Solo con quien tengo relación (mi equipo, una scrim, un duo o una invitación)",
+  },
+] as const;
+
+export const directMessagesSchema = z.enum(["todos", "relacionados"], {
+  error: "Elige quién te puede escribir.",
+});

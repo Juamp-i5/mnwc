@@ -19,7 +19,9 @@ import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { requireProfile } from "@/lib/auth/session";
+import { DIRECT_MESSAGES_OPTIONS } from "@/lib/messages/schemas";
 import {
   countryOptions,
   LANGUAGE_CODES,
@@ -208,6 +210,29 @@ async function ProfileForm() {
               canUnlink={discord.canUnlink}
             />
             <SocialLinkFields values={links} />
+          </ResetsOnSave>
+        </FormSection>
+
+        <FormSection
+          id="mensajes"
+          title="Mensajes"
+          description="Elige quién te puede escribir mensajes directos. Los chats de tu equipo y de tus scrims no cambian."
+        >
+          <ResetsOnSave>
+            <div className="grid max-w-xl gap-2">
+              <Label htmlFor="mensajes_directos">Quién te puede escribir</Label>
+              <Select
+                id="mensajes_directos"
+                name="mensajes_directos"
+                defaultValue={details.directMessages}
+              >
+                {DIRECT_MESSAGES_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </ResetsOnSave>
         </FormSection>
       </UnsavedChangesForm>

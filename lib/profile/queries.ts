@@ -31,7 +31,7 @@ export async function getProfileDetails(userId: string) {
     supabase
       .from("perfiles")
       .select(
-        "avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, perfiles_idiomas(idioma)",
+        "avatar_ruta, nacionalidad, servidor_principal, fecha_nacimiento_publica, mensajes_directos, perfiles_idiomas(idioma)",
       )
       .eq("id", userId)
       .single(),
@@ -54,6 +54,7 @@ export async function getProfileDetails(userId: string) {
     // Si la hizo pública, hay una copia en su perfil.
     showBirthDate: profile.data.fecha_nacimiento_publica !== null,
     phone: privateData.data?.celular ?? null,
+    directMessages: profile.data.mensajes_directos,
   };
 }
 

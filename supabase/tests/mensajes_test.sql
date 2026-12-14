@@ -129,6 +129,52 @@ select is((select count(*)::int from public.mensajes where conversacion_id = :ch
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Quién te escribe (decidido con Carlos, 12 dic 2026): todos, o solo quienes
+-- tienen relación contigo (supuesto: mismo equipo, scrim, duo o invitación).
+-- ---------------------------------------------------------------------------
+
+select is((select mensajes_directos from public.perfiles where id = pg_temp.u(2)), 'todos',
+  'Por defecto recibe de todos');
+select pg_temp.como(5);
+select public.abrir_conversacion_directa('prueba_me2') as con52 \gset
+reset role;
+
+select pg_temp.como(2);
+select lives_ok($$update public.perfiles set mensajes_directos = 'relacionados'
+  where id = (select auth.uid())$$, 'El 2 elige solo quienes tienen relación');
+select throws_ok($$update public.perfiles set mensajes_directos = 'nadie'
+  where id = (select auth.uid())$$, '23514', null, 'Solo esas dos opciones');
+reset role;
+
+select pg_temp.como(5);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Sin relación no se abre una conversación');
+select throws_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Hola'), 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Ni se escribe en una que ya existía');
+reset role;
+
+select pg_temp.como(11);
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me2')$$,
+  'Un compañero de equipo sí le escribe');
+reset role;
+
+select pg_temp.como(21);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'El propietario de otro equipo, sin relación, no');
+select public.invitar_jugador(pg_temp.equipo(2), pg_temp.u(2), 'suplente', 'adc');
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me2')$$,
+  'Después de invitarlo, sí');
+reset role;
+
+select pg_temp.como(2);
+select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Ya puedes'),
+  'Quien eligió la restricción sí escribe');
+reset role;
+
+-- ---------------------------------------------------------------------------
 -- Cuenta anonimizada (decidido con Carlos, 12 dic 2026)
 -- ---------------------------------------------------------------------------
 

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireProfile, requireUser } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
+import { directMessagesSchema } from "@/lib/messages/schemas";
 import { type FormState } from "@/lib/form-state";
 import { AVATAR_BUCKET, isAvatarPath } from "@/lib/profile/avatar";
 import { parseProfileDetails } from "@/lib/profile/details";
@@ -67,8 +68,8 @@ export async function createProfile(
 const checkboxSchema = z.literal("on").nullable();
 
 /**
- * Editar perfil guarda todo junto: datos, redes, si se muestra el Discord y
- * el nombre de usuario. Primero valida todo: si algo no es válido no guarda
+ * Editar perfil guarda todo junto: datos, redes, si se muestra el Discord,
+ * quién le escribe y el nombre de usuario. Primero valida todo: si algo no es válido no guarda
  * nada. Si la base rechaza un paso, lo anterior ya quedó guardado.
  */
 export async function saveProfile(
@@ -87,6 +88,8 @@ export async function saveProfile(
   const hasDiscord = formData.get("discord_vinculado") === "1";
   const discord = checkboxSchema.safeParse(formData.get("mostrar_discord"));
   if (!discord.success) return { error: "Revisa la casilla de Discord." };
+  const directMessages = directMessagesSchema.safeParse(formData.get("mensajes_directos"));
+  if (!directMessages.success) return { error: directMessages.error.issues[0].message };
 
   const supabase = await createClient();
   const error = await (async () => {
@@ -114,6 +117,12 @@ export async function saveProfile(
         .eq("perfil_id", userId);
       if (discordError) return databaseErrorMessage(discordError);
     }
+
+    const { error: messagesError } = await supabase
+      .from("perfiles")
+      .update({ mensajes_directos: directMessages.data })
+      .eq("id", userId);
+    if (messagesError) return databaseErrorMessage(messagesError);
 
     // Al final: es lo que más falla (ya ocupado) y cambia las direcciones.
     if (username !== current) {
