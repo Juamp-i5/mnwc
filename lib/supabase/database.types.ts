@@ -1303,23 +1303,17 @@ isOneToOne: false
                   ]
                 },"resenas_scrims": {
                   Row: {
-                    "comentario": string | null,"comentario_oculto_en": string | null,"comentario_oculto_por": string | null,"creado_en": string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id": number,"puntaje": number,"scrim_id": number
+                    "comentario": string | null,"comentario_oculto_en": string | null,"creado_en": string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id": number,"puntaje": number,"scrim_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"comentario_oculto_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id"?: never,"puntaje": number,"scrim_id": number
+                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id"?: never,"puntaje": number,"scrim_id": number
                   }
                   Update: {
-                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"comentario_oculto_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_calificado_id"?: number,"equipo_id"?: number,"id"?: never,"puntaje"?: number,"scrim_id"?: number
+                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_calificado_id"?: number,"equipo_id"?: number,"id"?: never,"puntaje"?: number,"scrim_id"?: number
                   }
                   Relationships: [
                     {
-      foreignKeyName: "resenas_scrims_comentario_oculto_por_fkey"
-      columns: ["comentario_oculto_por"]
-isOneToOne: false
-      referencedRelation: "perfiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "resenas_scrims_creado_por_fkey"
       columns: ["creado_por"]
 isOneToOne: false

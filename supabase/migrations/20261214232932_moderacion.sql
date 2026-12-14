@@ -6,15 +6,12 @@
 -- la auditoría y el puntaje se conserva. El archivo de la foto lo borra el
 -- servidor con la ruta que devuelve la función.
 
+-- Las reseñas son públicas: quién la ocultó no va aquí, solo en la auditoría.
 alter table public.resenas_scrims
   add column comentario_oculto_en timestamptz,
-  add column comentario_oculto_por uuid references public.perfiles (id),
   add constraint resenas_scrims_oculto_ck check (
-    (comentario_oculto_en is null) = (comentario_oculto_por is null)
-    and (comentario_oculto_en is null or comentario is null)
+    comentario_oculto_en is null or comentario is null
   );
-create index resenas_scrims_comentario_oculto_por_ix
-  on public.resenas_scrims (comentario_oculto_por);
 
 -- Devuelve la ruta de la foto quitada, para borrar el archivo.
 create function privado.quitar_foto_perfil(p_perfil_id uuid, p_motivo text) returns text
@@ -67,7 +64,7 @@ begin
   end if;
 
   update public.resenas_scrims r
-  set comentario = null, comentario_oculto_en = now(), comentario_oculto_por = v_admin_id
+  set comentario = null, comentario_oculto_en = now()
   where r.id = p_resena_id;
   insert into privado.auditoria (actor_id, accion, tabla, registro_id, antes, motivo)
   values (v_admin_id, 'ocultar_comentario', 'resenas_scrims', p_resena_id::text,

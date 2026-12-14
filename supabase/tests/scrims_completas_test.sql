@@ -164,6 +164,9 @@ select is((select concat_ws(' ', coalesce(comentario, '-'), puntaje,
     (comentario_oculto_en is not null)::text) from public.resenas_scrims
   where id = pg_temp.resena()), '- 8 true', 'Ya no se ve; el puntaje se queda');
 reset role;
+select ok(not exists (select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'resenas_scrims' and column_name like '%oculto_por%'),
+  'Quién la ocultó no es público');
 select is((select concat_ws(' ', antes ->> 'comentario', motivo) from privado.auditoria
   where accion = 'ocultar_comentario' and registro_id = pg_temp.resena()::text),
   'Buen rival Insulto', 'El original queda en la auditoría');
