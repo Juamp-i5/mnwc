@@ -74,7 +74,8 @@ export function EditEventDialog({ event }: { event: Event }) {
               defaultValue={event.title}
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Una debajo de otra: en el diálogo no caben día, hora y duración en una fila. */}
+          <div className="grid gap-4">
             <DateTimeField
               name="inicio_en"
               id={`${id}-inicio`}

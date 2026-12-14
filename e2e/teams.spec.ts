@@ -1,6 +1,7 @@
 import { expect, test, text, uniqueName } from "./fixtures";
 import { expectUnread } from "./notifications";
 import { createTeam, invite, inviteSection, openEdit } from "./teams";
+import { pickDay } from "./dates";
 
 const INVITED = "Te invitaron a un equipo";
 
@@ -113,13 +114,13 @@ test("contrato al fichar: público y, si sale antes, queda registrado", async ({
   await section.getByLabel("Nombre de usuario exacto").fill(guest.username);
   await section.getByLabel("Tipo").selectOption("suplente");
   await section.getByLabel("Rol de juego").selectOption("top");
-  await section.getByLabel("Hasta el día").fill("2099-12-31");
+  await pickDay(section, "Hasta el día", `${new Date().getFullYear() + 3}-12-31`);
   await section.getByLabel("O por torneos").fill("2");
   await section.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(
     text(captain.page, "Elige un contrato por fecha o por torneos, no los dos."),
   ).toBeVisible();
-  await section.getByLabel("Hasta el día").fill("");
+  await section.getByRole("button", { name: "Quitar hasta el día" }).click();
   await section.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(text(captain.page, `Invitaste a ${guest.username}.`)).toBeVisible();
   await expect(section).toContainText("Contrato por 2 torneos");

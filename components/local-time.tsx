@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { Input } from "@/components/ui/input";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { DatePicker, useResetTo } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { timeOptions } from "@/lib/time-options";
 import {
   FALLBACK_TIME_ZONE_LABEL,
   formatCompactDate,
@@ -80,8 +82,9 @@ export function LocalDate({ iso }: { iso: string }) {
 }
 
 /**
- * Fecha y hora en la zona de quien escribe. El campo visible no se envía: lo
- * que llega al servidor es el instante en UTC, en un campo oculto con `name`.
+ * Fecha y hora en la zona de quien escribe: el día con un calendario y la hora
+ * con una lista. Lo que llega al servidor es el instante en UTC, en un campo
+ * oculto con `name`.
  */
 export function DateTimeField({
   name,
@@ -99,31 +102,111 @@ export function DateTimeField({
   optional?: boolean;
 }) {
   const timeZone = useTimeZone();
-  const [iso, setIso] = useState(defaultIso ?? "");
-  const zone = timeZone ?? undefined;
+  const labelId = `${id}-etiqueta`;
   const hintId = `${id}-zona`;
 
   return (
-    <div className="grid content-start gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        // Al conocer la zona se vuelve a crear con la hora de esa zona.
+    <div className="grid min-w-0 content-start gap-2">
+      <Label id={labelId} htmlFor={id}>
+        {label}
+      </Label>
+      {/* Al conocer la zona se vuelve a crear con la hora de esa zona. */}
+      <DateTimeInputs
         key={timeZone ?? "servidor"}
+        name={name}
         id={id}
-        type="datetime-local"
-        required={!optional}
-        aria-describedby={hintId}
-        defaultValue={defaultIso ? toLocalDateTime(defaultIso, zone) : undefined}
-        onChange={(event) =>
-          setIso(parseLocalDateTime(event.target.value, zone) ?? "")
-        }
+        labelId={labelId}
+        hintId={hintId}
+        label={label}
+        defaultIso={defaultIso}
+        optional={optional}
+        timeZone={timeZone}
       />
+    </div>
+  );
+}
+
+function DateTimeInputs({
+  name,
+  id,
+  labelId,
+  hintId,
+  label,
+  defaultIso,
+  optional,
+  timeZone,
+}: {
+  name: string;
+  id: string;
+  labelId: string;
+  hintId: string;
+  label: string;
+  defaultIso?: string;
+  optional: boolean;
+  timeZone: string | null;
+}) {
+  const zone = timeZone ?? undefined;
+  const initial = defaultIso ? toLocalDateTime(defaultIso, zone) : "";
+  const [day, setDay] = useState(initial.slice(0, 10));
+  const [time, setTime] = useState(initial.slice(11, 16));
+  const hiddenRef = useRef<HTMLInputElement>(null);
+  useResetTo(hiddenRef, () => {
+    setDay(initial.slice(0, 10));
+    setTime(initial.slice(11, 16));
+  });
+  const iso = day && time ? (parseLocalDateTime(`${day}T${time}`, zone) ?? "") : "";
+  const timeLabelId = `${id}-hora-etiqueta`;
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <DatePicker
+          id={id}
+          labelId={labelId}
+          value={day}
+          onChange={setDay}
+          required={!optional || Boolean(time)}
+          describedBy={hintId}
+          className="min-w-0 flex-1"
+        />
+        <span id={timeLabelId} className="sr-only">
+          hora
+        </span>
+        <Select
+          aria-labelledby={`${labelId} ${timeLabelId}`}
+          aria-describedby={hintId}
+          required={!optional || Boolean(day)}
+          value={time}
+          onChange={(event) => setTime(event.target.value)}
+          className="w-[6.5rem] shrink-0 tabular-nums"
+        >
+          <option value="">Hora</option>
+          {timeOptions(initial.slice(11, 16)).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
+        {optional && (day || time) && (
+          <button
+            type="button"
+            onClick={() => {
+              setDay("");
+              setTime("");
+            }}
+            aria-label={`Quitar ${label.toLowerCase()}`}
+            className="h-9 shrink-0 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            Quitar
+          </button>
+        )}
+      </div>
       <p id={hintId} className="text-xs text-muted-foreground">
         {timeZone
           ? `En tu hora (${timeZoneLabel(iso || new Date().toISOString(), timeZone)}).`
           : `En ${FALLBACK_TIME_ZONE_LABEL}.`}
       </p>
-      <input type="hidden" name={name} value={iso} />
-    </div>
+      <input ref={hiddenRef} type="hidden" name={name} value={iso} />
+    </>
   );
 }

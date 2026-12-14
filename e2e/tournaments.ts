@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 import { runInDatabase } from "./database";
 import { expect, test as base, uniqueName } from "./fixtures";
 import { type Player } from "./teams";
+import { pickDateTime } from "./dates";
 
 type Fixtures = {
   /** Cuenta nueva de admin. Al terminar se cancelan sus torneos. */
@@ -34,7 +35,7 @@ export const test = base.extend<Fixtures>({
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Valor de datetime-local a esos días de hoy. */
+/** Día y hora, "2026-12-15T18:00", a esos días de hoy. */
 export function inDays(days: number) {
   return `${new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)}T18:00`;
 }
@@ -44,9 +45,9 @@ export async function fillTournament(
   name = uniqueName("Torneo "),
 ) {
   await page.getByLabel("Nombre").fill(name);
-  await page.getByLabel("Abre la inscripción").fill(inDays(-3));
-  await page.getByLabel("Cierra la inscripción").fill(inDays(3));
-  await page.getByLabel("Empieza el torneo").fill(inDays(4));
+  await pickDateTime(page, "Abre la inscripción", inDays(-3));
+  await pickDateTime(page, "Cierra la inscripción", inDays(3));
+  await pickDateTime(page, "Empieza el torneo", inDays(4));
   return name;
 }
 

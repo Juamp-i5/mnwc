@@ -4,6 +4,7 @@ import { linkRiotAccount } from "./registrations";
 import { addSocial } from "./social";
 import { createTeam } from "./teams";
 import { pick, unpick } from "./pick";
+import { dayButton, pickDay, shownDay } from "./dates";
 
 test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
   newPlayer,
@@ -135,7 +136,7 @@ test("datos y foto: los públicos se ven y los privados no", async ({
   await pick(data, "Idiomas", "Español");
   await pick(data, "Idiomas", "Inglés");
   await pick(data, "Idiomas", "Portugués");
-  await data.getByLabel("Fecha de nacimiento", { exact: true }).fill("2008-05-20");
+  await pickDay(data, "Fecha de nacimiento", "2008-05-20");
   await data.getByLabel("Celular").fill("5512345678");
   await data.getByRole("button", { name: "Guardar datos" }).click();
   await expect(data.getByText("Escribe el celular con lada internacional")).toBeVisible();
@@ -168,7 +169,7 @@ test("datos y foto: los públicos se ven y los privados no", async ({
 
   // El dueño vuelve a ver lo que guardó.
   await page.reload();
-  await expect(data.getByLabel("Fecha de nacimiento", { exact: true })).toHaveValue("2008-05-20");
+  await expect(dayButton(data, "Fecha de nacimiento")).toContainText(shownDay("2008-05-20"));
   await expect(data.getByLabel("Celular")).toHaveValue("+525512345678");
 
   await visitor.goto(`/jugadores/${username}`);

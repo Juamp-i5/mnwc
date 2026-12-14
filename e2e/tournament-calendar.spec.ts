@@ -1,6 +1,7 @@
 import { closeRegistration, type Team } from "./matches";
 import { createFullTeam, registerDirectly } from "./registrations";
 import { createDraft, expect, expectStatus, inDays, publish, test } from "./tournaments";
+import { pickDateTime } from "./dates";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -18,7 +19,7 @@ test("portada, fin del torneo y calendario de partidos", async ({
 
   // La fecha de fin, desde el formulario.
   await admin.page.getByRole("link", { name: "Editar" }).click();
-  await admin.page.getByRole("textbox", { name: "Termina el torneo (opcional)" }).fill(inDays(10));
+  await pickDateTime(admin.page, "Termina el torneo (opcional)", inDays(10));
   await admin.page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(admin.page).toHaveURL(tournament.path);
 
@@ -51,7 +52,7 @@ test("portada, fin del torneo y calendario de partidos", async ({
     .getByRole("link", { name: `Ver partido: ${teams[0].name} contra ${teams[3].name}` })
     .click();
   const schedule = admin.page.getByRole("region", { name: "Programar partido" });
-  await schedule.getByRole("textbox", { name: "Fecha y hora" }).fill(inDays(1));
+  await pickDateTime(schedule, "Fecha y hora", inDays(1));
   await schedule.getByRole("button", { name: "Guardar hora" }).click();
   await expect(schedule.getByText("Partido programado.")).toBeVisible();
 

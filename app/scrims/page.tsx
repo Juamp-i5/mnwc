@@ -5,7 +5,7 @@ import { ScrimCard } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
 import { TimeZoneInput } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { getSession } from "@/lib/auth/session";
@@ -145,10 +145,7 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
             ))}
           </Select>
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="fecha">Día</Label>
-          <Input id="fecha" name="fecha" type="date" defaultValue={filters.day ?? ""} />
-        </div>
+        <DateField id="fecha" name="fecha" label="Día" defaultValue={filters.day ?? ""} />
         <div className="grid gap-2">
           <Label htmlFor="rango_min">Rango promedio: desde</Label>
           <Select

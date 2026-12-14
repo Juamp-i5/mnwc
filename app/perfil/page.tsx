@@ -20,6 +20,7 @@ import { MultiSelect } from "@/components/multi-select";
 import { SocialLinkFields } from "@/components/social-links";
 import { UsernameForm } from "@/components/username-form";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth/session";
@@ -142,12 +143,12 @@ async function ProfileForm() {
           />
           <FieldRow>
             <div className="grid content-start gap-2">
-              <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
-              <Input
+              <DateField
                 id="fecha_nacimiento"
                 name="fecha_nacimiento"
-                type="date"
+                label="Fecha de nacimiento"
                 min="1900-01-01"
+                openYearsAgo={18}
                 defaultValue={details.birthDate ?? ""}
               />
               <label className="flex items-start gap-2 text-sm">
