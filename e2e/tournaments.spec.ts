@@ -10,6 +10,7 @@ import {
   test,
 } from "./tournaments";
 import { text } from "./fixtures";
+import { dayButton, shownDay, timeSelect } from "./dates";
 
 const NOT_FOUND = "This page could not be found.";
 
@@ -51,7 +52,10 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
   await expect(page.getByLabel("Formato")).toHaveValue("suizo");
   await expect(page.getByLabel("Horario")).toHaveValue("flexible");
   await expect(page.getByLabel("Bolsa (USD)")).toHaveValue("50.50");
-  await expect(page.getByLabel("Cierra la inscripción")).toHaveValue(inDays(3));
+  await expect(dayButton(page, "Cierra la inscripción")).toContainText(
+    shownDay(inDays(3).slice(0, 10)),
+  );
+  await expect(timeSelect(page, "Cierra la inscripción")).toHaveValue("18:00");
   await expect(page.getByLabel("Descripción")).toHaveValue(
     "Reglas:\nla primera",
   );

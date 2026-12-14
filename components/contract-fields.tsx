@@ -1,3 +1,4 @@
+import { DateField } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -14,15 +15,13 @@ export function ContractFields({ idPrefix = "contrato" }: { idPrefix?: string })
         registrado en su perfil.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid content-start gap-2">
-          <Label htmlFor={dateId}>Hasta el día</Label>
-          <Input
-            id={dateId}
-            name="contrato_hasta"
-            type="date"
-            aria-describedby={`${idPrefix}-ayuda`}
-          />
-        </div>
+        <DateField
+          id={dateId}
+          name="contrato_hasta"
+          label="Hasta el día"
+          yearsAhead={20}
+          describedBy={`${idPrefix}-ayuda`}
+        />
         <div className="grid content-start gap-2">
           <Label htmlFor={tournamentsId}>O por torneos</Label>
           <Input

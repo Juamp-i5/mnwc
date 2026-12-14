@@ -6,6 +6,7 @@ import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
 import { pick, unpick } from "./pick";
+import { pickDateTime } from "./dates";
 
 /** Publica una scrim en dos días y devuelve su ruta. */
 async function publishScrim(page: Page, team: string) {
@@ -13,7 +14,7 @@ async function publishScrim(page: Page, team: string) {
   await page.getByRole("link", { name: "Publicar scrim" }).click();
   await expect(page).toHaveURL("/scrims/crear");
   await page.getByLabel("Equipo", { exact: true }).selectOption({ label: team });
-  await page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
+  await pickDateTime(page, "Fecha y hora de inicio", inDays(2));
   await page.getByLabel("Formato").selectOption("BO5");
   await page.getByRole("button", { name: "Publicar scrim" }).click();
   await expect(page).toHaveURL(/\/scrims\/\d+$/);
@@ -161,7 +162,7 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
 
   await host.page.goto("/scrims/crear");
   await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
-  await host.page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
+  await pickDateTime(host.page, "Fecha y hora de inicio", inDays(2));
   await pick(host.page.locator("main"), "Servidores", "LAN");
   await pick(host.page.locator("main"), "Servidores", "NA");
   await host.page.getByRole("button", { name: "Publicar scrim" }).click();
@@ -197,8 +198,12 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   // Una franja de una hora, al mejor de 7.
   await host.page.goto("/scrims/crear");
   await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
-  await host.page.getByLabel("Fecha y hora de inicio").fill(inDays(2));
-  await host.page.getByLabel(/^Hasta/).fill(inDays(2).replace("T18:00", "T19:00"));
+  await pickDateTime(host.page, "Fecha y hora de inicio", inDays(2));
+  await pickDateTime(
+    host.page,
+    "Hasta (opcional, para una franja como de 5 a 6 pm)",
+    inDays(2).replace("T18:00", "T19:00"),
+  );
   await host.page.getByLabel("Formato").selectOption("BO7");
   await host.page.getByRole("button", { name: "Publicar scrim" }).click();
   await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
