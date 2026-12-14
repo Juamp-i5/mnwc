@@ -13,9 +13,15 @@ concurrency:
   # En main no: cortaría una migración a la mitad.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Sin la variable RUNNER_LABEL corre en GitHub. Con RUNNER_LABEL=mnwc corre en el
+# runner propio (gh variable set RUNNER_LABEL -b mnwc; para volver,
+# gh variable delete RUNNER_LABEL). base-datos y e2e usan el runner «mnwc», uno
+# tras otro, y cada uno apaga su Supabase al terminar, porque usan los mismos
+# puertos. ci y migraciones no usan Supabase local: van al runner «mnwc-ligero»
+# y corren al mismo tiempo que ellos.
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL && format('{0}-ligero', vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.invalid
@@ -39,7 +45,7 @@ jobs:
       - run: npm run build
 
   base-datos:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       SUPABASE_CLI: supabase@3.3.0
@@ -52,16 +58,27 @@ jobs:
         with:
           node-version: 24
 
+      # En el runner propio puede quedar uno de un trabajo cancelado.
+      - run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
+
       # Solo Postgres local: no usa secretos ni el proyecto remoto.
-      - run: npx --yes "$SUPABASE_CLI" db start
+      # En el runner propio Postgres a veces no responde a tiempo al arrancar.
+      - run: |
+          npx --yes "$SUPABASE_CLI" db start || {
+            npx --yes "$SUPABASE_CLI" stop --no-backup
+            npx --yes "$SUPABASE_CLI" db start
+          }
 
       - run: npx --yes "$SUPABASE_CLI" db lint --fail-on error
 
       - run: npx --yes "$SUPABASE_CLI" test db
 
+      - if: always()
+        run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
+
   e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.RUNNER_LABEL && 50 || 25 }}
     env:
       SUPABASE_CLI: supabase@3.3.0
     steps:
@@ -76,13 +93,22 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      # En el runner propio las dependencias del sistema ya están instaladas (sin sudo).
+      - run: npx playwright install chromium ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }}
+
+      - run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
 
       # Supabase local: no usa secretos ni el proyecto remoto. Mailpit se queda:
       # e2e/email.spec.ts lee ahí el enlace para entrar por correo.
       - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - run: npm run test:e2e
+        env:
+          E2E_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '60000' || '' }}
+          E2E_EXPECT_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '15000' || '' }}
+
+      - if: always()
+        run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
 
       # Los reportes contienen sesiones de prueba de una base que ya no existe.
       - uses: actions/upload-artifact@v7
@@ -98,7 +124,7 @@ jobs:
   migraciones:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [ci, base-datos]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL && format('{0}-ligero', vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       SUPABASE_CLI: supabase@3.3.0
