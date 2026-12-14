@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { ExpandableText } from "@/components/expandable-text";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
+import { ApplyDialog, WithdrawApplicationButton } from "@/components/transfers/apply-dialog";
 import { InviteDialog } from "@/components/transfers/invite-dialog";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
@@ -19,14 +20,15 @@ import { logoUrl } from "@/lib/storage-url";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
 import { getMyTeams } from "@/lib/teams/queries";
-import { GAME_ROLES, type GameRole } from "@/lib/teams/schemas";
 import { getRanks } from "@/lib/tournaments/queries";
 import {
   AVAILABILITY,
+  suggestedPlace,
   TRANSFER_ROLES,
   type TransferRole,
 } from "@/lib/transfers/options";
 import {
+  getMyApplications,
   getPlayerListings,
   getTeamAds,
   type TransferFilters,
@@ -43,10 +45,6 @@ export const metadata: Metadata = {
 };
 
 type View = "equipos" | "jugadores";
-
-function isGameRole(role: string): role is GameRole {
-  return Object.hasOwn(GAME_ROLES, role);
-}
 
 /** Un filtro desconocido se ignora. */
 function readFilters(params: Record<string, string | string[] | undefined>) {
@@ -140,7 +138,12 @@ function RoleBox({
 }
 
 async function TeamAds({ filters }: { filters: TransferFilters }) {
-  const ads = await getTeamAds(filters);
+  const [ads, session] = await Promise.all([getTeamAds(filters), getSession()]);
+  const userId = session?.profile ? session.userId : null;
+  const [myTeams, applications] = userId
+    ? await Promise.all([getMyTeams(userId), getMyApplications(userId)])
+    : [[], []];
+  const memberOf = new Set(myTeams.map(({ team }) => team.id));
   if (ads.length === 0) {
     return <p className="text-muted-foreground">Ningún equipo busca con estos filtros.</p>;
   }
@@ -218,18 +221,44 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
                 </div>
               </>
             }
-            roles={ad.roles.map((role) => (
-              <RoleBox
-                key={role}
-                role={role}
-                label={TRANSFER_ROLES[role]}
-                detail={
-                  <>
-                    SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
-                  </>
-                }
-              />
-            ))}
+            roles={ad.roles.map((role) => {
+              const pending = applications.find(({ teamId }) => teamId === ad.team.id);
+              return (
+                <RoleBox
+                  key={role}
+                  role={role}
+                  label={TRANSFER_ROLES[role]}
+                  detail={
+                    <>
+                      SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
+                    </>
+                  }
+                >
+                  {!session?.profile ? (
+                    <Button asChild size="sm" variant="outline" className="w-fit">
+                      <Link href="/auth/login?next=%2Ffichajes">Postularme</Link>
+                    </Button>
+                  ) : memberOf.has(ad.team.id) ? null : pending ? (
+                    pending.role === role && (
+                      <>
+                        <p className="text-sm font-medium">Te postulaste a este rol.</p>
+                        <WithdrawApplicationButton
+                          applicationId={pending.id}
+                          label={`Retirar mi postulación a ${ad.team.nombre}`}
+                        />
+                      </>
+                    )
+                  ) : (
+                    <ApplyDialog
+                      teamId={ad.team.id}
+                      teamName={ad.team.nombre}
+                      role={role}
+                      roleLabel={TRANSFER_ROLES[role]}
+                    />
+                  )}
+                </RoleBox>
+              );
+            })}
           />
         );
       })}
@@ -320,8 +349,8 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
                   <InviteDialog
                     username={player.username}
                     roleLabel={TRANSFER_ROLES[role]}
-                    role={isGameRole(role) ? role : null}
-                    type={isGameRole(role) ? "titular" : "staff"}
+                    role={suggestedPlace(role).role}
+                    type={suggestedPlace(role).type}
                     teams={teams}
                   />
                 )}

@@ -785,14 +785,14 @@ isOneToOne: false
                   ]
                 },"notificaciones": {
                   Row: {
-                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"postulacion_duo_id": number | null,"riot_id": string | null,"scrim_id": number | null,"ticket_id": number | null,"tipo": string
+                    "creado_en": string,"id": number,"inscripcion_jugador_id": number | null,"invitacion_id": number | null,"leida_en": string | null,"pago_premio_id": number | null,"partido_id": number | null,"perfil_id": string,"postulacion_duo_id": number | null,"postulacion_equipo_id": number | null,"riot_id": string | null,"scrim_id": number | null,"ticket_id": number | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo": string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id": string,"postulacion_duo_id"?: number | null,"postulacion_equipo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo": string
                   }
                   Update: {
-                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"postulacion_duo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo"?: string
+                    "creado_en"?: string,"id"?: never,"inscripcion_jugador_id"?: number | null,"invitacion_id"?: number | null,"leida_en"?: string | null,"pago_premio_id"?: number | null,"partido_id"?: number | null,"perfil_id"?: string,"postulacion_duo_id"?: number | null,"postulacion_equipo_id"?: number | null,"riot_id"?: string | null,"scrim_id"?: number | null,"ticket_id"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -830,6 +830,12 @@ isOneToOne: false
       columns: ["postulacion_duo_id"]
 isOneToOne: false
       referencedRelation: "postulaciones_duo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_postulacion_equipo_id_fkey"
+      columns: ["postulacion_equipo_id"]
+isOneToOne: false
+      referencedRelation: "postulaciones_equipos"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notificaciones_scrim_id_fkey"
@@ -1070,6 +1076,44 @@ isOneToOne: false
     },{
       foreignKeyName: "postulaciones_duo_perfil_id_fkey"
       columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"postulaciones_equipos": {
+                  Row: {
+                    "actualizado_en": string,"creado_en": string,"equipo_id": number,"estado": string,"id": number,"nota": string | null,"perfil_id": string,"respondida_en": string | null,"respondida_por": string | null,"rol": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"creado_en"?: string,"equipo_id": number,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id": string,"respondida_en"?: string | null,"respondida_por"?: string | null,"rol": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"creado_en"?: string,"equipo_id"?: number,"estado"?: string,"id"?: never,"nota"?: string | null,"perfil_id"?: string,"respondida_en"?: string | null,"respondida_por"?: string | null,"rol"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "postulaciones_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postulaciones_equipos_equipo_id_fkey"
+      columns: ["equipo_id"]
+isOneToOne: false
+      referencedRelation: "estadisticas_equipos"
+      referencedColumns: ["equipo_id"]
+    },{
+      foreignKeyName: "postulaciones_equipos_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postulaciones_equipos_respondida_por_fkey"
+      columns: ["respondida_por"]
 isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
@@ -1769,6 +1813,9 @@ isOneToOne: false
 "postular_duo":
 { Args: { "p_anuncio_id": number,"p_nota"?: string }; Returns: number
                            },
+"postularme_equipo":
+{ Args: { "p_equipo_id": number,"p_nota"?: string,"p_rol": string }; Returns: number
+                           },
 "programar_partido":
 { Args: { "p_partido_id": number,"p_programado_en"?: string }; Returns: undefined
                            },
@@ -1816,6 +1863,9 @@ isOneToOne: false
 "responder_postulacion_duo":
 { Args: { "p_aceptar": boolean,"p_postulacion_id": number }; Returns: undefined
                            },
+"responder_postulacion_equipo":
+{ Args: { "p_aceptar": boolean,"p_postulacion_id": number,"p_rol_juego"?: string,"p_tipo"?: string }; Returns: undefined
+                           },
 "responder_scrim":
 { Args: { "p_aceptar": boolean,"p_scrim_id": number }; Returns: undefined
                            },
@@ -1835,6 +1885,9 @@ isOneToOne: false
 { Args: { "p_equipo_id": number,"p_perfil_id": string }; Returns: undefined
                            },
 "retirar_postulacion_duo":
+{ Args: { "p_postulacion_id": number }; Returns: undefined
+                           },
+"retirar_postulacion_equipo":
 { Args: { "p_postulacion_id": number }; Returns: undefined
                            },
 "revisar_inscripcion":

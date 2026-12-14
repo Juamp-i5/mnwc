@@ -24,6 +24,7 @@ import { ContractFields } from "@/components/contract-fields";
 import { MembershipFields } from "@/components/membership-fields";
 import { MultiSelect } from "@/components/multi-select";
 import { SiteHeader } from "@/components/site-header";
+import { ApplicationReview } from "@/components/transfers/application-review";
 import { SocialLinkFields } from "@/components/social-links";
 import { TeamBadge } from "@/components/team-badge";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ import {
   getTeam,
 } from "@/lib/teams/queries";
 import { ROSTER_TYPES } from "@/lib/teams/schemas";
+import { getTeamApplications } from "@/lib/transfers/queries";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 
@@ -85,10 +87,11 @@ async function ManagerTools({
   members: Team["members"];
   me: Team["members"][number];
 }) {
-  const [invitations, servers, inviteCode] = await Promise.all([
+  const [invitations, servers, inviteCode, applications] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
     getInviteCode(team.id),
+    getTeamApplications(team.id),
   ]);
   const teamField = { equipo_id: team.id };
 
@@ -197,6 +200,21 @@ async function ManagerTools({
           </ResetsOnSave>
         </FormSection>
       </UnsavedChangesForm>
+      {applications.length > 0 && (
+        <FormSection
+          id="postulaciones"
+          title="Postulaciones"
+          description="Jugadores que se postularon a su anuncio de Fichajes. Al aceptar, entran directo al equipo con el lugar que elijas."
+        >
+          <ul className="divide-y rounded-xl border">
+            {applications.map((application) => (
+              <li key={application.id}>
+                <ApplicationReview {...application} />
+              </li>
+            ))}
+          </ul>
+        </FormSection>
+      )}
       <FormSection
         id="miembros"
         title="Miembros"

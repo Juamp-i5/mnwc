@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { adSchema, listingSchema, splitLinks } from "@/lib/transfers/options";
+import {
+  adSchema,
+  answerSchema,
+  applicationSchema,
+  listingSchema,
+  splitLinks,
+  suggestedPlace,
+} from "@/lib/transfers/options";
 
 function form(entries: Record<string, string | string[]>) {
   const data = new FormData();
@@ -90,6 +97,60 @@ describe("listingSchema", () => {
         nota: "",
       }).error?.issues[0].message,
     ).toBe("No repitas roles.");
+  });
+});
+
+describe("applicationSchema", () => {
+  it("acepta un rol de la lista y recorta la nota", () => {
+    expect(
+      applicationSchema.parse({ equipo_id: "3", rol: "jungla", nota: "  Main jungla  " }),
+    ).toEqual({ equipo_id: 3, rol: "jungla", nota: "Main jungla" });
+  });
+
+  it("sin nota, null", () => {
+    expect(applicationSchema.parse({ equipo_id: "3", rol: "coach", nota: "" }).nota).toBeNull();
+  });
+
+  it("rechaza un rol que no existe", () => {
+    expect(applicationSchema.safeParse({ equipo_id: "3", rol: "tirador" }).success).toBe(false);
+  });
+});
+
+describe("answerSchema", () => {
+  it("aceptar pide el lugar y, salvo staff, el rol de juego", () => {
+    expect(
+      answerSchema.parse({ postulacion_id: "8", aceptar: "si", tipo: "titular", rol_juego: "mid" }),
+    ).toEqual({ postulacion_id: 8, aceptar: true, tipo: "titular", rol_juego: "mid" });
+    expect(answerSchema.parse({ postulacion_id: "8", aceptar: "si", tipo: "staff" })).toEqual({
+      postulacion_id: 8,
+      aceptar: true,
+      tipo: "staff",
+    });
+    const missing = answerSchema.safeParse({ postulacion_id: "8", aceptar: "si", tipo: "titular" });
+    expect(missing.error?.issues[0].message).toBe("Elige un rol de juego.");
+  });
+
+  it("rechazar no pide nada más", () => {
+    expect(answerSchema.parse({ postulacion_id: "8", aceptar: "no" })).toEqual({
+      postulacion_id: 8,
+      aceptar: false,
+    });
+  });
+});
+
+describe("suggestedPlace", () => {
+  it("un rol que se juega entra como titular de ese rol", () => {
+    expect(suggestedPlace("jungla")).toEqual({ type: "titular", role: "jungla" });
+    expect(suggestedPlace("fill")).toEqual({ type: "titular", role: "fill" });
+  });
+
+  it("el coach entra como staff, sin ocupar lugar de titular", () => {
+    expect(suggestedPlace("coach")).toEqual({ type: "staff", role: "coach" });
+  });
+
+  it("staff y manager entran como staff sin rol", () => {
+    expect(suggestedPlace("staff")).toEqual({ type: "staff", role: null });
+    expect(suggestedPlace("manager")).toEqual({ type: "staff", role: null });
   });
 });
 

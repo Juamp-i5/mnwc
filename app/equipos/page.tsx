@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AnswerInvitation } from "@/components/invitation-actions";
 import { SiteHeader } from "@/components/site-header";
+import { WithdrawApplicationButton } from "@/components/transfers/apply-dialog";
 import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { logoUrl } from "@/lib/storage-url";
@@ -10,6 +11,8 @@ import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
 import { describeTitles } from "@/lib/teams/positions";
 import { getMyInvitations, getMyTeams } from "@/lib/teams/queries";
+import { TRANSFER_ROLES } from "@/lib/transfers/options";
+import { getMyApplications } from "@/lib/transfers/queries";
 import { ListSectionSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 
@@ -17,9 +20,10 @@ export const metadata: Metadata = { title: "Mis equipos" };
 
 async function Teams() {
   const { userId } = await requireProfile();
-  const [invitations, teams] = await Promise.all([
+  const [invitations, teams, applications] = await Promise.all([
     getMyInvitations(userId),
     getMyTeams(userId),
+    getMyApplications(userId),
   ]);
 
   return (
@@ -57,6 +61,34 @@ async function Teams() {
                   </div>
                 </div>
                 <AnswerInvitation id={id} team={team.nombre} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {applications.length > 0 && (
+        <section aria-labelledby="postulaciones" className="grid gap-3">
+          <h2 id="postulaciones" className="text-xl font-semibold">
+            Tus postulaciones
+          </h2>
+          <ul className="divide-y rounded-xl border">
+            {applications.map(({ id, team, role }) => (
+              <li key={id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <p>
+                  <Link
+                    href={`/equipos/${team.slug}`}
+                    className="break-words font-medium underline-offset-4 hover:underline"
+                  >
+                    {team.name}
+                  </Link>{" "}
+                  <span className="text-sm text-muted-foreground">
+                    · {TRANSFER_ROLES[role]} · esperando respuesta
+                  </span>
+                </p>
+                <WithdrawApplicationButton
+                  applicationId={id}
+                  label={`Retirar mi postulación a ${team.name}`}
+                />
               </li>
             ))}
           </ul>

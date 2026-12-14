@@ -4,12 +4,14 @@ import {
   isMatchNotification,
   isDuoNotification,
   isTicketNotification,
+  isTransferNotification,
   isScrimNotification,
   type InvitationStatus,
   type NotificationContent,
   type NotificationType,
 } from "@/lib/notifications/describe";
 import { createClient } from "@/lib/supabase/server";
+import { type TransferRole } from "@/lib/transfers/options";
 
 const LIST_LIMIT = 50;
 
@@ -54,6 +56,11 @@ type Row = {
     premios_torneo: { torneos: { nombre: string; slug: string } };
   } | null;
   tickets_soporte: { id: number; asunto: string } | null;
+  postulaciones_equipos: {
+    rol: string;
+    perfiles: { nombre_usuario: string };
+    equipos: { nombre: string; slug: string };
+  } | null;
   postulaciones_duo: {
     perfiles: { nombre_usuario: string };
     anuncios_duo: { perfiles: { nombre_usuario: string } };
@@ -75,6 +82,26 @@ function toContent(row: Row): NotificationContent {
       type,
       subject: ticket?.asunto ?? null,
       ...(ticket && { ref: String(ticket.id) }),
+    };
+  }
+  if (isTransferNotification(type)) {
+    const application = row.postulaciones_equipos;
+    if (!application) return { type, application: null };
+    // A los managers los lleva a Editar equipo; al jugador aceptado, al equipo.
+    const ref =
+      type === "fichaje_postulacion"
+        ? `${application.equipos.slug}/editar`
+        : type === "fichaje_aceptada"
+          ? application.equipos.slug
+          : undefined;
+    return {
+      type,
+      application: {
+        player: application.perfiles.nombre_usuario,
+        team: application.equipos.nombre,
+        role: application.rol as TransferRole,
+      },
+      ...(ref && { ref }),
     };
   }
   if (isDuoNotification(type)) {
@@ -153,7 +180,7 @@ export async function getNotifications(userId: string) {
   const { data, error } = await supabase
     .from("notificaciones")
     .select(
-      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre)))), pagos_premios(monto_centavos, premios_torneo!pagos_premios_premio_fk(torneos(nombre, slug))), postulaciones_duo(perfiles(nombre_usuario), anuncios_duo(perfiles(nombre_usuario))), tickets_soporte(id, asunto)",
+      "id, tipo, riot_id, creado_en, leida_en, invitaciones_equipos(estado, equipos(nombre)), inscripciones_jugadores(retirado_en, inscripciones(estado, equipos(nombre), torneos(nombre, slug))), scrims(id, inicio_en, anfitrion:equipos!scrims_equipo_anfitrion_id_fkey(nombre)), partidos(id, etapas(torneos(nombre, slug)), a:participantes_etapa!partidos_participante_a_fk(inscripciones(equipos(nombre))), b:participantes_etapa!partidos_participante_b_fk(inscripciones(equipos(nombre)))), pagos_premios(monto_centavos, premios_torneo!pagos_premios_premio_fk(torneos(nombre, slug))), postulaciones_duo(perfiles(nombre_usuario), anuncios_duo(perfiles(nombre_usuario))), tickets_soporte(id, asunto), postulaciones_equipos(rol, perfiles!postulaciones_equipos_perfil_id_fkey(nombre_usuario), equipos(nombre, slug))",
     )
     .eq("perfil_id", userId)
     .order("id", { ascending: false })
