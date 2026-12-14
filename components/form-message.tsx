@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type FormState } from "@/lib/form-state";
 import { EASE_OUT, prefersReducedMotion, shake } from "@/lib/motion";
 
@@ -13,9 +13,15 @@ import { EASE_OUT, prefersReducedMotion, shake } from "@/lib/motion";
  */
 export function useFormMessage(state: FormState) {
   const [local, setLocal] = useState<{ over: FormState; message: FormState }>();
+  // showLocal se llama a veces después de un await (subir un archivo): el
+  // estado de su closure puede ser viejo, así que se toma el del último render.
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  }, [state]);
   const shown = local?.over === state ? local.message : state;
   function showLocal(error?: string) {
-    setLocal({ over: state, message: error ? { error } : {} });
+    setLocal({ over: latest.current, message: error ? { error } : {} });
   }
   return [shown, showLocal] as const;
 }
