@@ -1,5 +1,6 @@
 import { checkAccessibility } from "./accessibility";
-import { expect, test, uniqueName } from "./fixtures";
+import { test } from "./fixtures";
+import { createTeam } from "./teams";
 
 const PUBLIC_PATHS = ["/", "/torneos", "/auth/login", "/auth/error"];
 
@@ -14,17 +15,22 @@ test("/perfil/crear es accesible", async ({ newAccount }) => {
   await checkAccessibility(page, "/perfil/crear");
 });
 
-test("las páginas privadas son accesibles", async ({ newPlayer }) => {
-  const { page } = await newPlayer();
-  await page.goto("/equipos/crear");
-  await page.getByLabel("Nombre del equipo").fill(uniqueName("Equipo "));
-  await page.getByLabel("Rol de juego").selectOption("mid");
-  await page.getByRole("button", { name: "Crear equipo" }).click();
-  await expect(page.getByRole("link", { name: "Editar equipo" })).toBeVisible();
-  const team = new URL(page.url()).pathname;
-
-  for (const path of ["/perfil", "/equipos", "/equipos/crear", team, `${team}/editar`]) {
+// Una prueba por página: así el reporte dice cuál falla y ninguna se acerca
+// al límite de tiempo.
+for (const path of ["/perfil", "/equipos", "/equipos/crear"]) {
+  test(`${path} es accesible`, async ({ newPlayer }) => {
+    const { page } = await newPlayer();
     await checkAccessibility(page, path);
-    await page.setViewportSize({ width: 1280, height: 720 });
-  }
-});
+  });
+}
+
+for (const [name, suffix] of [
+  ["la página del equipo", ""],
+  ["editar el equipo", "/editar"],
+] as const) {
+  test(`${name} es accesible`, async ({ newPlayer }) => {
+    const { page } = await newPlayer();
+    const team = await createTeam(page);
+    await checkAccessibility(page, `${team.path}${suffix}`);
+  });
+}

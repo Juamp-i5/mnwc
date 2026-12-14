@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { type ProfileFormState } from "@/app/perfil/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,14 +23,18 @@ export function UsernameForm({
   next,
 }: UsernameFormProps) {
   const [state, formAction, pending] = useActionState(action, { username });
+  // Next conserva ocultas las páginas recientes (Activity): al pasar de
+  // /perfil/crear a /perfil quedan dos formularios en el documento, y un id
+  // fijo haría que la etiqueta visible apunte al campo oculto.
+  const id = useId();
 
   return (
     <form action={formAction} className="grid gap-4">
       {next && <input type="hidden" name="next" value={next} />}
       <div className="grid gap-2">
-        <Label htmlFor="nombre_usuario">Nombre de usuario</Label>
+        <Label htmlFor={id}>Nombre de usuario</Label>
         <Input
-          id="nombre_usuario"
+          id={id}
           name="nombre_usuario"
           defaultValue={state.username}
           autoComplete="username"
@@ -40,16 +44,16 @@ export function UsernameForm({
           minLength={3}
           maxLength={30}
           aria-invalid={Boolean(state.error)}
-          aria-describedby="nombre_usuario_ayuda nombre_usuario_estado"
+          aria-describedby={`${id}-ayuda ${id}-estado`}
         />
         <p
-          id="nombre_usuario_ayuda"
+          id={`${id}-ayuda`}
           className="text-sm text-muted-foreground"
         >
           De 3 a 30 caracteres: letras sin acentos, números, punto, guion y
           guion bajo. Es público.
         </p>
-        <p id="nombre_usuario_estado" aria-live="polite" className="text-sm">
+        <p id={`${id}-estado`} aria-live="polite" className="text-sm">
           {state.error && (
             <span className="text-red-700 dark:text-red-400">
               {state.error}
