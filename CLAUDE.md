@@ -58,9 +58,10 @@ Plataforma web de torneos y scrims de esports. Next.js + TypeScript + Supabase.
   - En el prompt da rutas y comandos exactos.
   - Confía en su reporte: no repitas sus comandos ni releas lo que ya resumió. Revisa los cambios con `git diff`.
   - Base de datos, permisos, pagos, pruebas de seguridad y decisiones no se delegan.
-- CI: sin minutos de GitHub Actions, corre en un runner propio (laptop de Juamp, `laptop-jdk2`, etiquetas `mnwc` y `mnwc-ligero`), un trabajo a la vez: unos 35 min por PR, 27 de ellos el e2e. Lo activa la variable del repo `RUNNER_LABEL=mnwc`; si vuelven los minutos, `gh variable delete RUNNER_LABEL`.
+- Repo público para tener minutos de GitHub Actions, con licencia de todos los derechos reservados (`LICENSE`). Nunca subas llaves ni datos reales. Los PRs de forks corren el CI solo con aprobación.
+- CI: en los servidores de GitHub. El runner propio (laptop de Juamp, `laptop-jdk2`, etiquetas `mnwc` y `mnwc-ligero`) se activa con la variable del repo `RUNNER_LABEL=mnwc`; con el repo público, no lo uses sin quitar antes el acceso de los forks.
 - Fusionar: con `code-review` limpio y CI en verde.
-  - Interfaz o pruebas que no tocan `supabase/`: sin esperar el e2e; corre en `main` después, como red de seguridad. Si el runner va lento, verifica aquí lint, test y build con `main`.
+  - Interfaz o pruebas que no tocan `supabase/`: sin esperar el e2e; corre en `main` después, como red de seguridad. Si el CI va lento, verifica aquí lint, test y build con `main`.
   - Migraciones, permisos o datos de menores: esperan su e2e completo y el OK de Juamp. El merge a `main` aplica las migraciones en producción.
   - `gh pr merge N --squash`, sin `--delete-branch` (se cuelga con los worktrees).
 - Con varias sesiones a la vez, actualiza con `git fetch origin main && git merge --ff-only origin/main`, no con `git pull`.
