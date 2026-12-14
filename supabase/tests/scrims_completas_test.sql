@@ -140,6 +140,34 @@ select is((select comentario from public.resenas_scrims
   where equipo_calificado_id = pg_temp.equipo(1)), 'Buen rival', 'Y las reseñas');
 reset role;
 
+-- Moderación: un admin oculta el comentario (decidido con Carlos, 12 dic 2026).
+insert into auth.users (id, email) values (pg_temp.u(98), 'admin98@prueba.test');
+insert into public.perfiles (id, nombre_usuario) values (pg_temp.u(98), 'prueba_sc_admin');
+insert into privado.roles_plataforma (perfil_id, rol) values (pg_temp.u(98), 'admin');
+create function pg_temp.resena() returns bigint language sql stable security definer as $$
+  select id from public.resenas_scrims where equipo_calificado_id = pg_temp.equipo(1) $$;
+
+select pg_temp.como(21);
+select throws_ok(format('select public.ocultar_comentario_resena(%s, %L)', pg_temp.resena(), 'x'),
+  '42501', null, 'Un jugador no oculta comentarios');
+reset role;
+select pg_temp.como(98);
+select throws_ok(format('select public.ocultar_comentario_resena(%s, %L)', pg_temp.resena(), ''),
+  'P0001', 'El motivo es obligatorio', 'Sin motivo no');
+select lives_ok(format('select public.ocultar_comentario_resena(%s, %L)', pg_temp.resena(),
+  'Insulto'), 'Un admin oculta el comentario');
+select throws_ok(format('select public.ocultar_comentario_resena(%s, %L)', pg_temp.resena(), 'x'),
+  'P0001', 'La reseña no tiene comentario', 'Una vez');
+reset role;
+select pg_temp.como();
+select is((select concat_ws(' ', coalesce(comentario, '-'), puntaje,
+    (comentario_oculto_en is not null)::text) from public.resenas_scrims
+  where id = pg_temp.resena()), '- 8 true', 'Ya no se ve; el puntaje se queda');
+reset role;
+select is((select concat_ws(' ', antes ->> 'comentario', motivo) from privado.auditoria
+  where accion = 'ocultar_comentario' and registro_id = pg_temp.resena()::text),
+  'Buen rival Insulto', 'El original queda en la auditoría');
+
 select is_empty($$
   select r.r, p.p from (values ('anon'), ('authenticated')) r (r)
   cross join (values ('insert'), ('update'), ('delete')) p (p)

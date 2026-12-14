@@ -139,7 +139,6 @@ export async function getScrimContact(id: number) {
   };
 }
 
-
 /** Las calificaciones que se dieron en esta scrim: quién calificó a quién. */
 export async function getScrimReviews(scrimId: number) {
   const supabase = await createClient();
@@ -160,7 +159,9 @@ export async function getTeamReviews(teamId: number) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("resenas_scrims")
-    .select("id, puntaje, comentario, creado_en, autor:equipos!resenas_scrims_equipo_id_fkey(nombre, slug)")
+    .select(
+      "id, puntaje, comentario, comentario_oculto_en, creado_en, autor:equipos!resenas_scrims_equipo_id_fkey(nombre, slug)",
+    )
     .eq("equipo_calificado_id", teamId)
     .order("creado_en", { ascending: false })
     .limit(LIST_LIMIT);
@@ -169,6 +170,7 @@ export async function getTeamReviews(teamId: number) {
     id: row.id,
     score: row.puntaje,
     comment: row.comentario,
+    commentHidden: row.comentario_oculto_en !== null,
     createdAt: row.creado_en,
     author: row.autor,
   }));

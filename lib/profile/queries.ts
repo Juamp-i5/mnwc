@@ -148,6 +148,7 @@ export const getPublicProfile = cache(async (username: string) => {
   const current = contracts.data.filter(({ salida_en }) => salida_en === null);
 
   return {
+    id: profile.id,
     username: profile.nombre_usuario,
     avatarUrl: avatarUrl(supabase, profile.avatar_ruta),
     nationality: profile.nacionalidad,

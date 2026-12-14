@@ -15,7 +15,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { SocialLinkList } from "@/components/social-links";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/auth/session";
+import { getSession, isAdmin } from "@/lib/auth/session";
 import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
 import { getTeamSummaries, type TeamSummary } from "@/lib/teams/summary";
@@ -28,8 +28,15 @@ import { cn } from "@/lib/utils";
 import { siteToday } from "@/lib/dates";
 import { contractStatus } from "@/lib/teams/contracts";
 import { RankLabel } from "@/components/rank-label";
-import { BannerSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
+import {
+  BannerSkeleton,
+  HeadingBone,
+  TableSkeleton,
+} from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { hideReviewComment } from "@/app/scrims/actions";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ vista?: string | string[] }>;
@@ -74,14 +81,19 @@ async function TeamContent({
     (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type),
   );
   const me = members.find(({ userId }) => userId === session?.userId);
-  const unassigned = members.filter(({ type }) => type === "sin_asignar").length;
+  const unassigned = members.filter(
+    ({ type }) => type === "sin_asignar",
+  ).length;
   const summary = (await getTeamSummaries([{ id: team.id }])).get(team.id);
   const view: View = vista === "reputacion" ? "reputacion" : "roster";
   const today = siteToday();
 
   return (
     <>
-      <section aria-labelledby="nombre-equipo" className="rounded-xl border bg-card">
+      <section
+        aria-labelledby="nombre-equipo"
+        className="rounded-xl border bg-card"
+      >
         <div className="flex flex-wrap items-center gap-x-6 gap-y-5 p-6 sm:p-7">
           {team.logoUrl ? (
             // Sin optimizar: viene de Storage, ya limitado a 1 MB.
@@ -132,7 +144,8 @@ async function TeamContent({
                 <span className="text-2xl font-bold tabular-nums">
                   {summary.rating.toFixed(1)}{" "}
                   <span className="text-sm font-normal text-muted-foreground">
-                    de 10 · {summary.reviews} {summary.reviews === 1 ? "reseña" : "reseñas"}
+                    de 10 · {summary.reviews}{" "}
+                    {summary.reviews === 1 ? "reseña" : "reseñas"}
                   </span>
                 </span>
               </p>
@@ -145,7 +158,9 @@ async function TeamContent({
                   </Button>
                 )}
                 <Button asChild variant="outline">
-                  <Link href={`/equipos/${slug}/calendario`}>Calendario del equipo</Link>
+                  <Link href={`/equipos/${slug}/calendario`}>
+                    Calendario del equipo
+                  </Link>
                 </Button>
                 <OpenChatButton
                   action={openTeamChat}
@@ -157,7 +172,10 @@ async function TeamContent({
           </div>
         </div>
         {!team.isDissolved && (
-          <nav aria-label="Secciones del equipo" className="flex gap-1 border-t px-4 text-sm font-medium">
+          <nav
+            aria-label="Secciones del equipo"
+            className="flex gap-1 border-t px-4 text-sm font-medium"
+          >
             {VIEWS.map(({ value, label, query }) => (
               <Link
                 key={value}
@@ -198,11 +216,21 @@ async function TeamContent({
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
-                  <th scope="col" className="px-4 py-3 font-medium">Jugador</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Rol</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Lugar</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Rango SoloQ</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Contrato</th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Jugador
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Rol
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Lugar
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Rango SoloQ
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Contrato
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -217,7 +245,11 @@ async function TeamContent({
                           className="size-7 text-xs"
                         />
                         {member.nationality && (
-                          <Flag code={member.nationality} labelled height={12} />
+                          <Flag
+                            code={member.nationality}
+                            labelled
+                            height={12}
+                          />
                         )}
                         <Link
                           href={`/jugadores/${member.username}`}
@@ -235,7 +267,10 @@ async function TeamContent({
                     <td className="px-4 py-3">
                       {member.role ? (
                         <span className="flex items-center gap-2">
-                          <RoleIcon role={member.role} className="size-4 text-muted-foreground" />
+                          <RoleIcon
+                            role={member.role}
+                            className="size-4 text-muted-foreground"
+                          />
                           {GAME_ROLES[member.role]}
                         </span>
                       ) : (
@@ -258,7 +293,9 @@ async function TeamContent({
                       )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {member.contract ? contractStatus(member.contract, today) : "—"}
+                      {member.contract
+                        ? contractStatus(member.contract, today)
+                        : "—"}
                     </td>
                   </tr>
                 ))}
@@ -294,7 +331,10 @@ async function Reviews({
   teamId: number;
   summary: TeamSummary | undefined;
 }) {
-  const reviews = await getTeamReviews(teamId);
+  const [reviews, admin] = await Promise.all([
+    getTeamReviews(teamId),
+    isAdmin(),
+  ]);
   return (
     <section aria-labelledby="calificacion" className="grid gap-3">
       <h2 id="calificacion" className="text-xl font-semibold">
@@ -313,25 +353,58 @@ async function Reviews({
       </p>
       {reviews.length > 0 && (
         <ul className="divide-y rounded-xl border">
-          {reviews.map(({ id, score, comment, createdAt, author }) => (
-            <li key={id} className="grid gap-1 p-4">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span>
-                  <Link
-                    href={`/equipos/${author.slug}`}
-                    className="font-semibold underline-offset-4 hover:underline"
-                  >
-                    {author.nombre}
-                  </Link>{" "}
-                  · <span className="font-semibold">{score} de 10</span>
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  <LocalDate iso={createdAt} />
-                </span>
-              </p>
-              {comment && <p className="break-words text-muted-foreground">{comment}</p>}
-            </li>
-          ))}
+          {reviews.map(
+            ({ id, score, comment, commentHidden, createdAt, author }) => (
+              <li key={id} className="grid gap-1 p-4">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span>
+                    <Link
+                      href={`/equipos/${author.slug}`}
+                      className="font-semibold underline-offset-4 hover:underline"
+                    >
+                      {author.nombre}
+                    </Link>{" "}
+                    · <span className="font-semibold">{score} de 10</span>
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    <LocalDate iso={createdAt} />
+                  </span>
+                </p>
+                {comment && (
+                  <p className="break-words text-muted-foreground">{comment}</p>
+                )}
+                {commentHidden && (
+                  <p className="text-sm italic text-muted-foreground">
+                    Un admin ocultó el comentario.
+                  </p>
+                )}
+                {admin && comment && (
+                  <div>
+                    <ConfirmDialog
+                      action={hideReviewComment}
+                      fields={{ resena_id: id }}
+                      label="Ocultar comentario"
+                      ariaLabel={`Ocultar el comentario de ${author.nombre}`}
+                      title="¿Ocultar el comentario?"
+                      description="Deja de verse; el puntaje se queda. El original queda en la auditoría con el motivo."
+                      confirmLabel="Ocultar"
+                    >
+                      <div className="grid gap-2">
+                        <Label htmlFor={`motivo_resena_${id}`}>Motivo</Label>
+                        <Textarea
+                          id={`motivo_resena_${id}`}
+                          name="motivo"
+                          required
+                          maxLength={500}
+                          rows={3}
+                        />
+                      </div>
+                    </ConfirmDialog>
+                  </div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
     </section>
@@ -342,11 +415,14 @@ async function Reviews({
 function Coverage({ team }: { team: Team }) {
   const rows = accountCoverage(team.members, team.servers);
   return (
-    <ul aria-label="Cuentas por servidor" className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+    <ul
+      aria-label="Cuentas por servidor"
+      className="flex flex-wrap gap-x-4 text-sm text-muted-foreground"
+    >
       {rows.map(({ server, starters, isReady }) => (
         <li key={server}>
-          <span className="font-medium text-foreground">{server}:</span> {starters} de{" "}
-          {STARTERS} titulares con cuenta
+          <span className="font-medium text-foreground">{server}:</span>{" "}
+          {starters} de {STARTERS} titulares con cuenta
           {!isReady && ` · faltan ${STARTERS - starters}`}
         </li>
       ))}

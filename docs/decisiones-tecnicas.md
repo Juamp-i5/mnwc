@@ -218,6 +218,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Moderación (decidido con Carlos, 12 dic 2026)
 
 - Un admin puede quitar la foto de perfil de un jugador (como ya puede con los logos) y ocultar el comentario de una calificación de scrim. Las dos acciones quedan auditadas.
+- Implementado: `quitar_foto_perfil` y `ocultar_comentario_resena`, con motivo obligatorio. Los botones se ven solo para admins, en el perfil del jugador y en la pestaña Reputación del equipo. Supuestos: el archivo de la foto se borra y el jugador puede subir otra; el comentario oculto deja de ser público (el original queda en la auditoría), el puntaje se conserva y la reseña dice «Un admin ocultó el comentario».
 
 ## Redes flexibles (decidido con Carlos, 1 dic 2026)
 

@@ -1303,17 +1303,23 @@ isOneToOne: false
                   ]
                 },"resenas_scrims": {
                   Row: {
-                    "comentario": string | null,"creado_en": string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id": number,"puntaje": number,"scrim_id": number
+                    "comentario": string | null,"comentario_oculto_en": string | null,"comentario_oculto_por": string | null,"creado_en": string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id": number,"puntaje": number,"scrim_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "comentario"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id"?: never,"puntaje": number,"scrim_id": number
+                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"comentario_oculto_por"?: string | null,"creado_en"?: string,"creado_por": string,"equipo_calificado_id": number,"equipo_id": number,"id"?: never,"puntaje": number,"scrim_id": number
                   }
                   Update: {
-                    "comentario"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_calificado_id"?: number,"equipo_id"?: number,"id"?: never,"puntaje"?: number,"scrim_id"?: number
+                    "comentario"?: string | null,"comentario_oculto_en"?: string | null,"comentario_oculto_por"?: string | null,"creado_en"?: string,"creado_por"?: string,"equipo_calificado_id"?: number,"equipo_id"?: number,"id"?: never,"puntaje"?: number,"scrim_id"?: number
                   }
                   Relationships: [
                     {
+      foreignKeyName: "resenas_scrims_comentario_oculto_por_fkey"
+      columns: ["comentario_oculto_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "resenas_scrims_creado_por_fkey"
       columns: ["creado_por"]
 isOneToOne: false
@@ -1870,6 +1876,9 @@ isOneToOne: false
 "nombrar_capitan":
 { Args: { "p_equipo_id": number,"p_perfil_id"?: string }; Returns: undefined
                            },
+"ocultar_comentario_resena":
+{ Args: { "p_motivo": string,"p_resena_id": number }; Returns: undefined
+                           },
 "postular_duo":
 { Args: { "p_anuncio_id": number,"p_nota"?: string }; Returns: number
                            },
@@ -1893,6 +1902,9 @@ isOneToOne: false
                            },
 "publicar_torneo":
 { Args: { "p_torneo_id": number }; Returns: undefined
+                           },
+"quitar_foto_perfil":
+{ Args: { "p_motivo": string,"p_perfil_id": string }; Returns: string
                            },
 "quitar_logo_equipo":
 { Args: { "p_equipo_id": number,"p_motivo": string }; Returns: undefined
