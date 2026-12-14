@@ -84,14 +84,15 @@ El movimiento confirma una acción, explica un cambio de estado o marca un momen
 Patrones en uso:
 
 - **Cambio en el mismo lugar** (`Swap`): un ícono o un texto se cambia por otro sin mover lo de alrededor; el ícono se encoge con un desenfoque breve, el texto sube. Copiar («Copiar» → «Copiado» con palomita, 2 s) y el ícono del tema.
-- **Confirmar al guardar:** el botón de enviar muestra una palomita que se dibuja y «Listo», con un pulso de acento que se abre una sola vez.
-- **Error:** el mensaje de error entra con una sacudida horizontal corta (3 vaivenes, 300 ms); con movimiento reducido solo aparece.
+- **Confirmar al guardar:** el mensaje de éxito junto al botón entra con una palomita que se dibuja (300 ms); con movimiento reducido aparece con un fundido. El botón no cambia de texto.
+- **Error:** el campo que el navegador no deja enviar (falta un dato, formato inválido) y el mensaje de error del servidor tiemblan con una sacudida horizontal corta (3 vaivenes, 300 ms, `shake` en `lib/motion.ts`); con movimiento reducido solo aparecen.
 - **Casillas:** la palomita se dibuja al marcar.
 - **Menús:** abren desde el botón que los dispara (escala de 95 % y fundido, 150 ms) y cierran más rápido. Con más de seis opciones se agrupan con separadores (ley de Hick).
 - **Tarjetas de lista:** toda la tarjeta es el enlace (ley de Fitts) y, al pasar el mouse o con el foco, cambia su borde.
+- **Avisos pasajeros** (la burbuja «Copiado» del logo de una red): entran con fundido y una escala de 95 % (200 ms) y salen igual, más rápido (100 ms). No hay un sistema de toasts: los mensajes de un formulario van junto a él.
+- **Desplegables** (`<details>`): el contenido entra con un fundido y baja 4 px (200 ms); con movimiento reducido, solo el fundido.
 - **Diálogos:** el fondo se oscurece y se desenfoca para dejar solo la decisión a la vista.
-- **Números que suben** (avisos sin leer): si el número creció desde la última página que viste, entra con un pequeño salto de escala; si no cambió, no se anima.
-- **Confeti:** solo en momentos grandes (hoy, al aceptar una invitación a un equipo), una ráfaga corta con los colores del tema; con movimiento reducido no aparece.
+- **Números que cambian** (`CountPop`: equipos inscritos de un torneo frente a su cupo, avisos sin leer): si el número cambió desde la última vez que se vio en esta pestaña, o mientras la página está abierta, da un pequeño salto de escala (300 ms); la primera vez y si no cambió, no se anima. Con movimiento reducido aparece con un fundido.
 - **Respuesta en menos de 400 ms:** todo botón cambia a «Enviando…» al instante; donde no hay riesgo (marcar avisos como leídos) la interfaz se actualiza antes de que responda el servidor.
 - **Objetivos táctiles:** 40 px como mínimo para los controles frecuentes, aunque el dibujo sea más chico.
 

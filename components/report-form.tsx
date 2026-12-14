@@ -1,8 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useRef, useTransition } from "react";
 import { reportResult } from "@/app/torneos/match-actions";
-import { FormMessage } from "@/components/form-message";
+import { FormMessage, useFormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +12,7 @@ import {
   capturePath,
   validateCapture,
 } from "@/lib/tournaments/capture";
+import { shakeInvalidField } from "@/lib/motion";
 
 /**
  * Reporte del capitán. La captura, si la hay, se sube primero a la carpeta
@@ -25,7 +26,7 @@ export function ReportForm({
   children: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(reportResult, {});
-  const [uploadError, setUploadError] = useState<string>();
+  const [shown, showLocal] = useFormMessage(state);
   const [uploading, startUpload] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -35,7 +36,7 @@ export function ReportForm({
     formData.delete("captura");
     const file = fileRef.current?.files?.[0];
     const invalid = file && validateCapture(file);
-    setUploadError(invalid);
+    showLocal(invalid);
     if (invalid) return;
     if (!file) {
       startTransition(() => formAction(formData));
@@ -48,7 +49,7 @@ export function ReportForm({
         .storage.from(CAPTURE_BUCKET)
         .upload(path, file, { contentType: file.type });
       if (error) {
-        setUploadError("No se pudo subir la captura. Inténtalo de nuevo.");
+        showLocal("No se pudo subir la captura. Inténtalo de nuevo.");
         return;
       }
       formData.set("captura_ruta", path);
@@ -58,7 +59,7 @@ export function ReportForm({
 
   const busy = pending || uploading;
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <form onSubmit={submit} className="grid gap-4" onInvalidCapture={shakeInvalidField}>
       {children}
       <div className="grid gap-2">
         <Label htmlFor="captura">Captura del resultado (opcional)</Label>
@@ -76,7 +77,7 @@ export function ReportForm({
           y los admins; ayuda si los reportes no coinciden.
         </p>
       </div>
-      <FormMessage {...(uploadError ? { error: uploadError } : state)} />
+      <FormMessage {...shown} attempt={shown} />
       <Button type="submit" disabled={busy}>
         {busy ? "Enviando…" : "Enviar resultado"}
       </Button>

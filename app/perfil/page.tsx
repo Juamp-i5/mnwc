@@ -40,6 +40,7 @@ import { getMyListing } from "@/lib/transfers/queries";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 
@@ -150,11 +151,10 @@ async function ProfileForm() {
                 defaultValue={details.birthDate ?? ""}
               />
               <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="mostrar_nacimiento"
                   defaultChecked={details.showBirthDate}
-                  className="mt-0.5 size-4 accent-primary"
+                  className="mt-0.5"
                 />
                 Mostrar mi fecha de nacimiento y mi edad en mi perfil público
               </label>

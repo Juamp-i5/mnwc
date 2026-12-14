@@ -61,7 +61,10 @@ test("el jugador muestra sus redes y cualquiera ve su perfil", async ({
     visitor.getByRole("button", { name: "Copiar el WeChat lobo_cn" }),
   ).toBeVisible();
 
-  // Quitar una red la saca del perfil.
+  // Quitar una red la saca del perfil. Se recarga antes para que «Redes
+  // guardadas.» no siga ahí del guardado anterior: si no, el visitante podría
+  // recargar antes de que este guardado termine.
+  await page.reload();
   await links.getByRole("button", { name: "Quitar X" }).click();
   await links.getByRole("button", { name: "Guardar redes" }).click();
   await expect(links.getByText("Redes guardadas.")).toBeVisible();
