@@ -121,9 +121,12 @@ update public.partidos set programado_en = null where id = pg_temp.partido(2, 3)
 select lives_ok('select privado.cerrar_checkins()', 'La tarea corre antes del cierre');
 select is(pg_temp.estado(1, 4), 'listo', 'Antes del cierre no cambia nada');
 
--- Pasa el tiempo: cierra el check-in de los dos partidos.
+-- Pasa el tiempo: cierra el check-in de los dos partidos. El 1 contra 4 tenía hora;
+-- el 2 contra 3, no.
 update public.partidos set listo_en = now() - interval '20 minutes'
 where torneo_id = pg_temp.torneo() and estado = 'listo';
+update public.partidos set programado_en = now() - interval '20 minutes'
+where id = pg_temp.partido(1, 4);
 update public.torneos set inicio_en = now() - interval '2 hours' where id = pg_temp.torneo();
 
 select pg_temp.como(41);
@@ -133,9 +136,16 @@ reset role;
 
 select lives_ok('select privado.cerrar_checkins()', 'La tarea corre al cierre');
 select is(pg_temp.estado(1, 4), 'confirmado gana-1 ausencia',
-  'Sin check-in del 4, gana el 1 por ausencia');
-select is(pg_temp.estado(2, 3), 'confirmado gana-2 ausencia',
-  'Sin check-in del 3, gana el 2 por ausencia');
+  'Con hora y sin check-in del 4, gana el 1 por ausencia');
+select is(pg_temp.estado(2, 3), 'en_revision checkin_sin_hora',
+  'Sin hora, aunque el 2 hizo check-in, lo decide un admin');
+select is((select count(*)::int from privado.auditoria
+  where accion = 'checkin_ausencia' and registro_id = pg_temp.partido(2, 3)::text), 0,
+  'Sin hora no hay W.O. en la auditoría');
+
+-- El admin lo resuelve y el ganador pasa a la final.
+select privado.confirmar_partido(pg_temp.partido(2, 3), pg_temp.part(2), 1::smallint,
+  0::smallint, false, pg_temp.u(2));
 select is((select count(*)::int from public.partidos where torneo_id = pg_temp.torneo()
   and ronda = 2 and participante_a_id is not null and participante_b_id is not null), 1,
   'Los ganadores pasan a la final');
