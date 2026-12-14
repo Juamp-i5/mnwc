@@ -89,6 +89,8 @@ Patrones en uso:
 - **Casillas:** la palomita se dibuja al marcar.
 - **Menús:** abren desde el botón que los dispara (escala de 95 % y fundido, 150 ms) y cierran más rápido. Con más de seis opciones se agrupan con separadores (ley de Hick).
 - **Tarjetas de lista:** toda la tarjeta es el enlace (ley de Fitts) y, al pasar el mouse o con el foco, cambia su borde.
+- **Avisos pasajeros** (la burbuja «Copiado» del logo de una red): entran con fundido y una escala de 95 % (200 ms) y salen igual, más rápido (100 ms). No hay un sistema de toasts: los mensajes de un formulario van junto a él.
+- **Desplegables** (`<details>`): el contenido entra con un fundido y baja 4 px (200 ms); con movimiento reducido, solo el fundido.
 - **Diálogos:** el fondo se oscurece y se desenfoca para dejar solo la decisión a la vista.
 - **Números que cambian** (`CountPop`: equipos inscritos de un torneo frente a su cupo, avisos sin leer): si el número cambió desde la última vez que se vio en esta pestaña, o mientras la página está abierta, da un pequeño salto de escala (300 ms); la primera vez y si no cambió, no se anima. Con movimiento reducido aparece con un fundido.
 - **Respuesta en menos de 400 ms:** todo botón cambia a «Enviando…» al instante; donde no hay riesgo (marcar avisos como leídos) la interfaz se actualiza antes de que responda el servidor.

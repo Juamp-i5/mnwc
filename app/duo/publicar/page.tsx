@@ -18,6 +18,7 @@ import { APPLICATION_STATUSES, getMyDuo } from "@/lib/duo/queries";
 import { getLinkedAccounts } from "@/lib/riot/server";
 import { FormSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const metadata: Metadata = { title: "Publicar en duo" };
 
@@ -77,7 +78,7 @@ async function MyDuo() {
               ])}
             />
             <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10">
-              <input type="checkbox" name="microfono" className="size-4 accent-primary" />
+              <Checkbox name="microfono" />
               Tengo micrófono
             </label>
             <div className="grid gap-2">

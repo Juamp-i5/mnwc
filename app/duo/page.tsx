@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { Mic } from "lucide-react";
 import { FiltersSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -457,13 +458,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
           </div>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
-          <input
-            type="checkbox"
-            name="microfono"
-            value="si"
-            defaultChecked={filters.micOnly}
-            className="size-4 accent-primary"
-          />
+          <Checkbox name="microfono" value="si" defaultChecked={filters.micOnly} />
           Solo con micrófono
         </label>
         <div className="flex flex-wrap items-center gap-3">
