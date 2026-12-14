@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { invitePlayer } from "@/app/equipos/actions";
-import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
-import { describeSummary } from "@/components/scrim-card";
-import { SelectField, type Option } from "@/components/form-fields";
+import { ExpandableText } from "@/components/expandable-text";
 import { LinkedText } from "@/components/linked-text";
-import { ContractFields } from "@/components/contract-fields";
-import { MembershipFields } from "@/components/membership-fields";
-import { RoleTags } from "@/components/role-tags";
+import { RoleIcon } from "@/components/role-icon";
+import { InviteDialog } from "@/components/transfers/invite-dialog";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { getSession } from "@/lib/auth/session";
 import { LANGUAGE_CODES, languageName } from "@/lib/profile/details";
 import { isServerCode } from "@/lib/riot/servers";
@@ -24,6 +19,7 @@ import { logoUrl } from "@/lib/storage-url";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 import { getServers } from "@/lib/servers";
 import { getMyTeams } from "@/lib/teams/queries";
+import { GAME_ROLES, type GameRole } from "@/lib/teams/schemas";
 import { getRanks } from "@/lib/tournaments/queries";
 import {
   AVAILABILITY,
@@ -48,6 +44,10 @@ export const metadata: Metadata = {
 
 type View = "equipos" | "jugadores";
 
+function isGameRole(role: string): role is GameRole {
+  return Object.hasOwn(GAME_ROLES, role);
+}
+
 /** Un filtro desconocido se ignora. */
 function readFilters(params: Record<string, string | string[] | undefined>) {
   const view: View = firstParam(params.ver) === "jugadores" ? "jugadores" : "equipos";
@@ -69,59 +69,168 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
   return { view, filters };
 }
 
+/** Una etiqueta del encabezado de la tarjeta. */
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold">{children}</li>
+  );
+}
+
+/** Datos separados por un punto, sin los vacíos. */
+function MetaLine({ items }: { items: React.ReactNode[] }) {
+  const shown = items.filter(Boolean);
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+      {shown.map((item, index) => (
+        <span key={index} className="flex items-center gap-2">
+          {index > 0 && <span aria-hidden>•</span>}
+          {item}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
+ * La tarjeta de fichajes: a la izquierda quién es y qué busca; a la derecha,
+ * un recuadro por rol con su acción.
+ */
+function TransferCard({
+  main,
+  roles,
+  rolesLabel,
+}: {
+  main: React.ReactNode;
+  roles: React.ReactNode;
+  rolesLabel: string;
+}) {
+  return (
+    <li className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid content-start gap-3 p-5">{main}</div>
+      <div className="border-t bg-muted/40 p-3 md:border-l md:border-t-0">
+        <ul aria-label={rolesLabel} className="grid gap-2">
+          {roles}
+        </ul>
+      </div>
+    </li>
+  );
+}
+
+function RoleBox({
+  role,
+  label,
+  detail,
+  children,
+}: {
+  role: string;
+  label: string;
+  detail?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li className="grid gap-1.5 rounded-lg bg-background/70 p-3">
+      <p className="flex items-center gap-2 font-semibold">
+        <RoleIcon role={role} className="size-5" />
+        {label}
+      </p>
+      {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
+      {children}
+    </li>
+  );
+}
+
 async function TeamAds({ filters }: { filters: TransferFilters }) {
   const ads = await getTeamAds(filters);
   if (ads.length === 0) {
     return <p className="text-muted-foreground">Ningún equipo busca con estos filtros.</p>;
   }
   return (
-    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-4">
       {ads.map((ad) => {
-        const summary = describeSummary(ad.summary);
+        const summary = ad.summary;
+        const chips = [
+          ad.team.tag,
+          summary?.rating != null && `★ ${summary.rating.toFixed(1)} (${summary.reviews})`,
+          summary?.averageRank && `Rango promedio ${summary.averageRank.name}`,
+        ].filter(Boolean);
         return (
-          <li key={ad.id} className="grid gap-3 rounded-xl border bg-card p-4">
-            <div className="grid gap-1">
-              <h3 className="flex items-center gap-3 break-words text-lg font-semibold">
-                <TeamBadge name={ad.team.nombre} logoUrl={logoUrl(ad.team.logo_ruta)} size={40} />
-                <Link
-                  href={`/equipos/${ad.team.slug}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {ad.team.tag && `[${ad.team.tag}] `}
-                  {ad.team.nombre}
-                </Link>
-              </h3>
-              {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
-            </div>
-            <RoleTags roles={ad.roles} labels={TRANSFER_ROLES} />
-            <p className="text-sm text-muted-foreground">
-              {ad.servers.join(", ")} · SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
-              {ad.languages.length > 0 && ` · ${ad.languages.map(languageName).join(", ")}`}
-            </p>
-            <p className="whitespace-pre-line break-words">
-              <LinkedText text={ad.description} />
-            </p>
-            {ad.roster.length > 0 && (
-              <details>
-                <summary className="w-fit cursor-pointer text-sm underline underline-offset-4">
-                  Roster actual ({ad.roster.length})
-                </summary>
-                <ul className="mt-2 grid gap-1 text-sm">
-                  {ad.roster.map(({ username, membership }) => (
-                    <li key={username}>
-                      <Link
-                        href={`/jugadores/${username}`}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {username}
-                      </Link>{" "}
-                      <span className="text-muted-foreground">· {membership}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </li>
+          <TransferCard
+            key={ad.id}
+            rolesLabel={`Roles que busca ${ad.team.nombre}`}
+            main={
+              <>
+                {chips.length > 0 && (
+                  <ul aria-label="Equipo" className="flex flex-wrap gap-1.5">
+                    {chips.map((chip) => (
+                      <Chip key={String(chip)}>{chip}</Chip>
+                    ))}
+                  </ul>
+                )}
+                <h3 className="flex items-center gap-3 break-words text-xl font-bold">
+                  <TeamBadge
+                    name={ad.team.nombre}
+                    logoUrl={logoUrl(ad.team.logo_ruta)}
+                    size={40}
+                  />
+                  <Link
+                    href={`/equipos/${ad.team.slug}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {ad.team.nombre}
+                  </Link>
+                </h3>
+                <MetaLine
+                  items={[
+                    ad.servers.join(", "),
+                    <span key="rango">
+                      SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
+                    </span>,
+                    ad.languages.length > 0 && ad.languages.map(languageName).join(", "),
+                  ]}
+                />
+                <ExpandableText>
+                  <LinkedText text={ad.description} />
+                </ExpandableText>
+                {ad.roster.length > 0 && (
+                  <details>
+                    <summary className="w-fit cursor-pointer text-sm underline underline-offset-4">
+                      Roster actual ({ad.roster.length})
+                    </summary>
+                    <ul className="mt-2 grid gap-1 text-sm">
+                      {ad.roster.map(({ username, membership }) => (
+                        <li key={username}>
+                          <Link
+                            href={`/jugadores/${username}`}
+                            className="underline-offset-4 hover:underline"
+                          >
+                            {username}
+                          </Link>{" "}
+                          <span className="text-muted-foreground">· {membership}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                <div>
+                  <Button asChild>
+                    <Link href={`/equipos/${ad.team.slug}`}>Ver equipo</Link>
+                  </Button>
+                </div>
+              </>
+            }
+            roles={ad.roles.map((role) => (
+              <RoleBox
+                key={role}
+                role={role}
+                label={TRANSFER_ROLES[role]}
+                detail={
+                  <>
+                    SoloQ <RankRange min={ad.minRank} max={ad.maxRank} />
+                  </>
+                }
+              />
+            ))}
+          />
         );
       })}
     </ul>
@@ -133,95 +242,94 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
   const managed = session?.profile
     ? (await getMyTeams(session.userId)).filter(({ canManage }) => canManage)
     : [];
+  const teams = managed.map(({ team }) => ({ id: team.id, name: team.nombre }));
   if (players.length === 0) {
     return <p className="text-muted-foreground">Ningún jugador busca con estos filtros.</p>;
   }
   return (
-    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {players.map((player) => (
-        <li key={player.userId} className="grid gap-3 rounded-xl border bg-card p-4">
-          <div className="flex items-center gap-3">
-            <Avatar
-              url={player.avatarUrl}
-              username={player.username}
-              size={48}
-              className="size-12 text-xl"
-            />
-            <div className="grid min-w-0">
-              <h3 className="break-words text-lg font-semibold">
-                <Link
-                  href={`/jugadores/${player.username}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {player.username}
-                </Link>
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {[
-                  player.servers.join(", "),
-                  player.languages.length > 0 && player.languages.map(languageName).join(", "),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-          </div>
-          <RoleTags roles={player.roles} labels={TRANSFER_ROLES} ranked />
-          {player.accounts.length > 0 ? (
-            <ul className="grid gap-0.5 text-sm">
-              {player.accounts.map(({ riotId, server, rank }) => (
-                <li key={server}>
-                  <span className="font-semibold">{riotId}</span> · {server} · <RankLabel rank={rank} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">Sin cuenta de Riot vinculada.</p>
-          )}
-          {player.availability.length > 0 && (
-            <p className="text-sm">
-              Disponible: {player.availability.map((slot) => AVAILABILITY[slot]).join(", ")}
-            </p>
-          )}
-          {player.note && (
-            <p className="whitespace-pre-line break-words text-muted-foreground">
-              <LinkedText text={player.note} />
-            </p>
-          )}
-          {managed.length > 0 && session?.profile?.nombre_usuario !== player.username && (
-            <details>
-              <summary className="w-fit cursor-pointer text-sm underline underline-offset-4">
-                Invitar a {player.username}
-              </summary>
-              <div className="pt-3">
-                <ActionForm action={invitePlayer} submitLabel="Enviar invitación">
-                  <input type="hidden" name="nombre_usuario" value={player.username} />
-                  <SelectField
-                    name="equipo_id"
-                    id={`equipo-${player.userId}`}
-                    label="Equipo"
-                    options={managed.map(({ team }): Option => [team.id, team.nombre])}
+    <ul className="grid gap-4">
+      {players.map((player) => {
+        const canInvite =
+          teams.length > 0 && session?.profile?.nombre_usuario !== player.username;
+        return (
+          <TransferCard
+            key={player.userId}
+            rolesLabel={`Roles de ${player.username}`}
+            main={
+              <>
+                {player.availability.length > 0 && (
+                  <ul aria-label="Disponibilidad" className="flex flex-wrap gap-1.5">
+                    {player.availability.map((slot) => (
+                      <Chip key={slot}>{AVAILABILITY[slot]}</Chip>
+                    ))}
+                  </ul>
+                )}
+                <h3 className="flex items-center gap-3 break-words text-xl font-bold">
+                  <Avatar
+                    url={player.avatarUrl}
+                    username={player.username}
+                    size={40}
+                    className="size-10 text-lg"
                   />
-                  <MembershipFields idPrefix={player.userId} />
-                  <ContractFields idPrefix={`contrato-${player.userId}`} />
-                  <div className="grid gap-2">
-                    <Label htmlFor={`nota-${player.userId}`}>Nota (opcional)</Label>
-                    <Textarea
-                      id={`nota-${player.userId}`}
-                      name="nota"
-                      rows={2}
-                      maxLength={500}
-                    />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Le llega como invitación al equipo; la acepta o la rechaza.
-                  </p>
-                </ActionForm>
-              </div>
-            </details>
-          )}
-        </li>
-      ))}
+                  <Link
+                    href={`/jugadores/${player.username}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {player.username}
+                  </Link>
+                </h3>
+                <MetaLine
+                  items={[
+                    player.servers.join(", "),
+                    player.languages.length > 0 &&
+                      player.languages.map(languageName).join(", "),
+                  ]}
+                />
+                {player.accounts.length > 0 ? (
+                  <ul aria-label="Cuentas de Riot" className="grid gap-0.5 text-sm">
+                    {player.accounts.map(({ riotId, server, rank }) => (
+                      <li key={server}>
+                        <span className="font-semibold">{riotId}</span> · {server} ·{" "}
+                        <RankLabel rank={rank} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Sin cuenta de Riot vinculada.</p>
+                )}
+                {player.note && (
+                  <ExpandableText className="text-muted-foreground">
+                    <LinkedText text={player.note} />
+                  </ExpandableText>
+                )}
+                <div>
+                  <Button asChild variant="outline">
+                    <Link href={`/jugadores/${player.username}`}>Ver perfil</Link>
+                  </Button>
+                </div>
+              </>
+            }
+            roles={player.roles.map((role, index) => (
+              <RoleBox
+                key={role}
+                role={role}
+                label={`${index + 1}. ${TRANSFER_ROLES[role]}`}
+                detail={index === 0 ? "Rol principal" : "Otro rol"}
+              >
+                {canInvite && (
+                  <InviteDialog
+                    username={player.username}
+                    roleLabel={TRANSFER_ROLES[role]}
+                    role={isGameRole(role) ? role : null}
+                    type={isGameRole(role) ? "titular" : "staff"}
+                    teams={teams}
+                  />
+                )}
+              </RoleBox>
+            ))}
+          />
+        );
+      })}
     </ul>
   );
 }
