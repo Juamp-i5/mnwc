@@ -256,3 +256,15 @@ export async function getProfileEmail(userId: string) {
   if (error) fail(error);
   return data;
 }
+
+/** El celular de otro jugador; la RLS solo se lo deja leer a un admin. */
+export async function getProfilePhone(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("perfiles_privados")
+    .select("celular")
+    .eq("perfil_id", userId)
+    .maybeSingle();
+  if (error) fail(error);
+  return data?.celular ?? null;
+}

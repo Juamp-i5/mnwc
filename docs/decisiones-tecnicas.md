@@ -104,7 +104,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Perfil del jugador (decidido con Carlos, 1 y 2 dic 2026)
 
 - Diseño A: banner con foto, nombre y una línea con nacionalidad · equipo principal · rol principal · fecha de nacimiento y edad; debajo, las redes (solo el ícono, separadas por «·»). Servidor, idiomas, roles y disponibilidad van en la sección "Datos", que se queda.
-- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`, solo si tiene 18 años o más (decidido con Carlos, 12 dic 2026). El celular nunca es público: lo ven el jugador y los admins (supuesto: como el correo). La edad se calcula con el día de hoy en la zona del sitio.
+- Fecha de nacimiento y edad: ocultas por defecto; el jugador las muestra con una casilla en `/perfil`, solo si tiene 18 años o más (decidido con Carlos, 12 dic 2026). El celular nunca es público: lo ven el jugador y los admins (supuesto: como el correo); el admin lo ve junto al correo en los tickets de soporte. Al activar la regla se apagó la fecha pública de quien tenía menos de 18. La edad se calcula con el día de hoy en la zona del sitio.
 - Supuestos: el equipo principal es el primero donde juega (titular o suplente) o, si no juega en ninguno, el primero al que entró, mientras no haya forma de elegirlo. El rol principal es el primero de su ficha de fichajes o, sin ficha, su rol en el equipo principal.
 
 ## Ladder de SoloQ y verificación de cuentas (2 dic 2026)

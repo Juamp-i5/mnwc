@@ -122,7 +122,7 @@ async function ProfileForm() {
         <FormSection
           id="datos"
           title="Datos"
-          description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas; el celular solo lo ves tú."
+          description="Nacionalidad, servidor e idiomas se ven en tu perfil público. La fecha de nacimiento solo se ve si la activas y tienes 18 años o más; el celular solo lo ven tú y los admins."
         >
           <ResetsOnSave>
             <FieldRow>
@@ -174,6 +174,7 @@ async function ProfileForm() {
                     className="mt-0.5"
                   />
                   Mostrar mi fecha de nacimiento y mi edad en mi perfil público
+                  (solo si tienes 18 años o más)
                 </label>
               </div>
               <div className="grid content-start gap-2">
