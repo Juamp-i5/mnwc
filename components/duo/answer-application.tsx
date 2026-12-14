@@ -40,7 +40,7 @@ export function AnswerApplication({
           Rechazar
         </Button>
       </div>
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
     </form>
   );
 }

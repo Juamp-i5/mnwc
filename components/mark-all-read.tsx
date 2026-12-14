@@ -15,7 +15,7 @@ export function MarkAllRead({ lastId }: { lastId: number }) {
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
         Marcar todas como leídas
       </Button>
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef } from "react";
 import { FormMessage } from "@/components/form-message";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { type FormState } from "@/lib/form-state";
+import { shakeInvalidField } from "@/lib/motion";
 
 type ConfirmDialogProps = {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
@@ -55,7 +56,7 @@ export function ConfirmDialog({
         aria-describedby={`${id}-description`}
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border bg-background p-6 text-foreground backdrop:bg-black/60"
       >
-        <form action={formAction} className="grid gap-4">
+        <form action={formAction} className="grid gap-4" onInvalidCapture={shakeInvalidField}>
           <h2 id={`${id}-title`} className="text-lg font-semibold">
             {title}
           </h2>
@@ -69,7 +70,7 @@ export function ConfirmDialog({
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           {children}
-          <FormMessage {...state} />
+          <FormMessage {...state} attempt={state} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               type="button"

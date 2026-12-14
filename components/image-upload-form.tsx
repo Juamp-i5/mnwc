@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import { FormMessage } from "@/components/form-message";
+import { FormMessage, useFormMessage } from "@/components/form-message";
 import { type CropSource, ImageCropper } from "@/components/image-cropper";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -86,7 +86,7 @@ export function ImageUploadForm({
   crop?: Crop;
 }) {
   const [state, updateAction] = useActionState(action, {});
-  const [uploadError, setUploadError] = useState<string>();
+  const [shown, showLocal] = useFormMessage(state);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<CropSource>();
@@ -109,7 +109,7 @@ export function ImageUploadForm({
     const invalid = file
       ? validateImage(file, crop ? SOURCE_MAX_BYTES : maxBytes)
       : "Elige una imagen.";
-    setUploadError(invalid);
+    showLocal(invalid);
     if (!file || invalid) return;
     if (!crop) return send(file);
 
@@ -117,7 +117,7 @@ export function ImageUploadForm({
     const image = await loadImage(url);
     if (!image) {
       URL.revokeObjectURL(url);
-      setUploadError("No se pudo abrir la imagen. Prueba con otra.");
+      showLocal("No se pudo abrir la imagen. Prueba con otra.");
       return;
     }
     setSource({ url, image });
@@ -132,7 +132,7 @@ export function ImageUploadForm({
     const invalid = blob
       ? validateImage(blob, maxBytes)
       : "No se pudo recortar la imagen. Prueba con otra.";
-    setUploadError(invalid);
+    showLocal(invalid);
     if (blob && !invalid) send(blob);
   }
 
@@ -144,7 +144,7 @@ export function ImageUploadForm({
         .upload(path, image, { contentType: image.type });
       startTransition(() => {
         if (error) {
-          setUploadError("No se pudo subir la imagen. Inténtalo de nuevo.");
+          showLocal("No se pudo subir la imagen. Inténtalo de nuevo.");
           return;
         }
         if (inputRef.current) inputRef.current.value = "";
@@ -176,7 +176,7 @@ export function ImageUploadForm({
           {help}
         </p>
       </div>
-      <FormMessage {...(uploadError ? { error: uploadError } : state)} />
+      <FormMessage {...shown} attempt={shown} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? "Guardando…" : hasImage ? `Cambiar ${noun}` : `Subir ${noun}`}
@@ -188,7 +188,7 @@ export function ImageUploadForm({
             variant="outline"
             disabled={pending}
             onClick={() => {
-              setUploadError(undefined);
+              showLocal();
               startTransition(() => save());
             }}
           >

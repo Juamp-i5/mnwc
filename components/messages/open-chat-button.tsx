@@ -26,7 +26,7 @@ export function OpenChatButton({
       <Button type="submit" variant={variant} disabled={pending}>
         {pending ? "Abriendo…" : label}
       </Button>
-      {state.error && <FormMessage {...state} />}
+      {state.error && <FormMessage {...state} attempt={state} />}
     </form>
   );
 }

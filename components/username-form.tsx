@@ -5,6 +5,7 @@ import { type ProfileFormState } from "@/app/perfil/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { shakeInvalidField } from "@/lib/motion";
 
 type UsernameFormProps = {
   action: (
@@ -25,7 +26,7 @@ export function UsernameForm({
   const [state, formAction, pending] = useActionState(action, { username });
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid gap-4" onInvalidCapture={shakeInvalidField}>
       {next && <input type="hidden" name="next" value={next} />}
       <div className="grid gap-2">
         <Label htmlFor="nombre_usuario">Nombre de usuario</Label>

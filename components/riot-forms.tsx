@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { formatWait } from "@/lib/riot/rules";
+import { shakeInvalidField } from "@/lib/motion";
 
 // Si una comprobación no llega al servidor, se repite sola.
 const RETRY_MS = 30_000;
@@ -23,7 +24,7 @@ export function RiotSearchForm({
   const label = isRetry ? "Buscar otra cuenta" : "Buscar cuenta";
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid gap-4" onInvalidCapture={shakeInvalidField}>
       <div className="grid gap-2">
         <Label htmlFor="servidor">Servidor</Label>
         <Select
@@ -59,7 +60,7 @@ export function RiotSearchForm({
           de LAN.
         </p>
         <div id="riot_id_estado">
-          <FormMessage error={state.error} />
+          <FormMessage error={state.error} attempt={state} />
         </div>
       </div>
       <Button

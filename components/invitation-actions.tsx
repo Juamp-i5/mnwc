@@ -34,7 +34,7 @@ export function AnswerInvitation({ id, team }: { id: number; team: string }) {
           Rechazar
         </Button>
       </div>
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
     </form>
   );
 }
@@ -60,7 +60,7 @@ export function CancelInvitation({
       >
         Cancelar
       </Button>
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
     </form>
   );
 }

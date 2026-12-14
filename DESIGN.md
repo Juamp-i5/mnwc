@@ -84,8 +84,8 @@ El movimiento confirma una acción, explica un cambio de estado o marca un momen
 Patrones en uso:
 
 - **Cambio en el mismo lugar** (`Swap`): un ícono o un texto se cambia por otro sin mover lo de alrededor; el ícono se encoge con un desenfoque breve, el texto sube. Copiar («Copiar» → «Copiado» con palomita, 2 s) y el ícono del tema.
-- **Confirmar al guardar:** el botón de enviar muestra una palomita que se dibuja y «Listo», con un pulso de acento que se abre una sola vez.
-- **Error:** el mensaje de error entra con una sacudida horizontal corta (3 vaivenes, 300 ms); con movimiento reducido solo aparece.
+- **Confirmar al guardar:** el mensaje de éxito junto al botón entra con una palomita que se dibuja (300 ms); con movimiento reducido aparece con un fundido. El botón no cambia de texto.
+- **Error:** el campo que el navegador no deja enviar (falta un dato, formato inválido) y el mensaje de error del servidor tiemblan con una sacudida horizontal corta (3 vaivenes, 300 ms, `shake` en `lib/motion.ts`); con movimiento reducido solo aparecen.
 - **Casillas:** la palomita se dibuja al marcar.
 - **Menús:** abren desde el botón que los dispara (escala de 95 % y fundido, 150 ms) y cierran más rápido. Con más de seis opciones se agrupan con separadores (ley de Hick).
 - **Tarjetas de lista:** toda la tarjeta es el enlace (ley de Fitts) y, al pasar el mouse o con el foco, cambia su borde.

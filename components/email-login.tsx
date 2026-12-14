@@ -6,12 +6,13 @@ import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { shakeInvalidField } from "@/lib/motion";
 
 /** Entrar con un enlace al correo de la cuenta, el mismo de Google o Discord. */
 export function EmailLogin({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signInWithEmail, {});
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action} className="grid gap-3" onInvalidCapture={shakeInvalidField}>
       {next && <input type="hidden" name="next" value={next} />}
       <div className="grid gap-2">
         <Label htmlFor="correo">Correo</Label>
@@ -27,7 +28,7 @@ export function EmailLogin({ next }: { next?: string }) {
           El de tu cuenta de Google o Discord. Te enviamos un enlace para entrar.
         </p>
       </div>
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
       <Button type="submit" variant="outline" size="lg" className="w-full" disabled={pending}>
         {pending ? "Enviando…" : "Enviarme un enlace"}
       </Button>
