@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useEffectEvent, useRef } fr
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { type FormState } from "@/lib/form-state";
+import { shakeInvalidField } from "@/lib/motion";
 
 /** Formulario que conserva lo escrito si hay un error. */
 export function ActionForm({
@@ -39,10 +40,11 @@ export function ActionForm({
         const formData = new FormData(event.currentTarget);
         startTransition(() => formAction(formData));
       }}
+      onInvalidCapture={shakeInvalidField}
       className="grid gap-4"
     >
       {children}
-      <FormMessage {...state} />
+      <FormMessage {...state} attempt={state} />
       <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-end">
         {pending ? "Enviando…" : submitLabel}
       </Button>

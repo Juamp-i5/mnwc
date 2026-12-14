@@ -1,8 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useRef, useTransition } from "react";
 import { markPrizePaid } from "@/app/torneos/prize-actions";
-import { FormMessage } from "@/components/form-message";
+import { FormMessage, useFormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
@@ -12,11 +12,12 @@ import {
   proofPath,
   validateProof,
 } from "@/lib/tournaments/prize";
+import { shakeInvalidField } from "@/lib/motion";
 
 /** Sube el comprobante a la carpeta del pago y lo marca pagado. */
 export function ProofForm({ paymentId }: { paymentId: number }) {
   const [state, formAction, pending] = useActionState(markPrizePaid, {});
-  const [uploadError, setUploadError] = useState<string>();
+  const [shown, showLocal] = useFormMessage(state);
   const [uploading, startUpload] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const id = `comprobante-${paymentId}`;
@@ -25,7 +26,7 @@ export function ProofForm({ paymentId }: { paymentId: number }) {
     event.preventDefault();
     const file = fileRef.current?.files?.[0];
     const invalid = file ? validateProof(file) : "Sube el comprobante del pago.";
-    setUploadError(invalid);
+    showLocal(invalid);
     if (!file || invalid) return;
 
     startUpload(async () => {
@@ -34,7 +35,7 @@ export function ProofForm({ paymentId }: { paymentId: number }) {
         .storage.from(PROOF_BUCKET)
         .upload(path, file, { contentType: file.type });
       if (error) {
-        setUploadError("No se pudo subir el comprobante. Inténtalo de nuevo.");
+        showLocal("No se pudo subir el comprobante. Inténtalo de nuevo.");
         return;
       }
       const formData = new FormData();
@@ -46,7 +47,7 @@ export function ProofForm({ paymentId }: { paymentId: number }) {
 
   const busy = pending || uploading;
   return (
-    <form onSubmit={submit} className="grid gap-3">
+    <form onSubmit={submit} className="grid gap-3" onInvalidCapture={shakeInvalidField}>
       <div className="grid gap-2">
         <Label htmlFor={id}>Comprobante del pago</Label>
         <input
@@ -62,7 +63,7 @@ export function ProofForm({ paymentId }: { paymentId: number }) {
           que cobra.
         </p>
       </div>
-      <FormMessage {...(uploadError ? { error: uploadError } : state)} />
+      <FormMessage {...shown} attempt={shown} />
       <div>
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? "Enviando…" : "Marcar pagado"}
