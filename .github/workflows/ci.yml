@@ -15,11 +15,13 @@ concurrency:
 
 # Sin la variable RUNNER_LABEL corre en GitHub. Con RUNNER_LABEL=mnwc corre en el
 # runner propio (gh variable set RUNNER_LABEL -b mnwc; para volver,
-# gh variable delete RUNNER_LABEL). Es un solo runner: los trabajos van uno tras
-# otro y cada uno apaga su Supabase al terminar, porque usan los mismos puertos.
+# gh variable delete RUNNER_LABEL). base-datos y e2e usan el runner «mnwc», uno
+# tras otro, y cada uno apaga su Supabase al terminar, porque usan los mismos
+# puertos. ci y migraciones no usan Supabase local: van al runner «mnwc-ligero»
+# y corren al mismo tiempo que ellos.
 jobs:
   ci:
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ${{ vars.RUNNER_LABEL && format('{0}-ligero', vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.invalid
@@ -114,7 +116,7 @@ jobs:
   migraciones:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [ci, base-datos]
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ${{ vars.RUNNER_LABEL && format('{0}-ligero', vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       SUPABASE_CLI: supabase@3.3.0
