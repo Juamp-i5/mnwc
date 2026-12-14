@@ -73,7 +73,7 @@ jobs:
 
   e2e:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    timeout-minutes: 25
+    timeout-minutes: ${{ vars.RUNNER_LABEL && 50 || 25 }}
     env:
       SUPABASE_CLI: supabase@3.3.0
     steps:
@@ -98,6 +98,8 @@ jobs:
       - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - run: npm run test:e2e
+        env:
+          E2E_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '60000' || '' }}
 
       - if: always()
         run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
