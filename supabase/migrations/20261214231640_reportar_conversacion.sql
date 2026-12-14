@@ -4,7 +4,8 @@
 --
 -- El ticket guarda hasta qué mensaje se reportó: el admin ve la conversación
 -- hasta ese momento, no lo que se escriba después (supuesto). En una directa,
--- el ticket marca al otro jugador como reportado.
+-- el ticket marca al otro jugador como reportado. Cada reporte avisa a todos los
+-- admins, así que hay límites: uno abierto por conversación y 10 por hora.
 
 alter table public.tickets_soporte
   add column reporta_hasta_mensaje_id bigint references public.mensajes (id),
@@ -23,10 +24,23 @@ declare
   v_reportado_id uuid;
   v_ticket_id bigint;
 begin
+  -- Bloquear el perfil propio (arriba) ordena sus reportes: el límite cuenta bien.
+  if (select count(*) from public.tickets_soporte t
+      where t.perfil_id = v_yo and t.reporta_hasta_mensaje_id is not null
+        and t.creado_en > now() - interval '1 hour') >= 10 then
+    raise exception 'Ya hiciste muchos reportes; espera un momento';
+  end if;
   select * into v_conversacion from public.conversaciones c
   where c.id = p_conversacion_id and c.id in (select privado.mis_conversaciones());
   if v_conversacion.id is null then
     raise exception 'La conversación no existe';
+  end if;
+  perform 1 from public.tickets_soporte t
+  join public.mensajes h on h.id = t.reporta_hasta_mensaje_id
+  where t.perfil_id = v_yo and h.conversacion_id = p_conversacion_id
+    and t.estado <> 'cerrado';
+  if found then
+    raise exception 'Ya reportaste esta conversación; un admin la está revisando';
   end if;
   select max(m.id) into v_hasta_id from public.mensajes m
   where m.conversacion_id = p_conversacion_id;

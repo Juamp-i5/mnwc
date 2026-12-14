@@ -48,6 +48,9 @@ select is((select texto from public.mensajes_ticket where ticket_id = :ticket), 
   'Con el motivo como primer mensaje');
 -- Lo que se escribe después no va en el reporte.
 select public.enviar_mensaje(:conversacion, 'Ya, lo reporté');
+select throws_ok(format('select public.reportar_conversacion(%s, %L)', :conversacion, 'Otra vez'),
+  'P0001', 'Ya reportaste esta conversación; un admin la está revisando',
+  'Mientras el reporte siga abierto, no se repite');
 reset role;
 
 select is((select count(*)::int from public.notificaciones
@@ -65,6 +68,16 @@ select pg_temp.como(1);
 select throws_ok(format('select * from public.conversacion_reportada(%s)', :ticket), '42501', null,
   'Solo un admin la consulta así');
 reset role;
+-- Límite: 10 reportes por hora.
+insert into public.tickets_soporte (perfil_id, tipo, asunto, reporta_hasta_mensaje_id)
+select pg_temp.u(2), 'reporte', 'Reporte de conversación',
+  (select max(id) from public.mensajes where conversacion_id = :conversacion)
+from generate_series(1, 10);
+select pg_temp.como(2);
+select throws_ok(format('select public.reportar_conversacion(%s, %L)', :conversacion, 'Spam'),
+  'P0001', 'Ya hiciste muchos reportes; espera un momento', 'Más de 10 por hora no');
+reset role;
+
 select ok(not has_function_privilege('anon', 'public.reportar_conversacion(bigint, text)',
   'execute'), 'Sin sesión no se reporta');
 
