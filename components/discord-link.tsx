@@ -3,6 +3,7 @@ import { linkDiscord, unlinkDiscord } from "@/app/auth/actions";
 import { updateDiscordVisibility } from "@/app/perfil/actions";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /**
  * En Editar perfil: el Discord vinculado con la casilla para mostrarlo, o el
@@ -57,12 +58,7 @@ export function DiscordLink({
       {username && (
         <ActionForm action={updateDiscordVisibility} submitLabel="Guardar Discord">
           <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="mostrar_discord"
-              defaultChecked={shown}
-              className="mt-0.5 size-4 accent-primary"
-            />
+            <Checkbox name="mostrar_discord" defaultChecked={shown} className="mt-0.5" />
             Mostrar mi Discord en mi perfil
           </label>
         </ActionForm>

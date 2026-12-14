@@ -121,6 +121,35 @@
   }
 }
 
+/*
+  Desplegables nativos (<details>): el contenido entra con un fundido y baja
+  un poco desde el resumen; con movimiento reducido, solo el fundido.
+*/
+@layer base {
+  details[open] > :not(summary) {
+    animation: disclosure-in 200ms theme("transitionTimingFunction.out");
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details[open] > :not(summary) {
+      animation-name: disclosure-fade;
+    }
+  }
+}
+
+@keyframes disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes disclosure-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @layer components {
   /* Barra de filtros de las listas: columnas que caben en el ancho. */
   .filtros {
