@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { isAdmin, requireProfile } from "@/lib/auth/session";
-import { getProfileEmail } from "@/lib/profile/queries";
+import { getProfileEmail, getProfilePhone } from "@/lib/profile/queries";
 import { TICKET_STATES, TICKET_TYPES } from "@/lib/support/options";
 import { getTicket } from "@/lib/support/queries";
 import { idSchema } from "@/lib/teams/schemas";
@@ -30,7 +30,10 @@ async function Ticket({ params }: { params: Params }) {
   if (!ticket) notFound();
   const isOwner = ticket.ownerId === userId;
   // Para responder por fuera si hace falta; solo un admin lo ve.
-  const authorEmail = admin && !isOwner ? await getProfileEmail(ticket.ownerId) : null;
+  const [authorEmail, authorPhone] =
+    admin && !isOwner
+      ? await Promise.all([getProfileEmail(ticket.ownerId), getProfilePhone(ticket.ownerId)])
+      : [null, null];
   const isClosed = ticket.state === "cerrado";
 
   return (
@@ -52,6 +55,11 @@ async function Ticket({ params }: { params: Params }) {
         {authorEmail && (
           <p className="text-sm">
             Correo de {ticket.author}: <span className="break-all font-medium">{authorEmail}</span>
+          </p>
+        )}
+        {authorPhone && (
+          <p className="text-sm">
+            Celular de {ticket.author}: <span className="font-medium">{authorPhone}</span>
           </p>
         )}
         {(ticket.reportedPlayer || ticket.reportedTeam) && (

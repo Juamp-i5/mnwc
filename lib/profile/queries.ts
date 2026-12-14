@@ -256,3 +256,11 @@ export async function getProfileEmail(userId: string) {
   if (error) fail(error);
   return data;
 }
+
+/** El celular de otro jugador; la base solo se lo da a un admin. */
+export async function getProfilePhone(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("celular_de_perfil", { p_perfil_id: userId });
+  if (error) fail(error);
+  return data;
+}

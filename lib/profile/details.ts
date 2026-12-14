@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { siteToday } from "@/lib/dates";
+import { ageOn } from "@/lib/profile/banner";
 import { isServerCode, type ServerCode } from "@/lib/riot/servers";
 
 /** Países ISO 3166-1; los nombres los da Intl en español. */
@@ -92,7 +94,14 @@ const detailsSchema = z.object({
 }).refine(({ mostrar_nacimiento, fecha_nacimiento }) => !mostrar_nacimiento || fecha_nacimiento, {
   // Igual que perfiles_privados_mostrar_nacimiento_ck.
   error: "Pon tu fecha de nacimiento para mostrarla.",
-});
+}).refine(
+  ({ mostrar_nacimiento, fecha_nacimiento }) =>
+    !mostrar_nacimiento || !fecha_nacimiento || ageOn(fecha_nacimiento, siteToday()) >= 18,
+  {
+    // La base lo vuelve a exigir en actualizar_datos_perfil.
+    error: "Debes tener 18 años o más para mostrar tu fecha de nacimiento.",
+  },
+);
 
 export function parseProfileDetails(formData: FormData):
   | {

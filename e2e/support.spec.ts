@@ -1,4 +1,5 @@
 import { checkAccessibility } from "./accessibility";
+import { runInDatabase } from "./database";
 import { text, uniqueName } from "./fixtures";
 import { expect, test } from "./tournaments";
 
@@ -26,11 +27,18 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
   await other.page.goto(ticketUrl);
   await expect(text(other.page, "This page could not be found.")).toBeVisible();
 
+  // Un celular guardado en su perfil, para que el admin lo vea.
+  await runInDatabase(
+    `insert into public.perfiles_privados (perfil_id, celular)
+     select id, '+525512345678' from public.perfiles where nombre_usuario = '${player.username}';`,
+  );
+
   // El admin lo ve en su lista y responde.
   await admin.page.goto("/soporte?estado=abierto");
   await admin.page.getByRole("link", { name: new RegExp(subject) }).click();
-  // Ve el correo de quien lo abrió, para responder por fuera si hace falta.
+  // Ve el correo y el celular de quien lo abrió, para responder por fuera si hace falta.
   await expect(text(admin.page, `Correo de ${player.username}: ${player.email}`)).toBeVisible();
+  await expect(text(admin.page, `Celular de ${player.username}: +525512345678`)).toBeVisible();
   await admin.page.getByLabel("Mensaje", { exact: true }).fill("Gracias, lo revisamos.");
   await admin.page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(text(admin.page, "Mensaje enviado.")).toBeVisible();

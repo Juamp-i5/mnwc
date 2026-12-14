@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
--- El 1 pone su fecha de nacimiento; el 2 intenta cambiar lo del 1.
+-- El 1 pone su fecha de nacimiento; el 2 intenta cambiar lo del 1. El 3 es admin.
 
 create function pg_temp.u(n int) returns uuid language sql immutable as
 $$ select ('00000000-0000-0000-0032-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -16,9 +16,14 @@ begin
 end $$;
 
 insert into auth.users (id, email)
-select pg_temp.u(n), 'nacimiento' || n || '@prueba.test' from generate_series(1, 2) n;
+select pg_temp.u(n), 'nacimiento' || n || '@prueba.test' from generate_series(1, 3) n;
 insert into public.perfiles (id, nombre_usuario)
-select pg_temp.u(n), 'prueba_nacimiento' || n from generate_series(1, 2) n;
+select pg_temp.u(n), 'prueba_nacimiento' || n from generate_series(1, 3) n;
+insert into privado.roles_plataforma (perfil_id, rol) values (pg_temp.u(3), 'admin');
+
+-- Quien cumple n años hoy, con el día de hoy en la zona del sitio.
+create function pg_temp.cumple(n int) returns date language sql stable as
+$$ select ((now() at time zone 'America/Mexico_City')::date - make_interval(years => n))::date $$;
 
 select pg_temp.como(1);
 select public.actualizar_datos_perfil(
@@ -52,6 +57,41 @@ select is((select count(*) from public.perfiles_privados where perfil_id = pg_te
   0::bigint, 'Pero no lee la fila privada del otro');
 select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(2)), null,
   'Sin fecha guardada no hay nada que mostrar');
+reset role;
+
+-- El celular lo ven el jugador y los admins.
+select pg_temp.como(3);
+select is(public.celular_de_perfil(pg_temp.u(1)), '+525512345678',
+  'Un admin ve el celular del jugador');
+select is((select count(*) from public.perfiles_privados where perfil_id = pg_temp.u(1)),
+  0::bigint, 'Pero no lee la fila privada: la fecha de nacimiento no la ve');
+reset role;
+select pg_temp.como(1);
+select is(public.celular_de_perfil(pg_temp.u(1)), '+525512345678', 'El jugador ve el suyo');
+reset role;
+select pg_temp.como(2);
+select throws_ok(format('select public.celular_de_perfil(%L)', pg_temp.u(1)), '42501', null,
+  'Otro jugador no lo ve');
+reset role;
+select ok(not has_function_privilege('anon', 'public.celular_de_perfil(uuid)', 'execute'),
+  'Sin sesión no se pide');
+
+-- Solo quien tiene 18 años o más puede mostrarla.
+select pg_temp.como(2);
+select throws_ok(format($$select public.actualizar_datos_perfil(
+    p_fecha_nacimiento => %L, p_mostrar_nacimiento => true)$$, pg_temp.cumple(18) + 1),
+  'P0001', 'Debes tener 18 años o más para mostrar tu fecha de nacimiento',
+  'Un menor de 18 no la puede mostrar');
+reset role;
+select is((select fecha_nacimiento_publica from public.perfiles where id = pg_temp.u(2)), null,
+  'La del menor sigue oculta');
+select pg_temp.como(2);
+select lives_ok(format($$select public.actualizar_datos_perfil(
+    p_fecha_nacimiento => %L, p_mostrar_nacimiento => true)$$, pg_temp.cumple(18)),
+  'Quien cumple 18 hoy sí');
+select lives_ok(format($$select public.actualizar_datos_perfil(
+    p_fecha_nacimiento => %L)$$, pg_temp.cumple(15)),
+  'Un menor puede guardar su fecha sin mostrarla');
 reset role;
 
 select pg_temp.como(1);

@@ -72,6 +72,24 @@ describe("parseProfileDetails", () => {
     expect(parsed.data?.showBirthDate).toBe(true);
   });
 
+  it("quien cumple 18 hoy puede mostrarla", () => {
+    const parsed = parseProfileDetails(
+      form({ ...empty, fecha_nacimiento: "2008-12-01", mostrar_nacimiento: "on" }),
+    );
+    expect(parsed.data?.showBirthDate).toBe(true);
+  });
+
+  it("un menor de 18 guarda su fecha, pero no la muestra", () => {
+    expect(
+      parseProfileDetails(
+        form({ ...empty, fecha_nacimiento: "2008-12-02", mostrar_nacimiento: "on" }),
+      ),
+    ).toEqual({ error: "Debes tener 18 años o más para mostrar tu fecha de nacimiento." });
+    expect(
+      parseProfileDetails(form({ ...empty, fecha_nacimiento: "2012-03-10" })).data?.birthDate,
+    ).toBe("2012-03-10");
+  });
+
   it.each([
     [{ mostrar_nacimiento: "on" }, "Pon tu fecha de nacimiento para mostrarla."],
     [{ nacionalidad: "XX" }, "Elige un país de la lista."],
