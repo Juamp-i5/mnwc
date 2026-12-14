@@ -23,7 +23,7 @@
 - Premio: pago manual por fuera, al propietario del equipo; se sube comprobante. Cuando haya pagos, irá a la cuenta de cobro que registre el equipo.
 - Torneos: los crean solo los admins por ahora.
 - Un jugador puede estar en varios equipos, pero solo en uno por torneo.
-- Edad mínima: 13 años, la que pide Riot para tener cuenta; va en los términos del sitio (decidido con Carlos, 12 dic 2026). Para cobrar premios en dinero: 18 años o autorización de un tutor (pregunta 2).
+- Edad mínima: 13 años, la que pide Riot para tener cuenta; va en los términos del sitio (`/terminos`, versión mínima que Carlos completa) y se confirma con una casilla al crear el perfil, sin pedir la fecha (supuesto); a quien ya tenía perfil no se le pide (decidido con Carlos, 12 dic 2026). Para cobrar premios en dinero: 18 años o autorización de un tutor (pregunta 2).
 - Los equipos llevan logo.
 - Al invitar a un jugador a un equipo, le sale una notificación dentro de la plataforma.
 

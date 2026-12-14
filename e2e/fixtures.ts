@@ -88,6 +88,7 @@ export const test = base.extend<Fixtures>({
       const username = uniqueName("jug_");
       await page.goto("/perfil/crear");
       await page.getByLabel("Nombre de usuario").filter({ visible: true }).fill(username);
+      await page.getByLabel(/Tengo 13 años o más/).filter({ visible: true }).check();
       await page.getByRole("button", { name: "Crear perfil" }).click();
       await expect(page).toHaveURL("/");
       return { page, context, username, email };

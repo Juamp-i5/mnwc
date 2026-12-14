@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId } from "react";
 import { type ProfileFormState } from "@/app/perfil/actions";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shakeInvalidField } from "@/lib/motion";
+import { MINIMUM_AGE } from "@/lib/site-content";
 
 type UsernameFormProps = {
   action: (
@@ -15,6 +18,8 @@ type UsernameFormProps = {
   submitLabel: string;
   username?: string;
   next?: string;
+  /** Al crear el perfil: confirmar la edad mínima y aceptar los términos. */
+  confirmAge?: boolean;
 };
 
 export function UsernameForm({
@@ -22,6 +27,7 @@ export function UsernameForm({
   submitLabel,
   username = "",
   next,
+  confirmAge = false,
 }: UsernameFormProps) {
   const [state, formAction, pending] = useActionState(action, { username });
   // Next conserva ocultas las páginas recientes (Activity): al pasar de
@@ -63,6 +69,24 @@ export function UsernameForm({
           {state.saved && "Cambios guardados."}
         </p>
       </div>
+      {confirmAge && (
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            // React restablece el formulario tras la acción: vuelve a este valor.
+            name="edad_minima"
+            required
+            defaultChecked={state.ageConfirmed}
+            className="mt-0.5"
+          />
+          <span>
+            Tengo {MINIMUM_AGE} años o más y acepto los{" "}
+            <Link href="/terminos" target="_blank" className="underline underline-offset-4">
+              términos del sitio
+            </Link>
+            .
+          </span>
+        </label>
+      )}
       <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-end">
         {pending ? "Guardando…" : submitLabel}
       </Button>

@@ -9,7 +9,7 @@ import { type FormState } from "@/lib/form-state";
 import { AVATAR_BUCKET, isAvatarPath } from "@/lib/profile/avatar";
 import { parseProfileDetails } from "@/lib/profile/details";
 import { parseSocialLinks } from "@/lib/profile/social";
-import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
+import { minimumAgeSchema, profileErrorMessage, usernameSchema } from "@/lib/profile/username";
 import { getSafeRedirectPath } from "@/lib/safe-redirect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +17,8 @@ import { z } from "zod";
 
 export type ProfileFormState = {
   username: string;
+  /** Al crear el perfil: la casilla de edad mínima sigue marcada tras un error. */
+  ageConfirmed?: boolean;
   error?: string;
   saved?: boolean;
 };
@@ -39,15 +41,20 @@ export async function createProfile(
 
   if (!profile) {
     const { raw, username, error: invalid } = parseUsername(formData);
-    if (!username) return { username: raw, error: invalid };
+    const age = minimumAgeSchema.safeParse(formData.get("edad_minima"));
+    const ageConfirmed = age.success;
+    if (!username) return { username: raw, ageConfirmed, error: invalid };
+    if (!age.success) return { username: raw, error: age.error.issues[0].message };
 
     const supabase = await createClient();
-    const { error } = await supabase
-      .from("perfiles")
-      .insert({ id: userId, nombre_usuario: username });
+    const { error } = await supabase.from("perfiles").insert({
+      id: userId,
+      nombre_usuario: username,
+      edad_minima_confirmada_en: new Date().toISOString(),
+    });
     // perfiles_pkey: el perfil se creó desde otra pestaña; no es un error.
     if (error && !error.message.includes("perfiles_pkey")) {
-      return { username: raw, error: profileErrorMessage(error.code) };
+      return { username: raw, ageConfirmed, error: profileErrorMessage(error.code) };
     }
   }
 

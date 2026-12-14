@@ -68,14 +68,29 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
   const field = page.getByLabel("Nombre de usuario").filter({ visible: true });
   const header = page.getByRole("banner");
 
+  const age = page.getByLabel(/Tengo 13 años o más/).filter({ visible: true });
+
   await page.goto("/equipos");
   await expect(page).toHaveURL("/perfil/crear");
+
+  // Sin confirmar la edad mínima no se crea.
+  await field.fill(username);
+  await page.getByRole("button", { name: "Crear perfil" }).click();
+  await expect(age).toBeFocused();
+  await expect(page).toHaveURL("/perfil/crear");
+  await expect(page.getByRole("link", { name: "términos del sitio" })).toHaveAttribute(
+    "href",
+    "/terminos",
+  );
+  await age.check();
 
   await field.fill("con espacio");
   await field.press("Enter");
   await expect(text(page, "Usa solo letras sin acentos")).toBeVisible();
   await expect(field).toHaveValue("con espacio");
   await expect(field).toBeFocused();
+  // Tras el error, la casilla de edad sigue marcada.
+  await expect(age).toBeChecked();
 
   await field.fill(username);
   await field.press("Enter");
@@ -103,6 +118,7 @@ test("el nombre no se repite aunque cambien las mayúsculas", async ({
   const { page } = await newAccount();
   await page.goto("/perfil/crear");
   await page.getByLabel("Nombre de usuario").filter({ visible: true }).fill(username.toUpperCase());
+  await page.getByLabel(/Tengo 13 años o más/).filter({ visible: true }).check();
   await page.getByRole("button", { name: "Crear perfil" }).click();
   await expect(text(page, "Ese nombre ya está en uso.")).toBeVisible();
 });
@@ -114,4 +130,11 @@ test("el tema se cambia con teclado y se conserva", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("los términos se leen sin sesión y dicen la edad mínima", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Términos" }).click();
+  await expect(page).toHaveURL("/terminos");
+  await expect(page.getByRole("main")).toContainText("13 años o más");
 });

@@ -23,7 +23,7 @@ async function CreateForm({ searchParams }: { searchParams: SearchParams }) {
       title="Tu perfil"
       description="Es como te verán los demás jugadores. Después podrás agregar tu foto, tus datos y tus redes."
     >
-      <UsernameForm action={createProfile} submitLabel="Crear perfil" next={next} />
+      <UsernameForm action={createProfile} submitLabel="Crear perfil" next={next} confirmAge />
     </FormSection>
   );
 }

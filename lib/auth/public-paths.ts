@@ -13,6 +13,7 @@ export function isPublicPath(pathname: string): boolean {
     "/salon-de-la-fama",
     "/fichajes",
     "/duo",
+    "/terminos",
     "/riot.txt",
   ];
   if (pages.includes(pathname)) return true;
