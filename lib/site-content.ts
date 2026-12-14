@@ -26,6 +26,8 @@ export const home = {
   counter: {
     guest: "Entra con tu cuenta y arma tu equipo.",
     member: "Tu equipo ya puede jugar.",
+    /** Con sesión, pero sin equipo todavía. */
+    noTeam: "Arma tu equipo o encuentra uno.",
   },
   rules: {
     title: "Así se juega",

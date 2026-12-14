@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { MainNav } from "@/components/main-nav";
+import { MainNav, MobileNav } from "@/components/main-nav";
 import { MatchStrip } from "@/components/match-strip";
 import { SessionMenu } from "@/components/session-menu";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -17,7 +17,7 @@ export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
       <header className="border-b bg-background">
         <nav
           aria-label="Principal"
-          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-7 gap-y-2 px-5 py-2 sm:px-8"
+          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 sm:px-8 lg:gap-x-7"
         >
           <Link
             href="/"
@@ -38,11 +38,16 @@ export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
             <MainNav />
           </div>
           <div className="flex items-center gap-2">
-            <ThemeSwitcher />
+            {/* En pantallas angostas va dentro del menú principal. */}
+            <div className="hidden lg:block">
+              <ThemeSwitcher />
+            </div>
             <Suspense>
               <SessionMenu checkRiot={checkRiot} />
             </Suspense>
           </div>
+          {/* Fuera del grupo de la derecha: su lista ocupa un renglón propio. */}
+          <MobileNav />
         </nav>
       </header>
       <Suspense>
