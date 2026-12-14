@@ -129,6 +129,18 @@ select is((select count(*)::int from public.mensajes where conversacion_id = :ch
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Cuenta anonimizada (decidido con Carlos, 12 dic 2026)
+-- ---------------------------------------------------------------------------
+
+select privado.anonimizar_perfil(pg_temp.u(6));
+select pg_temp.como(5);
+select throws_ok(format('select public.enviar_mensaje(%s, %L)', :directa, '¿Sigues ahí?'), 'P0001',
+  'Esta cuenta ya no existe', 'No se le escribe a una cuenta anonimizada');
+select is((select count(*)::int from public.mensajes where conversacion_id = :directa), 2,
+  'La conversación anterior se sigue leyendo');
+reset role;
+
+-- ---------------------------------------------------------------------------
 -- Límite e historial
 -- ---------------------------------------------------------------------------
 
