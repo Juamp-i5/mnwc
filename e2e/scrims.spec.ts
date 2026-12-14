@@ -7,6 +7,7 @@ import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
 import { pick, unpick } from "./pick";
 import { pickDateTime } from "./dates";
+import { saveBar, saveChanges } from "./profile-edit";
 
 /** Publica una scrim en dos días y devuelve su ruta. */
 async function publishScrim(page: Page, team: string) {
@@ -157,8 +158,8 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
   await openEdit(host.page);
   const details = host.page.getByRole("region", { name: "Datos del equipo" });
   await pick(details, "Servidores", "NA");
-  await details.getByRole("button", { name: "Guardar datos" }).click();
-  await expect(details.getByText("Datos guardados.")).toBeVisible();
+  await saveChanges(host.page);
+  await expect(saveBar(host.page).getByText("Cambios guardados.")).toBeVisible();
 
   await host.page.goto("/scrims/crear");
   await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });

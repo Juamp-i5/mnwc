@@ -119,26 +119,53 @@ export async function cancelInvitation(
 }
 
 /** Tag, enfoque y redes; la base comprueba que sea el capitán. */
-export async function updateTeamDetails(
+/**
+ * Editar equipo guarda junto los datos (tag, enfoque, redes, servidores) y el
+ * nombre. Primero valida todo; el nombre va al final porque es lo que más
+ * falla (ya existe). La base comprueba que quien guarda administre el equipo.
+ */
+export async function saveTeam(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
   await requireProfile();
   const { data, error: invalid } = parseTeamDetails(formData);
   if (!data) return { error: invalid };
+  const rename = renameTeamSchema.safeParse({
+    equipo_id: formData.get("equipo_id"),
+    nombre: formData.get("nombre"),
+  });
+  if (!rename.success) return { error: rename.error.issues[0].message };
+  // Solo para no llamar de más: si no coincide, se intenta cambiar.
+  const renamed = rename.data.nombre !== formData.get("nombre_actual");
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("actualizar_datos_equipo", {
-    p_equipo_id: data.teamId,
-    p_tag: data.tag,
-    p_enfoque: data.focus,
-    p_redes: data.links,
-    p_servidores: data.servers,
-  });
-  if (error) return { error: databaseErrorMessage(error) };
+  const error = await (async () => {
+    const { error: detailsError } = await supabase.rpc("actualizar_datos_equipo", {
+      p_equipo_id: data.teamId,
+      p_tag: data.tag,
+      p_enfoque: data.focus,
+      p_redes: data.links,
+      p_servidores: data.servers,
+    });
+    if (detailsError) return databaseErrorMessage(detailsError);
+    if (renamed) {
+      const { error: renameError } = await supabase.rpc("cambiar_nombre_equipo", {
+        p_equipo_id: rename.data.equipo_id,
+        p_nombre: rename.data.nombre,
+      });
+      // Los datos ya quedaron: que el aviso lo diga.
+      if (renameError) {
+        return `Se guardaron los datos, pero no el nombre: ${databaseErrorMessage(renameError)}`;
+      }
+    }
+    return null;
+  })();
 
+  // Aun con error, lo que sí se guardó debe verse.
   revalidatePath("/", "layout");
-  return { success: "Datos guardados." };
+  if (error) return { error };
+  return { success: "Cambios guardados." };
 }
 
 /** Crea el enlace del equipo; si había uno, deja de servir. */
@@ -198,21 +225,3 @@ export async function joinWithLink(
 }
 
 /** Cambia el nombre; la dirección del equipo sigue igual. */
-export async function renameTeam(
-  _state: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  await requireProfile();
-  const parsed = renameTeamSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("cambiar_nombre_equipo", {
-    p_equipo_id: parsed.data.equipo_id,
-    p_nombre: parsed.data.nombre,
-  });
-  if (error) return { error: databaseErrorMessage(error) };
-
-  revalidatePath("/", "layout");
-  return { success: "Nombre guardado." };
-}
