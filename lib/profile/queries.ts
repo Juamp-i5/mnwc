@@ -257,14 +257,10 @@ export async function getProfileEmail(userId: string) {
   return data;
 }
 
-/** El celular de otro jugador; la RLS solo se lo deja leer a un admin. */
+/** El celular de otro jugador; la base solo se lo da a un admin. */
 export async function getProfilePhone(userId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("perfiles_privados")
-    .select("celular")
-    .eq("perfil_id", userId)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("celular_de_perfil", { p_perfil_id: userId });
   if (error) fail(error);
-  return data?.celular ?? null;
+  return data;
 }

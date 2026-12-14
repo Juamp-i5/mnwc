@@ -61,9 +61,20 @@ reset role;
 
 -- El celular lo ven el jugador y los admins.
 select pg_temp.como(3);
-select is((select celular from public.perfiles_privados where perfil_id = pg_temp.u(1)),
-  '+525512345678', 'Un admin ve el celular del jugador');
+select is(public.celular_de_perfil(pg_temp.u(1)), '+525512345678',
+  'Un admin ve el celular del jugador');
+select is((select count(*) from public.perfiles_privados where perfil_id = pg_temp.u(1)),
+  0::bigint, 'Pero no lee la fila privada: la fecha de nacimiento no la ve');
 reset role;
+select pg_temp.como(1);
+select is(public.celular_de_perfil(pg_temp.u(1)), '+525512345678', 'El jugador ve el suyo');
+reset role;
+select pg_temp.como(2);
+select throws_ok(format('select public.celular_de_perfil(%L)', pg_temp.u(1)), '42501', null,
+  'Otro jugador no lo ve');
+reset role;
+select ok(not has_function_privilege('anon', 'public.celular_de_perfil(uuid)', 'execute'),
+  'Sin sesión no se pide');
 
 -- Solo quien tiene 18 años o más puede mostrarla.
 select pg_temp.como(2);

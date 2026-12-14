@@ -53,7 +53,29 @@ set fecha_nacimiento_publica = null
 where p.fecha_nacimiento_publica
   > (now() at time zone 'America/Mexico_City')::date - interval '18 years';
 
--- Los admins leen la fila privada: el celular para contactar al jugador y la
--- fecha para comprobar su edad. El usuario sigue leyendo solo la suya.
-create policy perfiles_privados_leer_admin on public.perfiles_privados
-  for select to authenticated using ((select privado.es_admin()));
+-- El celular de un jugador, para el jugador y los admins (como correo_de_perfil).
+-- Una función y no una política: así el admin no lee la fecha de nacimiento,
+-- que de un menor no tiene por qué ver.
+create function privado.celular_de_perfil(p_perfil_id uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_perfil_id is distinct from (select auth.uid()) and not (select privado.es_admin()) then
+    raise exception 'Solo el jugador o un admin ven su celular' using errcode = '42501';
+  end if;
+  return (select pr.celular from public.perfiles_privados pr where pr.perfil_id = p_perfil_id);
+end;
+$$;
+
+create function public.celular_de_perfil(p_perfil_id uuid) returns text
+language sql stable security invoker set search_path = ''
+as $$ select privado.celular_de_perfil(p_perfil_id); $$;
+
+revoke execute on function
+  privado.celular_de_perfil(uuid),
+  public.celular_de_perfil(uuid)
+from public, anon, authenticated, service_role;
+
+grant execute on function
+  privado.celular_de_perfil(uuid),
+  public.celular_de_perfil(uuid)
+to authenticated;

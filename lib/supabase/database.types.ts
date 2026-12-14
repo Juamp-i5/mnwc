@@ -1681,6 +1681,9 @@ isOneToOne: false
 "cancelar_torneo":
 { Args: { "p_motivo": string,"p_torneo_id": number }; Returns: undefined
                            },
+"celular_de_perfil":
+{ Args: { "p_perfil_id": string }; Returns: string
+                           },
 "cerrar_etapa":
 { Args: { "p_datos": Json,"p_etapa_id": number }; Returns: undefined
                            },
