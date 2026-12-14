@@ -53,14 +53,19 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   // El equipo lo encuentra y lo invita con una nota.
   await owner.page.goto("/fichajes?ver=jugadores&rol=jungla");
   const players = owner.page.getByRole("region", { name: "Jugadores que buscan equipo" });
-  const card = players.getByRole("listitem").filter({ hasText: player.username });
+  // La tarjeta es la primera; sus roles también son elementos de lista.
+  const card = players.getByRole("listitem").filter({ hasText: player.username }).first();
   await expect(card).toContainText("1. Jungla");
   await expect(card).toContainText("2. Top");
-  await card.getByText(`Invitar a ${player.username}`).click();
-  await card.getByRole("combobox", { name: "Tipo" }).selectOption("titular");
-  await card.getByRole("combobox", { name: "Rol de juego" }).selectOption("jungla");
-  await card.getByRole("textbox", { name: "Nota (opcional)" }).fill("Vimos tu ficha, ¿te unes?");
-  await card.getByRole("button", { name: "Enviar invitación" }).click();
+  // Cada rol de la ficha tiene su «Invitar», con ese rol ya elegido.
+  const invite = `Invitar a ${player.username} como Jungla`;
+  await card.getByRole("button", { name: invite }).click();
+  const dialog = owner.page.getByRole("dialog", { name: invite });
+  await expect(dialog.getByRole("combobox", { name: "Rol de juego" })).toHaveValue("jungla");
+  await dialog.getByRole("combobox", { name: "Tipo" }).selectOption("titular");
+  await dialog.getByRole("textbox", { name: "Nota (opcional)" }).fill("Vimos tu ficha, ¿te unes?");
+  await dialog.getByRole("button", { name: "Enviar invitación" }).click();
+  await expect(dialog).toBeHidden();
   await expect(card.getByText(`Invitaste a ${player.username}.`)).toBeVisible();
 
   await player.page.goto("/equipos");
