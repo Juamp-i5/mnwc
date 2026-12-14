@@ -89,7 +89,7 @@ export const test = base.extend<Fixtures>({
       await page.goto("/perfil/crear");
       await page.getByLabel("Nombre de usuario").filter({ visible: true }).fill(username);
       await page.getByRole("button", { name: "Crear perfil" }).click();
-      await expect(page).toHaveURL("/perfil");
+      await expect(page).toHaveURL("/");
       return { page, context, username, email };
     });
   },

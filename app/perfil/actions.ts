@@ -53,7 +53,7 @@ export async function createProfile(
 
   const origin = (await headers()).get("origin") ?? "http://localhost";
   revalidatePath("/", "layout");
-  redirect(getSafeRedirectPath(formData.get("next"), origin, "/perfil"));
+  redirect(getSafeRedirectPath(formData.get("next"), origin, "/"));
 }
 
 export async function updateUsername(

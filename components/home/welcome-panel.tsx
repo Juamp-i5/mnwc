@@ -35,7 +35,7 @@ export async function WelcomePanel() {
           )}
         </div>
       ) : (
-        <ProviderButtons variant="outline" next="/perfil" />
+        <ProviderButtons variant="outline" />
       )}
       <ol className="mt-2 grid gap-3 border-t pt-4 text-sm">
         {home.rules.steps.map((step, index) => (

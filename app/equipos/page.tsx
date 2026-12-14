@@ -71,12 +71,16 @@ async function Teams() {
         )}
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {teams.map(({ team, type, role, position, isCaptain }) => (
-            <li key={team.slug} className="flex items-center gap-4 rounded-xl border bg-card p-4">
+            <li
+              key={team.slug}
+              className="relative flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-foreground/40 hover:bg-accent/40"
+            >
               <TeamBadge name={team.nombre} logoUrl={logoUrl(team.logo_ruta)} size={48} />
               <div className="min-w-0">
+                {/* El enlace cubre toda la tarjeta. */}
                 <Link
                   href={`/equipos/${team.slug}`}
-                  className="break-words font-medium underline-offset-4 hover:underline"
+                  className="break-words font-medium outline-none after:absolute after:inset-0 after:rounded-xl"
                 >
                   {team.nombre}
                 </Link>
