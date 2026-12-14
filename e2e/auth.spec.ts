@@ -100,7 +100,7 @@ test("el nombre no se repite aunque cambien las mayúsculas", async ({
   const { username } = await newPlayer();
   const { page } = await newAccount();
   await page.goto("/perfil/crear");
-  await page.getByLabel("Nombre de usuario").fill(username.toUpperCase());
+  await page.getByLabel("Nombre de usuario").filter({ visible: true }).fill(username.toUpperCase());
   await page.getByRole("button", { name: "Crear perfil" }).click();
   await expect(text(page, "Ese nombre ya está en uso.")).toBeVisible();
 });
