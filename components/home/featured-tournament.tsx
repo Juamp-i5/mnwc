@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { TournamentDate } from "@/components/tournament-date";
 import { CountPop } from "@/components/ui/count-pop";
@@ -16,8 +17,17 @@ import { RankRange } from "@/components/rank-label";
 /** Sin torneos: el lema y a dónde ir mientras se anuncia el primero. */
 function Welcome({ text }: { text: string }) {
   return (
-    <Card className="grid content-center gap-4 p-7 lg:col-span-2">
-      <h1 className="text-3xl font-bold tracking-tight">
+    <Card className="relative isolate grid content-end gap-4 overflow-hidden p-7 lg:col-span-2 lg:p-10">
+      {/* El logo de fondo llena el espacio que deja el panel de al lado. */}
+      <Image
+        src="/images/logo.png"
+        width={1797}
+        height={971}
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-10 -z-10 hidden w-[34rem] max-w-none opacity-[0.05] invert dark:invert-0 lg:block"
+      />
+      <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
         {home.motto.before} {home.motto.main} {home.motto.after}
       </h1>
       <p className="max-w-[60ch] text-muted-foreground">{home.text}</p>

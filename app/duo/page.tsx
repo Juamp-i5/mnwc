@@ -435,7 +435,8 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
         </div>
         {roleSelect("busca", "Busca", filters.wanted)}
         {roleSelect("rol", "Juega", filters.role)}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Dos selects juntos: en pantallas anchas ocupan dos columnas. */}
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2">
           <div className="grid gap-2">
             <Label htmlFor="rango_min">Rango: desde</Label>
             <Select

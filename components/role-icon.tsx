@@ -1,3 +1,4 @@
+import { Briefcase, ClipboardList, Shuffle, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -38,9 +39,22 @@ export function hasRoleIcon(role: string): role is PositionRole {
   return Object.hasOwn(ICONS, role);
 }
 
-/** Ícono de la posición; nada para roles sin posición (fill, coach, staff). */
+/** Los roles sin posición en el mapa llevan un ícono genérico. */
+const OTHER_ICONS: Record<string, LucideIcon> = {
+  fill: Shuffle,
+  coach: ClipboardList,
+  staff: Users,
+  manager: Briefcase,
+};
+
+/** Ícono de la posición o, para fill, coach, staff y manager, uno genérico. */
 export function RoleIcon({ role, className }: { role: string; className?: string }) {
-  if (!hasRoleIcon(role)) return null;
+  if (!hasRoleIcon(role)) {
+    const Icon = OTHER_ICONS[role];
+    return Icon ? (
+      <Icon aria-hidden strokeWidth={2.25} className={cn("size-[18px] shrink-0", className)} />
+    ) : null;
+  }
   return (
     <svg
       aria-hidden

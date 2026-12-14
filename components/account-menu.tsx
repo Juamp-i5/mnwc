@@ -29,7 +29,7 @@ export function AccountMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-0.5 text-sm font-medium transition-colors hover:bg-accent sm:pr-3">
+      <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-0.5 text-sm font-medium transition-colors hover:bg-accent xl:pr-3">
         {avatarUrl ? (
           // Sin optimizar: viene de Storage, ya limitada a 1 MB.
           <Image
@@ -49,8 +49,9 @@ export function AccountMenu({
           </span>
         )}
         <span className="sr-only">Menú de cuenta</span>
+        {/* Solo en pantallas anchas: en las demás no cabe junto al menú. */}
         {username && (
-          <span className="hidden max-w-36 truncate sm:inline">{username}</span>
+          <span className="hidden max-w-36 truncate xl:inline">{username}</span>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">

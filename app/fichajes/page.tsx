@@ -406,7 +406,7 @@ function TransfersNav({ view }: { view: View }) {
     </div>
   );
   return (
-    <nav aria-label="Secciones de fichajes" className="grid content-start gap-5 lg:sticky lg:top-24">
+    <nav aria-label="Secciones de fichajes" className="grid grid-cols-2 content-start gap-5 lg:sticky lg:top-24 lg:grid-cols-1">
       {group(
         "Buscar",
         <>

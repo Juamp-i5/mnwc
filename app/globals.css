@@ -157,6 +157,11 @@
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   }
 
+  /* El botón «Filtrar» suelto no se estira a lo ancho de su columna. */
+  .filtros > button {
+    justify-self: start;
+  }
+
   /* Flecha de los selects (components/ui/select.tsx): la del navegador queda pegada al borde. */
   .select-flecha {
     appearance: none;
