@@ -22,6 +22,7 @@ import { Detail, DetailList } from "@/components/detail-list";
 import { SiteHeader } from "@/components/site-header";
 import { logoUrl } from "@/lib/storage-url";
 import { TeamBadge } from "@/components/team-badge";
+import { TeamName } from "@/components/team-name";
 import { TournamentDate } from "@/components/tournament-date";
 import { getSession, isAdmin } from "@/lib/auth/session";
 import { ID_PATTERN } from "@/lib/slug";
@@ -95,7 +96,7 @@ function ScoreSide({ match, side }: { match: Match; side: Match["a"] }) {
     >
       <TeamBadge name={side.team.nombre} logoUrl={logoUrl(side.team.logo_ruta)} size={56} />
       <span>
-        {side.team.nombre}
+        <TeamName name={side.team.nombre} tag={side.team.tag} />
         {/* El renglón existe siempre para que los dos lados queden parejos. */}
         <span className="block min-h-4 text-xs font-medium text-primary">
           {won && "Ganó"}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LocalDateTime } from "@/components/local-time";
+import { TeamName } from "@/components/team-name";
 import {
   describeMatchState,
   formatScore,
@@ -28,7 +29,7 @@ function Side({
           href={`/equipos/${side.team.slug}`}
           className="underline-offset-4 hover:underline"
         >
-          {side.team.nombre}
+          <TeamName name={side.team.nombre} tag={side.team.tag} />
         </Link>
       ) : (
         "Por definir"

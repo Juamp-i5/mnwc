@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
+import { TeamName } from "@/components/team-name";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -140,7 +141,7 @@ async function Ranking({ searchParams }: { searchParams: SearchParams }) {
                       className="inline-flex items-center gap-2.5 decoration-primary decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:underline"
                     >
                       <TeamBadge name={team.name} logoUrl={team.logoUrl} size={28} />
-                      {team.name}
+                      <TeamName name={team.name} tag={team.tag} />
                     </Link>
                     {team.isDissolved && (
                       <span className="ml-2 text-xs font-normal text-muted-foreground">

@@ -1,6 +1,7 @@
 import { runInDatabase } from "./database";
 import { closeRegistration, type Team } from "./matches";
 import { createFullTeam, registerDirectly } from "./registrations";
+import { uniqueTag } from "./teams";
 import { createDraft, expect, expectStatus, publish, test } from "./tournaments";
 
 function slugOf({ path }: { path: string }) {
@@ -77,6 +78,20 @@ test("la barra marca en juego los partidos listos de las últimas horas, con o s
     await expect(semi1).toContainText("En juego");
     await expect(semi2).toContainText("En juego");
 
+    // Con tag, la barra muestra solo el tag; el nombre queda al pasar el cursor.
+    const tag = `S${uniqueTag()}`;
+    await runInDatabase(`update public.equipos set tag = '${tag}' where slug = '${slugOf(t1)}'`);
+    await admin.page.goto("/");
+    await expect(semi1.getByTitle(t1.name)).toHaveText(new RegExp(`^${tag}`));
+    // En la llave del torneo, el tag va antes del nombre.
+    await admin.page.goto(tournament.path);
+    await expect(
+      admin.page
+        .getByRole("link", { name: t1.name, exact: true })
+        .filter({ hasText: `${tag}${t1.name}` })
+        .first(),
+    ).toBeVisible();
+
     // Una estaba programada hace 5 horas pero quedó lista ahora: sigue en juego.
     // La otra quedó lista y programada hace 2 días: ya no sale.
     await moveBack(tournament, t1, { scheduled: "5 hours" });
@@ -86,6 +101,8 @@ test("la barra marca en juego los partidos listos de las últimas horas, con o s
     await expect(semi1).toContainText("En juego");
     await expect(semi2).toHaveCount(0);
   } finally {
+    // El tag es único entre equipos activos: que no estorbe a otras corridas.
+    await runInDatabase(`update public.equipos set tag = null where slug = '${slugOf(t1)}'`);
     for (const team of [t1, t2]) {
       await moveBack(tournament, team, { scheduled: "2 days", ready: "2 days" });
     }

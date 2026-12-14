@@ -1,15 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, uniqueName } from "./fixtures";
 import { addMember } from "./registrations";
-import { createTeam, openEdit } from "./teams";
+import { createTeam, openEdit, uniqueTag } from "./teams";
 import { addSocial } from "./social";
 import { pick, unpick } from "./pick";
 import { saveBar, saveChanges } from "./profile-edit";
-
-// Un tag que no choque con el de otra prueba en paralelo.
-function uniqueTag() {
-  return randomUUID().replace(/\D/g, "").slice(0, 3).padStart(3, "7");
-}
 
 test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   newPlayer,

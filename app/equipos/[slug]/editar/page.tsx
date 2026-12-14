@@ -159,8 +159,9 @@ async function ManagerTools({
                   />
                   <p id="tag-ayuda" className="text-sm text-muted-foreground">
                     La abreviatura del equipo, de 2 a 4 letras o números (como
-                    en las transmisiones). Se ve junto al nombre. Vacío, el
-                    equipo no lleva tag.
+                    en las transmisiones). Se ve junto al nombre en llaves y
+                    tablas, y solo él en la barra de partidos. Vacío, el equipo
+                    no lleva tag.
                   </p>
                 </div>
               </div>
