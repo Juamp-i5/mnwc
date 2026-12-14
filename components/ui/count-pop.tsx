@@ -39,7 +39,7 @@ export function CountPop({
         ? [{ opacity: 0.3 }, { opacity: 1 }]
         : [{ transform: "scale(1)" }, { transform: "scale(1.3)", offset: 0.35 }, { transform: "scale(1)" }],
       // La curva es `ease-out` de tailwind.config.ts.
-      { duration: 300, delay: 150, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      { duration: 300, delay: 150, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
     );
   }, [value, memoryKey]);
 
