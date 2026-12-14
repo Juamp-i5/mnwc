@@ -32,6 +32,11 @@ describe("describeMatchState", () => {
     ["en_revision", "reportes_distintos", "En revisión: los reportes no coinciden"],
     ["en_revision", "sin_reporte", "En revisión: no se reportó a tiempo"],
     ["en_revision", "sin_checkin", "En revisión: ningún equipo hizo check-in"],
+    [
+      "en_revision",
+      "checkin_sin_hora",
+      "En revisión: el partido no tenía hora y solo un equipo hizo check-in",
+    ],
     ["confirmado", null, "Terminado"],
     ["bye", null, "Pasa sin jugar"],
     ["vacio", null, "No se juega"],

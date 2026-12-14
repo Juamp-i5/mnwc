@@ -280,9 +280,10 @@ async function MatchContent({ params }: { params: Params }) {
                 Check-in
               </h2>
               <p className="text-sm text-muted-foreground">
-                Cada equipo hace check-in para el partido. Si uno no lo hace a tiempo,
-                pierde por ausencia; si ninguno, lo decide un admin. Reportar el
-                resultado también cuenta como check-in.
+                {match.scheduledAt
+                  ? "Cada equipo hace check-in para el partido. Si uno no lo hace a tiempo, pierde por ausencia; si ninguno, lo decide un admin."
+                  : "Cada equipo hace check-in para el partido. Como no tiene hora programada, si algún equipo no lo hace a tiempo, lo decide un admin."}{" "}
+                Reportar el resultado también cuenta como check-in.
               </p>
               {match.checkInOpensAt && match.checkInClosesAt && (
                 <p className="text-sm">

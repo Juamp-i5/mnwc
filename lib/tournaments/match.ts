@@ -15,6 +15,7 @@ const REVIEW_REASONS = {
   reportes_distintos: "los reportes no coinciden",
   sin_reporte: "no se reportó a tiempo",
   sin_checkin: "ningún equipo hizo check-in",
+  checkin_sin_hora: "el partido no tenía hora y solo un equipo hizo check-in",
 } as const;
 
 export type ReviewReason = keyof typeof REVIEW_REASONS;

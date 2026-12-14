@@ -462,7 +462,7 @@ Se crean al finalizar el torneo (`crear_premios`), uno por lugar con premio y mo
 | siguiente_perdedor_id, lado_perdedor | bigint?, text? | Igual; solo en doble |
 | estado | text | Ver transiciones |
 | listo_en | timestamptz? | Cuándo tuvo sus dos lados; de aquí parte el plazo (D21) |
-| motivo_revision | text? | `reportes_distintos` o `sin_reporte`; solo en `en_revision` |
+| motivo_revision | text? | `reportes_distintos`, `sin_reporte`, `sin_checkin` (nadie hizo check-in) o `checkin_sin_hora` (sin hora programada y un solo check-in: no hay W.O. automático); solo en `en_revision` |
 | ganador_id | bigint? | Uno de los dos participantes. Obligatorio en `confirmado` y `bye` |
 | juegos_a, juegos_b | smallint? | El ganador llega a la mayoría del mejor de; sin juegos si fue por ausencia |
 | por_ausencia | boolean | W.O. |
