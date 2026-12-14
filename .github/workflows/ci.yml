@@ -76,9 +76,16 @@ jobs:
       - if: always()
         run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
 
+  # En 4 partes a la vez: cada una arranca su Supabase y corre un cuarto de
+  # las pruebas. En el runner propio, que corre un trabajo a la vez, no conviene.
   e2e:
+    name: e2e (${{ matrix.parte }}/4)
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: ${{ vars.RUNNER_LABEL && 50 || 25 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     env:
       SUPABASE_CLI: supabase@3.3.0
     steps:
@@ -98,11 +105,10 @@ jobs:
 
       - run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
 
-      # Supabase local: no usa secretos ni el proyecto remoto. Mailpit se queda:
-      # e2e/email.spec.ts lee ahí el enlace para entrar por correo.
+      # Supabase local: no usa secretos ni el proyecto remoto.
       - run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.parte }}/4
         env:
           E2E_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '60000' || '' }}
           E2E_EXPECT_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '15000' || '' }}
@@ -114,7 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.parte }}
           path: playwright-report
           retention-days: 7
 
