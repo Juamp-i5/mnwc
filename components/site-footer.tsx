@@ -9,9 +9,14 @@ export function SiteFooter() {
           <span>
             {site.name}. {site.description}
           </span>
-          <Link href="/soporte" className="text-foreground underline-offset-4 hover:underline">
-            Soporte y sugerencias
-          </Link>
+          <span className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/terminos" className="text-foreground underline-offset-4 hover:underline">
+              Términos
+            </Link>
+            <Link href="/soporte" className="text-foreground underline-offset-4 hover:underline">
+              Soporte y sugerencias
+            </Link>
+          </span>
         </p>
         <p className="max-w-[110ch] text-xs">{riotNotice.translation}</p>
         <p lang="en" className="max-w-[110ch] text-xs">

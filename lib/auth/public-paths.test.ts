@@ -23,6 +23,7 @@ describe("isPublicPath", () => {
     "/salon-de-la-fama",
     "/fichajes",
     "/duo",
+    "/terminos",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });

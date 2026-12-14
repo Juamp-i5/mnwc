@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { profileErrorMessage, usernameSchema } from "@/lib/profile/username";
+import {
+  minimumAgeSchema,
+  profileErrorMessage,
+  usernameSchema,
+} from "@/lib/profile/username";
 
 describe("usernameSchema", () => {
   it.each([
@@ -40,6 +44,19 @@ describe("profileErrorMessage", () => {
   it.each(["42501", "XX000", undefined])("no revela el error %j", (code) => {
     expect(profileErrorMessage(code)).toBe(
       "No se pudo guardar. Inténtalo de nuevo.",
+    );
+  });
+});
+
+describe("minimumAgeSchema", () => {
+  it("acepta la casilla marcada", () => {
+    expect(minimumAgeSchema.safeParse("on").success).toBe(true);
+  });
+
+  it.each([null, "", "off"])("sin marcar (%j) pide confirmar la edad", (value) => {
+    const result = minimumAgeSchema.safeParse(value);
+    expect(result.error?.issues[0].message).toBe(
+      "Confirma que tienes 13 años o más y aceptas los términos.",
     );
   });
 });

@@ -14,6 +14,24 @@ export const riotNotice = {
   translation: `${site.name} no está respaldado por Riot Games y no refleja las opiniones de Riot Games ni de nadie que participe oficialmente en la producción o gestión de sus propiedades. Riot Games y todas sus propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.`,
 };
 
+/** Edad mínima para tener cuenta: la que pide Riot (decidido con Carlos, 12 dic 2026). */
+export const MINIMUM_AGE = 13;
+
+// Versión mínima: solo lo decidido. Carlos completa el resto.
+export const terms = {
+  intro: `Al crear tu perfil en ${site.name} aceptas estas reglas.`,
+  sections: [
+    {
+      title: "Edad mínima",
+      text: `Para usar ${site.name} necesitas tener ${MINIMUM_AGE} años o más, la misma edad que pide Riot Games para tener una cuenta de League of Legends.`,
+    },
+    {
+      title: "Premios en dinero",
+      text: "Los requisitos para cobrar premios en dinero, como la edad o la autorización de un tutor, se publicarán aquí antes del primer torneo con premio.",
+    },
+  ],
+};
+
 // El lema es aspiración de marca: nunca va con cifras que lo den por hecho.
 export const home = {
   motto: { before: "La mejor liga", main: "amateur", after: "del continente" },

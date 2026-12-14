@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MINIMUM_AGE } from "@/lib/site-content";
 
 const LENGTH_MESSAGE = "El nombre debe tener entre 3 y 30 caracteres.";
 const FORMAT_MESSAGE =
@@ -13,6 +14,14 @@ export const usernameSchema = z
   .min(3, LENGTH_MESSAGE)
   .max(30, LENGTH_MESSAGE)
   .regex(/^[A-Za-z0-9_.-]+$/, FORMAT_MESSAGE);
+
+/**
+ * La casilla de alta: confirma la edad mínima y acepta los términos. Marcada
+ * llega como "on"; sin marcar, no llega.
+ */
+export const minimumAgeSchema = z.literal("on", {
+  error: `Confirma que tienes ${MINIMUM_AGE} años o más y aceptas los términos.`,
+});
 
 /** Traduce el código de Postgres sin mostrar detalles internos. */
 export function profileErrorMessage(code: string | undefined): string {

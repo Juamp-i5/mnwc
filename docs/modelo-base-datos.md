@@ -213,6 +213,7 @@ Convenciones: `id` es `bigint identity` salvo que se indique. Todas llevan `crea
 |---|---|---|
 | nombre_usuario | text | Único sin distinguir mayúsculas |
 | anonimizado_en | timestamptz? | [S11] |
+| edad_minima_confirmada_en | timestamptz? | Cuándo confirmó tener 13 años o más y aceptó los términos; la hora la pone un trigger, no el cliente. Nula en perfiles anteriores a la regla (12 dic 2026). La política de alta la exigirá en el paso 2 (#120) |
 
 **privado.roles_plataforma** — historial de permisos.
 

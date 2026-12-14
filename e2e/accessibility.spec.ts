@@ -2,7 +2,7 @@ import { checkAccessibility } from "./accessibility";
 import { test } from "./fixtures";
 import { createTeam } from "./teams";
 
-const PUBLIC_PATHS = ["/", "/torneos", "/auth/login", "/auth/error"];
+const PUBLIC_PATHS = ["/", "/torneos", "/auth/login", "/auth/error", "/terminos"];
 
 for (const path of PUBLIC_PATHS) {
   test(`${path} es accesible`, async ({ page }) => {
