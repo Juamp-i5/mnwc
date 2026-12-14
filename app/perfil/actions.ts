@@ -116,7 +116,10 @@ export async function saveProfile(
         .eq("id", userId)
         .select("id")
         .single();
-      if (usernameError) return profileErrorMessage(usernameError.code);
+      // Lo demás ya quedó: que el aviso lo diga.
+      if (usernameError) {
+        return `Se guardó lo demás, pero no el nombre de usuario: ${profileErrorMessage(usernameError.code)}`;
+      }
     }
     return null;
   })();

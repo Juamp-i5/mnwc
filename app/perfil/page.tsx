@@ -33,7 +33,7 @@ import {
   getSocialLinks,
 } from "@/lib/profile/queries";
 import { getServers } from "@/lib/servers";
-import { isRiotEnabled } from "@/lib/riot/server";
+import { getLinkedAccounts, isRiotEnabled } from "@/lib/riot/server";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,13 +42,16 @@ export const metadata: Metadata = { title: "Editar perfil" };
 
 async function ProfileForm() {
   const { userId, username } = await requireProfile();
-  const [links, details, servers, discord, email] = await Promise.all([
-    getSocialLinks(userId),
-    getProfileDetails(userId),
-    getServers(),
-    getMyDiscord(userId),
-    getMyEmail(),
-  ]);
+  const riotEnabled = isRiotEnabled();
+  const [links, details, servers, discord, email, riotAccounts] =
+    await Promise.all([
+      getSocialLinks(userId),
+      getProfileDetails(userId),
+      getServers(),
+      getMyDiscord(userId),
+      getMyEmail(),
+      riotEnabled ? getLinkedAccounts(userId) : [],
+    ]);
   return (
     <FormPage
       title="Editar perfil"
@@ -58,11 +61,6 @@ async function ProfileForm() {
           <Button asChild variant="outline">
             <Link href={`/jugadores/${username}`}>Ver mi perfil</Link>
           </Button>
-          {isRiotEnabled() && (
-            <Button asChild variant="outline">
-              <Link href="/perfil/riot">Cuentas de Riot</Link>
-            </Button>
-          )}
         </>
       }
     >
@@ -213,6 +211,47 @@ async function ProfileForm() {
         </FormSection>
       </UnsavedChangesForm>
       <DiscordLinkForms />
+
+      <FormSection
+        id="riot"
+        title="Cuentas de Riot"
+        description="Tu Riot ID y tu rango se ven en tu perfil. Para jugar un torneo necesitas la cuenta de su servidor."
+      >
+        {!riotEnabled ? (
+          <p className="text-sm text-muted-foreground">
+            Vincular tu cuenta de Riot estará disponible pronto.
+          </p>
+        ) : riotAccounts.length > 0 ? (
+          <ul className="grid gap-1 text-sm">
+            {riotAccounts.map((account) => (
+              <li key={account.id}>
+                <span className="font-semibold">{account.riotId}</span>{" "}
+                <span className="text-muted-foreground">
+                  · {account.server} · {account.rank}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Todavía no vinculas ninguna cuenta.
+          </p>
+        )}
+        {riotEnabled && (
+          <div>
+            <Button
+              asChild
+              variant={riotAccounts.length > 0 ? "outline" : "default"}
+            >
+              <Link href="/perfil/riot">
+                {riotAccounts.length > 0
+                  ? "Administrar cuentas de Riot"
+                  : "Vincular cuenta de Riot"}
+              </Link>
+            </Button>
+          </div>
+        )}
+      </FormSection>
 
       <FormSection
         id="correo"

@@ -246,7 +246,7 @@ test("con la página abierta se vincula sola a los 6 minutos", async ({
     ],
   });
   await page.goto("/perfil");
-  await page.getByRole("link", { name: "Cuentas de Riot" }).click();
+  await page.getByRole("link", { name: "Vincular cuenta de Riot" }).click();
   await expect(page).toHaveURL("/perfil/riot");
 
   await page.clock.install();

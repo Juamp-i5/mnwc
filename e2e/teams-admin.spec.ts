@@ -140,7 +140,7 @@ test("nombrar manager y pasar la propiedad", async ({ newPlayer }) => {
   // Ya sin cargo, Editar equipo lo regresa a la página del equipo.
   await expect(captain.page).toHaveURL(/\/equipos\/[^/]+$/);
   await expect(row(captain.page, member.username)).toContainText("Propietario");
-  await expect(text(captain.page, "Ajustes del equipo")).toBeHidden();
+  await expect(text(captain.page, "Logo, nombre y tag")).toBeHidden();
   await expect(
     captain.page.getByRole("button", { name: "Salir del equipo" }),
   ).toBeVisible();
@@ -221,7 +221,7 @@ test("quien no administra no lo hace aunque tenga los formularios", async ({
   const { captain, member, team } = await teamOfTwo(newPlayer);
   const { page } = captain;
   const denied = "No tienes permiso para hacer esto.";
-  await expect(text(member.page, "Ajustes del equipo")).toBeHidden();
+  await expect(text(member.page, "Logo, nombre y tag")).toBeHidden();
   await expect(text(member.page, /^Administrar a/)).toHaveCount(0);
 
   // Los formularios del capitán, enviados con la sesión del suplente.

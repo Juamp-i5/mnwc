@@ -4,6 +4,7 @@ import { addMember } from "./registrations";
 import { createTeam, openEdit } from "./teams";
 import { addSocial } from "./social";
 import { pick, unpick } from "./pick";
+import { saveBar, saveChanges } from "./profile-edit";
 
 // Un tag que no choque con el de otra prueba en paralelo.
 function uniqueTag() {
@@ -19,15 +20,16 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   await openEdit(captain.page);
   const tag = `L${uniqueTag()}`;
   const details = captain.page.getByRole("region", { name: "Datos del equipo" });
+  const identity = captain.page.getByRole("region", { name: "Logo, nombre y tag" });
 
-  await details.getByLabel("Tag", { exact: true }).fill(tag.toLowerCase());
+  await identity.getByLabel("Tag", { exact: true }).fill(tag.toLowerCase());
   await details.getByLabel("Enfoque").selectOption("academia");
   await pick(details, "Servidores", "EUW");
   await unpick(details, "LAN");
   await (await addSocial(details, "Twitch")).fill("@lobos_lan");
-  await details.getByRole("button", { name: "Guardar datos" }).click();
-  await expect(details.getByText("Datos guardados.")).toBeVisible();
-  await expect(details.getByLabel("Tag", { exact: true })).toHaveValue(tag);
+  await saveChanges(captain.page);
+  await expect(saveBar(captain.page).getByText("Cambios guardados.")).toBeVisible();
+  await expect(identity.getByLabel("Tag", { exact: true })).toHaveValue(tag);
 
   await visitor.goto(team.path);
   await expect(
@@ -49,18 +51,18 @@ test("el capitán pone tag, enfoque y redes, y todos los ven", async ({
   const other = await newPlayer();
   await createTeam(other.page);
   await openEdit(other.page);
-  const otherDetails = other.page.getByRole("region", { name: "Datos del equipo" });
-  await otherDetails.getByLabel("Tag", { exact: true }).fill(tag);
-  await otherDetails.getByRole("button", { name: "Guardar datos" }).click();
+  const otherIdentity = other.page.getByRole("region", { name: "Logo, nombre y tag" });
+  await otherIdentity.getByLabel("Tag", { exact: true }).fill(tag);
+  await saveChanges(other.page);
   await expect(
-    otherDetails.getByText("Ese tag ya lo usa otro equipo."),
+    saveBar(other.page).getByText("Ese tag ya lo usa otro equipo."),
   ).toBeVisible();
-  await expect(otherDetails.getByLabel("Tag", { exact: true })).toHaveValue(tag);
+  await expect(otherIdentity.getByLabel("Tag", { exact: true })).toHaveValue(tag);
 
-  await otherDetails.getByLabel("Tag", { exact: true }).fill("L");
-  await otherDetails.getByRole("button", { name: "Guardar datos" }).click();
+  await otherIdentity.getByLabel("Tag", { exact: true }).fill("L");
+  await saveChanges(other.page);
   await expect(
-    otherDetails.getByText("El tag tiene de 2 a 4 letras o números."),
+    saveBar(other.page).getByText("El tag tiene de 2 a 4 letras o números."),
   ).toBeVisible();
 });
 
@@ -87,18 +89,19 @@ test("el propietario cambia el nombre y la dirección sigue igual", async ({
   const team = await createTeam(captain.page);
   const other = await createTeam(captain.page);
   await captain.page.goto(`${team.path}/editar`);
-  const section = captain.page.getByRole("region", { name: "Nombre del equipo" });
+  const section = captain.page.getByRole("region", { name: "Logo, nombre y tag" });
+  const bar = saveBar(captain.page);
 
   // No repite el de otro equipo.
-  await section.getByLabel("Nombre").fill(other.name.toUpperCase());
-  await section.getByRole("button", { name: "Guardar nombre" }).click();
-  await expect(section.getByText("Ya existe un equipo con ese nombre.")).toBeVisible();
+  await section.getByLabel("Nombre", { exact: true }).fill(other.name.toUpperCase());
+  await saveChanges(captain.page);
+  await expect(bar.getByText("Ya existe un equipo con ese nombre.")).toBeVisible();
 
   const name = uniqueName("Renombrado ");
-  await section.getByLabel("Nombre").fill(`  ${name} `);
-  await section.getByRole("button", { name: "Guardar nombre" }).click();
-  await expect(section.getByText("Nombre guardado.")).toBeVisible();
-  await expect(section.getByLabel("Nombre")).toHaveValue(name);
+  await section.getByLabel("Nombre", { exact: true }).fill(`  ${name} `);
+  await saveChanges(captain.page);
+  await expect(bar.getByText("Cambios guardados.")).toBeVisible();
+  await expect(section.getByLabel("Nombre", { exact: true })).toHaveValue(name);
   await expect(captain.page.getByRole("heading", { level: 1, name: `Editar ${name}` })).toBeVisible();
 
   await visitor.goto(team.path);

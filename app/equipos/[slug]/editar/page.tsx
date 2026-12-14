@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   createInviteLink,
   disableInviteLink,
   invitePlayer,
-  renameTeam,
-  updateTeamDetails,
+  saveTeam,
 } from "@/app/equipos/actions";
 import { dissolveTeam, updateLogo } from "@/app/equipos/admin-actions";
 import { ActionForm } from "@/components/action-form";
+import {
+  ResetsOnSave,
+  UnsavedChangesForm,
+} from "@/components/unsaved-changes-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormPage } from "@/components/form-page";
 import { FormSection } from "@/components/form-section";
@@ -24,7 +26,6 @@ import { MultiSelect } from "@/components/multi-select";
 import { SiteHeader } from "@/components/site-header";
 import { SocialLinkFields } from "@/components/social-links";
 import { TeamBadge } from "@/components/team-badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -35,16 +36,23 @@ import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
 import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { describeTitles } from "@/lib/teams/positions";
-import { getInviteCode, getSentInvitations, getTeam } from "@/lib/teams/queries";
+import {
+  getInviteCode,
+  getSentInvitations,
+  getTeam,
+} from "@/lib/teams/queries";
 import { ROSTER_TYPES } from "@/lib/teams/schemas";
-import { getTeamAd } from "@/lib/transfers/queries";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 type Team = NonNullable<Awaited<ReturnType<typeof getTeam>>>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
   const team = await getTeam((await params).slug);
   return { title: team ? `Editar ${team.name}` : "Equipo no encontrado" };
 }
@@ -77,16 +85,118 @@ async function ManagerTools({
   members: Team["members"];
   me: Team["members"][number];
 }) {
-  const [invitations, servers, ad, inviteCode] = await Promise.all([
+  const [invitations, servers, inviteCode] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
-    getTeamAd(team.id),
     getInviteCode(team.id),
   ]);
   const teamField = { equipo_id: team.id };
 
   return (
     <>
+      <UnsavedChangesForm action={saveTeam} className="grid border-b">
+        <input type="hidden" name="equipo_id" value={team.id} />
+        <input type="hidden" name="nombre_actual" value={team.name} />
+        <FormSection
+          id="identidad"
+          title="Logo, nombre y tag"
+          description="Se ven en todo el sitio. Pica el logo para cambiarlo. La dirección de la página del equipo no cambia."
+        >
+          <div className="flex flex-wrap items-start gap-6">
+            <ImagePicker
+              action={updateLogo}
+              bucket={LOGO_BUCKET}
+              folder={team.id}
+              pathField="logo_ruta"
+              fields={{ equipo_id: team.id }}
+              maxBytes={LOGO_MAX_BYTES}
+              id="logo"
+              label="Logo"
+              help="PNG, JPEG o WebP de hasta 1 MB. Es público."
+              noun="logo"
+              hasImage={Boolean(team.logoUrl)}
+            >
+              {team.logoUrl ? (
+                // Sin optimizar: viene de Storage, ya limitado a 1 MB.
+                <Image
+                  src={team.logoUrl}
+                  alt={`Logo de ${team.name}`}
+                  width={80}
+                  height={80}
+                  unoptimized
+                  className="size-20 rounded-xl object-contain"
+                />
+              ) : (
+                <TeamBadge name={team.name} size={80} />
+              )}
+            </ImagePicker>
+            <ResetsOnSave>
+              <div className="grid min-w-0 flex-1 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="nombre_equipo">Nombre</Label>
+                  <Input
+                    id="nombre_equipo"
+                    name="nombre"
+                    defaultValue={team.name}
+                    autoComplete="off"
+                    required
+                    minLength={3}
+                    maxLength={40}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="tag">Tag</Label>
+                  <Input
+                    id="tag"
+                    name="tag"
+                    defaultValue={team.tag ?? ""}
+                    aria-describedby="tag-ayuda"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={4}
+                    className="w-28 uppercase"
+                  />
+                  <p id="tag-ayuda" className="text-sm text-muted-foreground">
+                    La abreviatura del equipo, de 2 a 4 letras o números (como
+                    en las transmisiones). Se ve junto al nombre. Vacío, el
+                    equipo no lleva tag.
+                  </p>
+                </div>
+              </div>
+            </ResetsOnSave>
+          </div>
+        </FormSection>
+        <FormSection
+          id="datos"
+          title="Datos del equipo"
+          description="Los servidores, el enfoque y las redes se ven en la página del equipo."
+        >
+          <ResetsOnSave>
+            <MultiSelect
+              name="servidores"
+              legend="Servidores"
+              hint="Donde juega el equipo: al menos uno. En cada scrim, los equipos acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN."
+              options={servers.map(({ code, name }) => [
+                code,
+                `${code} · ${name}`,
+              ])}
+              selected={team.servers}
+            />
+            <div className="grid gap-2">
+              <Label htmlFor="enfoque">Enfoque</Label>
+              <Select id="enfoque" name="enfoque" defaultValue={team.focus}>
+                {Object.entries(TEAM_FOCUS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <SocialLinkFields values={team.links} />
+          </ResetsOnSave>
+        </FormSection>
+      </UnsavedChangesForm>
       <FormSection
         id="miembros"
         title="Miembros"
@@ -99,7 +209,9 @@ async function ManagerTools({
               <li key={member.userId} className="grid gap-2 p-4">
                 <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <span>
-                    <span className="break-all font-semibold">{member.username}</span>
+                    <span className="break-all font-semibold">
+                      {member.username}
+                    </span>
                     {describeTitles(member) && (
                       <span className="text-sm text-muted-foreground">
                         {" "}
@@ -111,7 +223,11 @@ async function ManagerTools({
                     {formatMembership(member.type, member.role)}
                   </span>
                 </p>
-                <MemberTools teamId={team.id} viewerIsOwner={me.isOwner} {...member} />
+                <MemberTools
+                  teamId={team.id}
+                  viewerIsOwner={me.isOwner}
+                  {...member}
+                />
               </li>
             ))}
         </ul>
@@ -198,125 +314,13 @@ async function ManagerTools({
           </ActionForm>
         )}
       </FormSection>
-      <FormSection
-        id="busco-jugadores"
-        title="Busco jugadores"
-        description="El anuncio del equipo se publica en Fichajes."
-      >
-        <p className="text-sm text-muted-foreground">
-          {ad
-            ? "Tu equipo tiene un anuncio publicado en Fichajes."
-            : "Tu equipo no tiene un anuncio en Fichajes."}
-        </p>
-        <div>
-          <Button asChild variant="outline">
-            <Link href="/fichajes/anuncio">
-              {ad ? "Cambiar el anuncio en Fichajes" : "Crear anuncio en Fichajes"}
-            </Link>
-          </Button>
-        </div>
-      </FormSection>
-      <FormSection
-        id="nombre"
-        title="Nombre del equipo"
-        description="Se ve en todo el sitio. La dirección de la página del equipo no cambia."
-      >
-        <ActionForm action={renameTeam} submitLabel="Guardar nombre">
-          <input type="hidden" name="equipo_id" value={team.id} />
-          <div className="grid gap-2">
-            <Label htmlFor="nombre_equipo">Nombre</Label>
-            <Input
-              // Vuelve a montarse con el nombre guardado.
-              key={team.name}
-              id="nombre_equipo"
-              name="nombre"
-              defaultValue={team.name}
-              autoComplete="off"
-              required
-              minLength={3}
-              maxLength={40}
-            />
-          </div>
-        </ActionForm>
-      </FormSection>
-      <FormSection
-        id="datos"
-        title="Datos del equipo"
-        description="El tag, los servidores, el enfoque y las redes se ven en la página del equipo."
-      >
-        <ActionForm action={updateTeamDetails} submitLabel="Guardar datos">
-          <input type="hidden" name="equipo_id" value={team.id} />
-          <div className="grid gap-2">
-            <Label htmlFor="tag">Tag</Label>
-            <Input
-              id="tag"
-              name="tag"
-              defaultValue={team.tag ?? ""}
-              aria-describedby="tag-ayuda"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={4}
-              className="w-28 uppercase"
-            />
-            <p id="tag-ayuda" className="text-sm text-muted-foreground">
-              De 2 a 4 letras o números. Vacío, el equipo no lleva tag.
-            </p>
-          </div>
-          <MultiSelect
-            name="servidores"
-            legend="Servidores"
-            hint="Donde juega el equipo: al menos uno. En cada scrim, los equipos acuerdan en cuál servidor jugar; los torneos, por ahora, solo en LAN."
-            options={servers.map(({ code, name }) => [code, `${code} · ${name}`])}
-            selected={team.servers}
-          />
-          <div className="grid gap-2">
-            <Label htmlFor="enfoque">Enfoque</Label>
-            <Select id="enfoque" name="enfoque" defaultValue={team.focus}>
-              {Object.entries(TEAM_FOCUS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <SocialLinkFields values={team.links} />
-        </ActionForm>
-      </FormSection>
-      <FormSection
-        id="ajustes"
-        title="Ajustes del equipo"
-        description="El logo es público. Solo el propietario disuelve el equipo."
-      >
-        <ImagePicker
-          action={updateLogo}
-          bucket={LOGO_BUCKET}
-          folder={team.id}
-          pathField="logo_ruta"
-          fields={{ equipo_id: team.id }}
-          maxBytes={LOGO_MAX_BYTES}
-          id="logo"
-          label="Logo"
-          help="PNG, JPEG o WebP de hasta 1 MB. Es público."
-          noun="logo"
-          hasImage={Boolean(team.logoUrl)}
+      {me.isOwner && (
+        <FormSection
+          id="disolver"
+          title="Disolver equipo"
+          danger
+          description="Solo el propietario. No se puede deshacer."
         >
-          {team.logoUrl ? (
-            // Sin optimizar: viene de Storage, ya limitado a 1 MB.
-            <Image
-              src={team.logoUrl}
-              alt={`Logo de ${team.name}`}
-              width={80}
-              height={80}
-              unoptimized
-              className="size-20 rounded-xl object-contain"
-            />
-          ) : (
-            <TeamBadge name={team.name} size={80} />
-          )}
-        </ImagePicker>
-        {/* Solo el propietario disuelve. */}
-        {me.isOwner && (
           <div>
             <ConfirmDialog
               action={dissolveTeam}
@@ -339,12 +343,11 @@ async function ManagerTools({
               </div>
             </ConfirmDialog>
           </div>
-        )}
-      </FormSection>
+        </FormSection>
+      )}
     </>
   );
 }
-
 
 export default function EditTeamPage({ params }: { params: Params }) {
   return (
