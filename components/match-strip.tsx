@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { LocalShortDateTime } from "@/components/local-time";
+import { TeamName } from "@/components/team-name";
 import { getStripCandidates } from "@/lib/tournaments/match-queries";
 import { stripMatches } from "@/lib/tournaments/strip";
 
@@ -42,8 +43,9 @@ export async function MatchStrip() {
                   </span>
                 )}
                 <span className="font-semibold">
-                  {match.a.nombre} <span className="font-normal text-muted-foreground">vs</span>{" "}
-                  {match.b.nombre}
+                  <TeamName name={match.a.nombre} tag={match.a.tag} short />{" "}
+                  <span className="font-normal text-muted-foreground">vs</span>{" "}
+                  <TeamName name={match.b.nombre} tag={match.b.tag} short />
                 </span>
               </Link>
             </li>

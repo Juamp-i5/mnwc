@@ -1,15 +1,22 @@
 import { MatchItem } from "@/components/bracket";
+import { TeamName } from "@/components/team-name";
 import { groupName } from "@/lib/tournaments/match";
 import { type Match, type Standing } from "@/lib/tournaments/match-queries";
 
-/** Nombre de cada participante, sacado de sus partidos. */
+type Team = NonNullable<Match["a"]>["team"];
+
+/** El equipo de cada participante, sacado de sus partidos. */
 function teamNames(matches: Match[]) {
   return new Map(
     matches
       .flatMap(({ a, b }) => [a, b])
       .filter((side) => side !== null)
-      .map((side) => [side.participantId, side.team.nombre]),
+      .map((side) => [side.participantId, side.team]),
   );
+}
+
+function StandingTeam({ team }: { team?: Team }) {
+  return team ? <TeamName name={team.nombre} tag={team.tag} /> : null;
 }
 
 function StandingsTable({
@@ -19,7 +26,7 @@ function StandingsTable({
   isSwiss,
 }: {
   standings: Standing[];
-  names: Map<number, string>;
+  names: Map<number, Team>;
   caption: string;
   isSwiss: boolean;
 }) {
@@ -54,7 +61,7 @@ function StandingsTable({
             <tr key={row.participantId}>
               <td className="p-3">{row.position}</td>
               <th scope="row" className="break-words p-3 text-left font-medium">
-                {names.get(row.participantId)}
+                <StandingTeam team={names.get(row.participantId)} />
               </th>
               <td className="p-3 text-right">{row.played}</td>
               <td className="p-3 text-right">{row.won}</td>

@@ -1,5 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, type Page } from "@playwright/test";
 import { expect, uniqueName } from "./fixtures";
+
+/** Tres dígitos para un tag que no choque con el de otra prueba en paralelo. */
+export function uniqueTag() {
+  return randomUUID().replace(/\D/g, "").slice(0, 3).padStart(3, "7");
+}
 
 export type Player = { page: Page; context: BrowserContext; username: string; email: string };
 

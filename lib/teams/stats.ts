@@ -40,19 +40,20 @@ export async function getRanking({
   const { data, error } = await request.order("nombre");
   if (error) fail(error);
 
-  // La vista no trae el logo: se pide aparte, por equipo.
+  // La vista no trae el logo ni el tag: se piden aparte, por equipo.
   const slugs = data.map(({ slug }) => slug!);
-  const logos =
+  const extras =
     slugs.length === 0
       ? { data: [], error: null }
-      : await supabase.from("equipos").select("slug, logo_ruta").in("slug", slugs);
-  if (logos.error) fail(logos.error);
-  const logoBySlug = new Map(logos.data.map(({ slug, logo_ruta }) => [slug, logo_ruta]));
+      : await supabase.from("equipos").select("slug, logo_ruta, tag").in("slug", slugs);
+  if (extras.error) fail(extras.error);
+  const extrasBySlug = new Map(extras.data.map((team) => [team.slug, team]));
 
   return data.map((row) => ({
     name: row.nombre,
     slug: row.slug,
-    logoUrl: logoUrl(logoBySlug.get(row.slug!)),
+    logoUrl: logoUrl(extrasBySlug.get(row.slug!)?.logo_ruta),
+    tag: extrasBySlug.get(row.slug!)?.tag ?? null,
     isDissolved: row.disuelto_en !== null,
     played: row.jugadas!,
     won: row.ganadas!,
