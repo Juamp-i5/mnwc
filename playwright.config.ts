@@ -15,6 +15,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   // El runner propio del CI es más lento que GitHub: ahí sube el límite por prueba.
   timeout: Number(process.env.E2E_TIMEOUT_MS) || 30_000,
+  expect: { timeout: Number(process.env.E2E_EXPECT_TIMEOUT_MS) || 5_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   // Las fechas se ven en la zona del navegador: una fija para que las
   // pruebas no dependan de dónde corren.

@@ -62,7 +62,12 @@ jobs:
       - run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
 
       # Solo Postgres local: no usa secretos ni el proyecto remoto.
-      - run: npx --yes "$SUPABASE_CLI" db start
+      # En el runner propio Postgres a veces no responde a tiempo al arrancar.
+      - run: |
+          npx --yes "$SUPABASE_CLI" db start || {
+            npx --yes "$SUPABASE_CLI" stop --no-backup
+            npx --yes "$SUPABASE_CLI" db start
+          }
 
       - run: npx --yes "$SUPABASE_CLI" db lint --fail-on error
 
@@ -100,6 +105,7 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '60000' || '' }}
+          E2E_EXPECT_TIMEOUT_MS: ${{ runner.environment == 'self-hosted' && '15000' || '' }}
 
       - if: always()
         run: npx --yes "$SUPABASE_CLI" stop --no-backup || true
