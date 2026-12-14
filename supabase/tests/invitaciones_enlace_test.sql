@@ -87,7 +87,7 @@ select throws_ok($$select public.unirse_con_enlace('x')$$, '42501', null,
 reset role;
 
 -- ---------------------------------------------------------------------------
--- Unirse: sin asignar, sin límite de usos
+-- Unirse: sin asignar
 -- ---------------------------------------------------------------------------
 
 -- El 5 tenía una invitación pendiente: al entrar por el enlace se cancela.
@@ -114,6 +114,76 @@ select is((select estado from public.invitaciones_equipos
 select pg_temp.como(4);
 select is((select ya_es_miembro from public.ver_enlace_invitacion((select codigo from codigos))),
   true, 'Quien ya entró lo ve al abrir el enlace');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Entradas, caducidad y límite de 20 (decidido con Carlos, 12 dic 2026)
+-- ---------------------------------------------------------------------------
+
+create function pg_temp.enlace(p_codigo text) returns bigint language sql stable as
+$$ select id from public.enlaces_invitacion_equipos where codigo = p_codigo $$;
+
+select is((select count(*) from public.entradas_enlaces_invitacion
+  where enlace_id = pg_temp.enlace((select codigo from codigos))), 2::bigint,
+  'Cada entrada queda registrada');
+select pg_temp.como(2);
+select is((select count(*) from public.entradas_enlaces_invitacion
+  where enlace_id = pg_temp.enlace((select codigo from codigos))), 2::bigint,
+  'El manager ve cuántos entraron');
+reset role;
+select pg_temp.como(3);
+select is((select count(*) from public.entradas_enlaces_invitacion), 0::bigint,
+  'Un miembro sin cargo no ve las entradas');
+reset role;
+select ok(not has_table_privilege('authenticated', 'public.entradas_enlaces_invitacion', 'insert'),
+  'Nadie registra entradas a mano');
+
+select is((select caduca_en from public.enlaces_invitacion_equipos
+  where codigo = (select codigo from codigos)), now() + interval '7 days',
+  'Sin elegir, caduca en 7 días');
+
+select pg_temp.como(1);
+select throws_ok(format('select public.crear_enlace_invitacion(%s, 3)', pg_temp.equipo()),
+  'P0001', 'Elige 1, 7 o 30 días, o sin caducidad', 'Solo 1, 7 o 30 días');
+create temp table eterno as
+select public.crear_enlace_invitacion(pg_temp.equipo(), null) as codigo;
+reset role;
+select is((select caduca_en from public.enlaces_invitacion_equipos
+  where codigo = (select codigo from eterno)), null, 'O sin caducidad');
+
+-- Caducado, ya no sirve.
+select pg_temp.como(1);
+create temp table de_un_dia as
+select public.crear_enlace_invitacion(pg_temp.equipo(), 1) as codigo;
+reset role;
+select is((select caduca_en from public.enlaces_invitacion_equipos
+  where codigo = (select codigo from de_un_dia)), now() + interval '1 day', 'Caduca en 1 día');
+update public.enlaces_invitacion_equipos
+set creado_en = now() - interval '2 days', caduca_en = now() - interval '1 day'
+where codigo = (select codigo from de_un_dia);
+select pg_temp.como(6);
+select is_empty(format('select * from public.ver_enlace_invitacion(%L)',
+  (select codigo from de_un_dia)), 'Un enlace caducado no muestra el equipo');
+select throws_ok(format('select public.unirse_con_enlace(%L)', (select codigo from de_un_dia)),
+  'P0001', 'Este enlace ya no sirve', 'Ni deja entrar');
+reset role;
+
+-- Con 20 entradas se agota.
+select pg_temp.como(1);
+create temp table lleno as
+select public.crear_enlace_invitacion(pg_temp.equipo(), 30) as codigo;
+reset role;
+insert into public.entradas_enlaces_invitacion (enlace_id, perfil_id)
+select pg_temp.enlace((select codigo from lleno)), pg_temp.u(4) from generate_series(1, 19);
+select pg_temp.como(6);
+select lives_ok(format('select public.unirse_con_enlace(%L)', (select codigo from lleno)),
+  'La entrada 20 todavía pasa');
+reset role;
+select pg_temp.como(7);
+select is_empty(format('select * from public.ver_enlace_invitacion(%L)', (select codigo from lleno)),
+  'Agotado, no muestra el equipo');
+select throws_ok(format('select public.unirse_con_enlace(%L)', (select codigo from lleno)),
+  'P0001', 'Este enlace ya se usó 20 veces', 'La 21 ya no');
 reset role;
 
 -- ---------------------------------------------------------------------------

@@ -200,17 +200,25 @@ export async function getSentInvitations(teamId: number) {
   }));
 }
 
-/** El código del enlace activo; solo lo leen el propietario y los managers. */
-export async function getInviteCode(teamId: number) {
+/**
+ * El enlace activo: código, cuándo caduca (null: nunca) y cuántos entraron.
+ * Solo lo leen el propietario y los managers.
+ */
+export async function getInviteLink(teamId: number) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("enlaces_invitacion_equipos")
-    .select("codigo")
+    .select("codigo, caduca_en, entradas_enlaces_invitacion(count)")
     .eq("equipo_id", teamId)
     .is("desactivado_en", null)
     .maybeSingle();
   if (error) fail(error);
-  return data?.codigo ?? null;
+  if (!data) return null;
+  return {
+    code: data.codigo,
+    expiresAt: data.caduca_en,
+    entries: data.entradas_enlaces_invitacion[0]?.count ?? 0,
+  };
 }
 
 /** A qué equipo lleva un enlace, o null si ya no sirve. */

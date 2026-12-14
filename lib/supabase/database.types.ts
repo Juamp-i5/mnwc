@@ -375,14 +375,14 @@ isOneToOne: true
                   ]
                 },"enlaces_invitacion_equipos": {
                   Row: {
-                    "codigo": string,"creado_en": string,"creado_por": string,"desactivado_en": string | null,"desactivado_por": string | null,"equipo_id": number,"id": number
+                    "caduca_en": string | null,"codigo": string,"creado_en": string,"creado_por": string,"desactivado_en": string | null,"desactivado_por": string | null,"equipo_id": number,"id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "codigo": string,"creado_en"?: string,"creado_por": string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id": number,"id"?: never
+                    "caduca_en"?: string | null,"codigo": string,"creado_en"?: string,"creado_por": string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id": number,"id"?: never
                   }
                   Update: {
-                    "codigo"?: string,"creado_en"?: string,"creado_por"?: string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id"?: number,"id"?: never
+                    "caduca_en"?: string | null,"codigo"?: string,"creado_en"?: string,"creado_por"?: string,"desactivado_en"?: string | null,"desactivado_por"?: string | null,"equipo_id"?: number,"id"?: never
                   }
                   Relationships: [
                     {
@@ -409,6 +409,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "estadisticas_equipos"
       referencedColumns: ["equipo_id"]
+    }
+                  ]
+                },"entradas_enlaces_invitacion": {
+                  Row: {
+                    "creado_en": string,"enlace_id": number,"id": number,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"enlace_id": number,"id"?: never,"perfil_id": string
+                  }
+                  Update: {
+                    "creado_en"?: string,"enlace_id"?: number,"id"?: never,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "entradas_enlaces_invitacion_enlace_id_fkey"
+      columns: ["enlace_id"]
+isOneToOne: false
+      referencedRelation: "enlaces_invitacion_equipos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "entradas_enlaces_invitacion_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"equipos": {
@@ -1716,7 +1742,7 @@ isOneToOne: false
 { Args: { "p_perfil_id": string }; Returns: string
                            },
 "crear_enlace_invitacion":
-{ Args: { "p_equipo_id": number }; Returns: string
+{ Args: { "p_dias"?: number,"p_equipo_id": number }; Returns: string
                            },
 "crear_equipo":
 { Args: { "p_nombre": string,"p_rol_juego"?: string,"p_slug": string,"p_tipo": string }; Returns: number
