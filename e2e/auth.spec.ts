@@ -63,7 +63,8 @@ test.describe("sin sesión", () => {
 test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
   const { page } = await newAccount();
   const username = uniqueName("jug_");
-  const field = page.getByLabel("Nombre de usuario");
+  // En /perfil, el formulario de /perfil/crear sigue en el documento, oculto.
+  const field = page.getByLabel("Nombre de usuario").filter({ visible: true });
   const header = page.getByRole("banner");
 
   await page.goto("/equipos");
