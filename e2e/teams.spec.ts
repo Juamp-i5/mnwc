@@ -1,3 +1,4 @@
+import { runInDatabase } from "./database";
 import { expect, test, text, uniqueName } from "./fixtures";
 import { expectUnread } from "./notifications";
 import { createTeam, invite, inviteSection, openEdit } from "./teams";
@@ -51,12 +52,16 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
   await openEdit(captain.page);
 
   const section = captain.page.getByRole("region", { name: "Invitar con enlace" });
+  // Se elige cuándo caduca; por defecto, en 7 días.
+  await expect(section.getByLabel("Caduca")).toHaveValue("7");
+  await section.getByLabel("Caduca").selectOption({ label: "Sin caducidad" });
   await section.getByRole("button", { name: "Crear enlace" }).click();
   const field = section.getByLabel("Enlace de invitación", { exact: true });
   await expect(field).toHaveValue(/\/invitacion\/[0-9a-f]{32}$/);
   const link = new URL(await field.inputValue()).pathname;
+  await expect(section).toContainText("Sin caducidad · 0 de 20 entradas");
 
-  // Sin límite de usos: el mismo enlace sirve para los dos.
+  // El mismo enlace sirve para los dos.
   for (const guest of [first, second]) {
     await guest.page.goto(link);
     await expect(guest.page.getByRole("heading", { name: team.name })).toBeVisible();
@@ -68,6 +73,10 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
 
   await first.page.goto(link);
   await expect(text(first.page, "Ya estás en este equipo.")).toBeVisible();
+
+  // Cuenta las entradas.
+  await captain.page.reload();
+  await expect(section).toContainText("Sin caducidad · 2 de 20 entradas");
 
   // El propietario lo ve en el roster y le da su lugar en Editar equipo.
   await captain.page.goto(team.path);
@@ -89,16 +98,30 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
     first.page.getByRole("row").filter({ hasText: first.username }),
   ).toContainText(/Jungla\s*Titular/);
 
-  // Un enlace nuevo apaga el anterior.
+  // Un enlace nuevo, que caduca en 1 día, apaga el anterior.
   await section.getByRole("button", { name: "Crear enlace nuevo" }).click();
-  await captain.page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Crear enlace nuevo" })
-    .click();
+  const dialog = captain.page.getByRole("dialog");
+  await dialog.getByLabel("Caduca").selectOption({ label: "En 1 día" });
+  await dialog.getByRole("button", { name: "Crear enlace nuevo" }).click();
   await expect(field).not.toHaveValue(new RegExp(`${link}$`));
+  await expect(section).toContainText("Caduca:");
+  await expect(section).toContainText("0 de 20 entradas");
   await late.page.goto(link);
   await expect(text(late.page, "Este enlace ya no sirve")).toBeVisible();
   await expect(late.page.getByRole("button", { name: /^Unirme/ })).toHaveCount(0);
+
+  // Pasa el día: Editar equipo dice que caducó y ya no ofrece copiarlo.
+  await runInDatabase(
+    `update public.enlaces_invitacion_equipos l
+     set creado_en = now() - interval '2 days', caduca_en = now() - interval '1 day'
+     from public.equipos e
+     where e.id = l.equipo_id and e.slug = '${team.path.split("/").pop()}'
+       and l.desactivado_en is null;`,
+  );
+  await captain.page.reload();
+  await expect(section).toContainText("Este enlace caducó. Crea uno nuevo para seguir invitando.");
+  await expect(section.getByLabel("Enlace de invitación", { exact: true })).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Desactivar enlace" })).toHaveCount(0);
 });
 
 test("contrato al fichar: público y, si sale antes, queda registrado", async ({

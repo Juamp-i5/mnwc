@@ -13,6 +13,7 @@ import {
   idSchema,
   invitationSchema,
   inviteCodeSchema,
+  inviteLinkExpirySchema,
   renameTeamSchema,
   teamSchema,
 } from "@/lib/teams/schemas";
@@ -168,7 +169,7 @@ export async function saveTeam(
   return { success: "Cambios guardados." };
 }
 
-/** Crea el enlace del equipo; si había uno, deja de servir. */
+/** Crea el enlace del equipo con su caducidad; si había uno, deja de servir. */
 export async function createInviteLink(
   _state: FormState,
   formData: FormData,
@@ -177,9 +178,14 @@ export async function createInviteLink(
   const teamId = idSchema.safeParse(formData.get("equipo_id"));
   if (!teamId.success) return { error: "El equipo no es válido." };
 
+  const days = inviteLinkExpirySchema.safeParse(formData.get("caducidad"));
+  if (!days.success) return { error: days.error.issues[0].message };
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("crear_enlace_invitacion", {
     p_equipo_id: teamId.data,
+    // null es sin caducidad; los tipos generados no lo saben porque tiene default.
+    p_dias: days.data as number,
   });
   if (error) return { error: databaseErrorMessage(error) };
 

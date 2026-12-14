@@ -19,6 +19,7 @@ import { FormSection } from "@/components/form-section";
 import { ImagePicker } from "@/components/image-upload-form";
 import { CancelInvitation } from "@/components/invitation-actions";
 import { InviteLink } from "@/components/invite-link";
+import { LocalDateTime } from "@/components/local-time";
 import { MemberTools } from "@/components/member-tools";
 import { ContractFields } from "@/components/contract-fields";
 import { MembershipFields } from "@/components/membership-fields";
@@ -35,20 +36,41 @@ import { getServers } from "@/lib/servers";
 import { TEAM_FOCUS } from "@/lib/teams/details";
 import { contractTerms } from "@/lib/teams/contracts";
 import { formatMembership } from "@/lib/teams/format";
+import { inviteLinkProblem } from "@/lib/teams/invite-link";
 import { LOGO_BUCKET, LOGO_MAX_BYTES } from "@/lib/teams/logo";
 import { describeTitles } from "@/lib/teams/positions";
 import {
-  getInviteCode,
+  getInviteLink,
   getSentInvitations,
   getTeam,
 } from "@/lib/teams/queries";
-import { ROSTER_TYPES } from "@/lib/teams/schemas";
+import {
+  INVITE_LINK_EXPIRY_OPTIONS,
+  INVITE_LINK_MAX_ENTRIES,
+  ROSTER_TYPES,
+} from "@/lib/teams/schemas";
 import { getTeamApplications } from "@/lib/transfers/queries";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ slug: string }>;
 type Team = NonNullable<Awaited<ReturnType<typeof getTeam>>>;
+
+/** Cuándo caduca el enlace que se crea; 7 días por defecto. */
+function ExpiryField({ id }: { id: string }) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>Caduca</Label>
+      <Select id={id} name="caducidad" defaultValue="7">
+        {INVITE_LINK_EXPIRY_OPTIONS.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -87,13 +109,15 @@ async function ManagerTools({
   members: Team["members"];
   me: Team["members"][number];
 }) {
-  const [invitations, servers, inviteCode, applications] = await Promise.all([
+  const [invitations, servers, inviteLink, applications] = await Promise.all([
     getSentInvitations(team.id),
     getServers(),
-    getInviteCode(team.id),
+    getInviteLink(team.id),
     getTeamApplications(team.id),
   ]);
   const teamField = { equipo_id: team.id };
+  // Después de leer la sesión y la base: la hora no se fija al compilar.
+  const linkProblem = inviteLink && inviteLinkProblem(inviteLink, new Date());
 
   return (
     <>
@@ -300,11 +324,27 @@ async function ManagerTools({
       <FormSection
         id="invitar-enlace"
         title="Invitar con enlace"
-        description="Compártelo donde quieras: sirve para todos los que lo abran. Entran «Sin asignar» y tú o un manager les dan tipo y rol."
+        description={`Compártelo donde quieras: sirve para ${INVITE_LINK_MAX_ENTRIES} entradas. Entran «Sin asignar» y tú o un manager les dan tipo y rol.`}
       >
-        {inviteCode ? (
+        {inviteLink ? (
           <>
-            <InviteLink path={`/invitacion/${inviteCode}`} />
+            {linkProblem ? (
+              <p role="status" className="text-sm font-medium">
+                {linkProblem}
+              </p>
+            ) : (
+              <InviteLink path={`/invitacion/${inviteLink.code}`} />
+            )}
+            <p className="text-sm text-muted-foreground">
+              {inviteLink.expiresAt ? (
+                <>
+                  Caduca: <LocalDateTime iso={inviteLink.expiresAt} />
+                </>
+              ) : (
+                "Sin caducidad"
+              )}{" "}
+              · {inviteLink.entries} de {INVITE_LINK_MAX_ENTRIES} entradas
+            </p>
             <div className="flex flex-wrap gap-2">
               <ConfirmDialog
                 action={createInviteLink}
@@ -313,15 +353,19 @@ async function ManagerTools({
                 title="¿Crear un enlace nuevo?"
                 description="El enlace de ahora dejará de servir. Quienes ya entraron se quedan en el equipo."
                 confirmLabel="Crear enlace nuevo"
-              />
-              <ConfirmDialog
-                action={disableInviteLink}
-                fields={teamField}
-                label="Desactivar enlace"
-                title="¿Desactivar el enlace?"
-                description="Nadie más podrá entrar con él. Quienes ya entraron se quedan en el equipo."
-                confirmLabel="Desactivar enlace"
-              />
+              >
+                <ExpiryField id="caducidad_nuevo" />
+              </ConfirmDialog>
+              {!linkProblem && (
+                <ConfirmDialog
+                  action={disableInviteLink}
+                  fields={teamField}
+                  label="Desactivar enlace"
+                  title="¿Desactivar el enlace?"
+                  description="Nadie más podrá entrar con él. Quienes ya entraron se quedan en el equipo."
+                  confirmLabel="Desactivar enlace"
+                />
+              )}
             </div>
           </>
         ) : (
@@ -330,6 +374,7 @@ async function ManagerTools({
             <p className="text-sm text-muted-foreground">
               Tu equipo no tiene un enlace activo.
             </p>
+            <ExpiryField id="caducidad" />
           </ActionForm>
         )}
       </FormSection>

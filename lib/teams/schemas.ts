@@ -68,6 +68,23 @@ export const renameTeamSchema = z.object({ equipo_id: idSchema, nombre: teamName
 // Igual que enlaces_invitacion_equipos_codigo_ck.
 export const inviteCodeSchema = z.string().regex(/^[0-9a-f]{32}$/);
 
+/** Entradas por enlace (decidido con Carlos, 12 dic 2026); la base lo exige. */
+export const INVITE_LINK_MAX_ENTRIES = 20;
+
+/** Cuándo caduca un enlace; supuesto: estas opciones, 7 días por defecto. */
+export const INVITE_LINK_EXPIRY_OPTIONS = [
+  { value: "1", label: "En 1 día" },
+  { value: "7", label: "En 7 días" },
+  { value: "30", label: "En 30 días" },
+  { value: "nunca", label: "Sin caducidad" },
+] as const;
+
+/** Los días hasta que caduca, o null si no caduca. Como crear_enlace_invitacion. */
+export const inviteLinkExpirySchema = z
+  .enum(["1", "7", "30", "nunca"], { error: "Elige 1, 7 o 30 días, o sin caducidad." })
+  .nullable()
+  .transform((value) => (value === null ? 7 : value === "nunca" ? null : Number(value)));
+
 // Un campo vacío envía "": no hay contrato de ese tipo.
 const empty = (value: unknown) => (value === "" ? null : value);
 

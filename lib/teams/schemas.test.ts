@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   invitationSchema,
+  inviteLinkExpirySchema,
   memberRoleSchema,
   renameTeamSchema,
   teamSchema,
@@ -129,4 +130,25 @@ describe("memberRoleSchema", () => {
       expect(result.success).toBe(false);
     },
   );
+});
+
+describe("inviteLinkExpirySchema", () => {
+  it.each([
+    ["1", 1],
+    ["7", 7],
+    ["30", 30],
+    ["nunca", null],
+  ])("%s son %s días", (value, days) => {
+    expect(inviteLinkExpirySchema.parse(value)).toBe(days);
+  });
+
+  it("sin elegir son 7 días", () => {
+    expect(inviteLinkExpirySchema.parse(null)).toBe(7);
+  });
+
+  it.each(["3", "0", "-1", "siempre"])("rechaza %j", (value) => {
+    expect(inviteLinkExpirySchema.safeParse(value).error?.issues[0].message).toBe(
+      "Elige 1, 7 o 30 días, o sin caducidad.",
+    );
+  });
 });

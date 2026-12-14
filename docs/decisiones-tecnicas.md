@@ -138,7 +138,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 ## Invitaciones por enlace (decidido con Carlos, 1 dic 2026)
 
-- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`), sin elegir tipo ni rol. Sirve para 20 entradas como máximo y quien lo crea elige cuándo caduca (decidido con Carlos, 12 dic 2026). Supuesto: 1 día, 7 días, 30 días o sin caducidad; 7 días por defecto.
+- El propietario o un manager crean en "Administrar equipo" un enlace que se comparte (`/invitacion/<código>`), sin elegir tipo ni rol. Sirve para 20 entradas como máximo y quien lo crea elige cuándo caduca (decidido con Carlos, 12 dic 2026). Supuesto: 1 día, 7 días, 30 días o sin caducidad; 7 días por defecto. Cada entrada queda registrada (`entradas_enlaces_invitacion`) y se cuentan; supuestos: quien entra, sale y vuelve con el mismo enlace cuenta dos veces, y los enlaces creados antes de la regla quedan sin caducidad y cuentan desde el 14 dic 2026.
 - Quien entra con él queda **sin asignar** y ve lo mismo que cualquier miembro (chat, calendario, disponibilidad); Carlos prefirió el límite de 20 entradas a restringirle el acceso. Está en el equipo, pero no cuenta como titular ni suplente (inscripciones, cuentas por servidor ni rango) hasta que el propietario o un manager le asignen tipo y rol.
 - Supuestos: hay uno activo por equipo y crear otro desactiva el anterior; también se puede desactivar. La invitación por nombre de usuario se queda; si alguien con una invitación pendiente entra por el enlace, la invitación se cancela. Por ahora no se avisa al propietario cuando alguien entra: lo ve en el roster.
 
