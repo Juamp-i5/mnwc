@@ -42,7 +42,7 @@ test.describe("sin sesión", () => {
     await page.getByRole("button", { name: "Continuar con Discord" }).click();
     await page.waitForURL("**/auth/v1/authorize**");
     expect(new URL(page.url()).searchParams.get("redirect_to")).toBe(
-      `${baseURL}/auth/callback?next=%2Fperfil`,
+      `${baseURL}/auth/callback?next=%2F`,
     );
   });
 
@@ -78,7 +78,8 @@ test("crear el perfil, cambiar el nombre y salir", async ({ newAccount }) => {
 
   await field.fill(username);
   await field.press("Enter");
-  await expect(page).toHaveURL("/perfil");
+  await expect(page).toHaveURL("/");
+  await page.goto("/perfil");
   await expect(header).toContainText(username);
 
   await field.fill(`${username}x`);

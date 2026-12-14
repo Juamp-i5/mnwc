@@ -47,6 +47,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 ## Login (aprobado 23 nov 2026)
 
 - Entrar con Discord y Google (proveedores integrados de Supabase), sin correo y contraseña. Facebook después.
+- Al entrar se vuelve a la página de la que venía; si no había, al inicio, no a Editar perfil (decidido por Juamp, 14 dic 2026).
 - Riot = cuenta vinculada, no método de login al inicio.
 - Prototipo con clave personal de Riot; verificación de Riot ID con ícono de invocador. El navegador comprueba solo a los 6 minutos, desde cualquier página del sitio, y reintenta una vez un minuto después; el jugador deja el ícono puesto hasta que se le avisa si quedó vinculada o no. Con el sitio cerrado no se comprueba y vence a los 10 minutos. 30 segundos de espera entre búsquedas (24 nov 2026).
 - Con el prototipo, solicitar clave de producción + RSO en el Developer Portal.
@@ -118,8 +119,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 
 - El correo del perfil es el de la cuenta: el de Google o Discord con que entró. Se ve en Editar perfil, con el proveedor del que viene; no se escribe a mano.
 - Es privado: solo lo ven el jugador y los admins (en los tickets de soporte, con `correo_de_perfil`).
-- También sirve para entrar: en "Entrar" se pide un enlace a ese correo y abre la misma cuenta. Supuesto: solo para cuentas que ya existen (`shouldCreateUser: false`); las nuevas se crean con Google o Discord. El mensaje es el mismo exista o no la cuenta.
-- Producción: hay que activar el inicio por correo en Supabase (Authentication → Providers → Email), poner el dominio en las URL de redirección y configurar un servicio de envío (SMTP propio): el que trae Supabase solo manda unos pocos correos por hora. Se apaga solo el registro por correo (`[auth.email] enable_signup = false` y su ajuste en el panel), no el registro general, que también bloquearía las cuentas nuevas de Google y Discord; se comprueba que `signUp` con contraseña falla (decidido con Carlos, 12 dic 2026).
+- No sirve para entrar: solo se entra con Discord o Google. El inicio con un enlace al correo se quitó (decidido por Juamp, 14 dic 2026); el proveedor Email de Supabase no se activa en producción.
 
 ## Contratos al fichar (decidido con Carlos, 1 dic 2026)
 

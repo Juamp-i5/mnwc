@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
-  const next = getSafeRedirectPath(searchParams.get("next"), origin, "/perfil");
+  const next = getSafeRedirectPath(searchParams.get("next"), origin, "/");
 
   if (searchParams.get("error") === "access_denied") {
     redirect("/auth/error?motivo=acceso_denegado");
