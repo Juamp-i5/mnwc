@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountPop } from "@/components/ui/count-pop";
 import { cancelRegistration, releasePlayer } from "@/app/torneos/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -107,7 +108,8 @@ export async function RegistrationList({
   return (
     <section aria-labelledby="inscritos" className="grid gap-3">
       <h2 id="inscritos" className="text-xl font-semibold">
-        Equipos inscritos ({registrations.length} de {capacity})
+        Equipos inscritos (
+        <CountPop value={registrations.length} memoryKey={`inscritos:${id}`} /> de {capacity})
       </h2>
       {registrations.length === 0 ? (
         <p className="text-muted-foreground">No hay equipos inscritos.</p>

@@ -90,8 +90,7 @@ Patrones en uso:
 - **Menús:** abren desde el botón que los dispara (escala de 95 % y fundido, 150 ms) y cierran más rápido. Con más de seis opciones se agrupan con separadores (ley de Hick).
 - **Tarjetas de lista:** toda la tarjeta es el enlace (ley de Fitts) y, al pasar el mouse o con el foco, cambia su borde.
 - **Diálogos:** el fondo se oscurece y se desenfoca para dejar solo la decisión a la vista.
-- **Números que suben** (avisos sin leer): si el número creció desde la última página que viste, entra con un pequeño salto de escala; si no cambió, no se anima.
-- **Confeti:** solo en momentos grandes (hoy, al aceptar una invitación a un equipo), una ráfaga corta con los colores del tema; con movimiento reducido no aparece.
+- **Números que cambian** (`CountPop`: equipos inscritos de un torneo frente a su cupo, avisos sin leer): si el número cambió desde la última vez que se vio en esta pestaña, o mientras la página está abierta, da un pequeño salto de escala (300 ms); la primera vez y si no cambió, no se anima. Con movimiento reducido aparece con un fundido.
 - **Respuesta en menos de 400 ms:** todo botón cambia a «Enviando…» al instante; donde no hay riesgo (marcar avisos como leídos) la interfaz se actualiza antes de que responda el servidor.
 - **Objetivos táctiles:** 40 px como mínimo para los controles frecuentes, aunque el dibujo sea más chico.
 
