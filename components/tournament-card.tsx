@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountPop } from "@/components/ui/count-pop";
 import { TournamentDate } from "@/components/tournament-date";
 import { formatEntryFee, formatPrizePool } from "@/lib/tournaments/format";
 import { type Tournament } from "@/lib/tournaments/queries";
@@ -31,13 +32,10 @@ export function TournamentCard({
         Empieza el <TournamentDate iso={tournament.startsAt} />
       </p>
       <p className="text-sm text-muted-foreground">
-        {[
-          FORMATS[tournament.format],
-          tournament.region,
-          `${tournament.registered} de ${tournament.capacity} equipos`,
-          formatEntryFee(tournament.entryFee),
-          formatPrizePool(tournament.pool),
-        ].join(" · ")}
+        {FORMATS[tournament.format]} · {tournament.region} ·{" "}
+        <CountPop value={tournament.registered} memoryKey={`inscritos:${tournament.id}`} /> de{" "}
+        {tournament.capacity} equipos · {formatEntryFee(tournament.entryFee)} ·{" "}
+        {formatPrizePool(tournament.pool)}
       </p>
     </li>
   );

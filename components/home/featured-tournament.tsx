@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TournamentDate } from "@/components/tournament-date";
+import { CountPop } from "@/components/ui/count-pop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { home } from "@/lib/site-content";
@@ -111,7 +112,8 @@ export async function FeaturedTournament() {
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Equipos inscritos</span>
             <span className="font-semibold">
-              {tournament.registered} de {tournament.capacity}
+              <CountPop value={tournament.registered} memoryKey={`inscritos:${tournament.id}`} /> de{" "}
+              {tournament.capacity}
             </span>
           </div>
           <div aria-hidden className="h-1.5 rounded-full bg-secondary">
