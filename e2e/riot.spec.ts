@@ -141,6 +141,39 @@ test("el rango se guarda con LP, se actualiza y sale en el ladder", async ({
      where puuid = '${account.puuid}'`,
   );
   await player.page.reload();
+
+  const oneMinuteLater = () =>
+    runInDatabase(
+      `update public.cuentas_riot set rango_pedido_en = rango_pedido_en - interval '1 minute'
+       where puuid = '${account.puuid}'`,
+    );
+
+  // Si Riot está saturado (429), el turno no se devuelve: reintentar lo satura más.
+  await setAccount({ ...account, status: 429 });
+  await refresh.click();
+  await expect(linked).toContainText(
+    "Riot recibió demasiadas consultas. Puedes volver a pedirlo en 10 minutos.",
+  );
+  await oneMinuteLater();
+  await player.page.reload();
+  await refresh.click();
+  await expect(linked).toContainText("Ya se actualizó hace poco.");
+  await runInDatabase(
+    `update public.cuentas_riot set rango_pedido_en = now() - interval '11 minutes'
+     where puuid = '${account.puuid}'`,
+  );
+  await player.page.reload();
+
+  // Si Riot falla de otro modo, el turno se devuelve con un minuto de espera.
+  await setAccount({ ...account, status: 503 });
+  await refresh.click();
+  await expect(linked).toContainText("No se pudo consultar a Riot.");
+  await setAccount({ ...account, entries: solo("DIAMOND", "IV", 10, 20, 10) });
+  await player.page.reload();
+  await refresh.click();
+  await expect(linked).toContainText("Ya se actualizó hace poco.");
+  await oneMinuteLater();
+  await player.page.reload();
   await refresh.click();
   await expect(linked).toContainText("Diamante IV");
   await expect(linked).toContainText("10 LP");

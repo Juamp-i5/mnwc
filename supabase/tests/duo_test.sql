@@ -100,7 +100,28 @@ select lives_ok(format('select public.postular_duo(%s, null)', pg_temp.anuncio()
 select is((select count(*)::int from public.postulaciones_duo), 1, 'Solo ve la suya');
 select is_empty(format('select * from public.contacto_duo(%s)', current_setting('duo.p2')),
   'No ve el contacto de otros');
+-- Retirarse y volver a postularse el mismo día no vuelve a avisar.
+select lives_ok(format('select public.retirar_postulacion_duo(%s)', pg_temp.postulacion(3)),
+  'El 3 retira su postulación');
+select lives_ok(format('select public.postular_duo(%s, null)', pg_temp.anuncio()),
+  'Y se vuelve a postular');
 reset role;
+select is((select count(*)::int from public.notificaciones
+  where perfil_id = pg_temp.u(1) and postulacion_duo_id = pg_temp.postulacion(3)),
+  1, 'El mismo día se avisa una sola vez por postulación');
+
+-- Si el aviso fue otro día, sí avisa.
+update public.notificaciones set creado_en = now() - interval '1 day'
+where postulacion_duo_id = pg_temp.postulacion(3);
+select pg_temp.como(3);
+select lives_ok(format('select public.retirar_postulacion_duo(%s)', pg_temp.postulacion(3)),
+  'El 3 se retira otra vez');
+select lives_ok(format('select public.postular_duo(%s, null)', pg_temp.anuncio()),
+  'Y vuelve al día siguiente');
+reset role;
+select is((select count(*)::int from public.notificaciones
+  where perfil_id = pg_temp.u(1) and postulacion_duo_id = pg_temp.postulacion(3)),
+  2, 'Otro día sí vuelve a avisar');
 
 -- ---------------------------------------------------------------------------
 -- Responder

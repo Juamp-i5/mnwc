@@ -317,14 +317,14 @@ isOneToOne: true
                   ]
                 },"cuentas_riot": {
                   Row: {
-                    "actualizado_en": string,"creado_en": string,"creado_por": string,"derrotas": number | null,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"partidas_recientes": NonNullable<Json>,"perfil_id": string | null,"puntos_liga": number | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"region": string,"verificada_en": string | null,"victorias": number | null
+                    "actualizado_en": string,"creado_en": string,"creado_por": string,"derrotas": number | null,"etiqueta": string,"id": number,"metodo_verificacion": string | null,"nombre_juego": string,"partidas_recientes": NonNullable<Json>,"perfil_id": string | null,"puntos_liga": number | null,"puuid": string,"rango_actualizado_en": string | null,"rango_id": number | null,"rango_pedido_en": string | null,"region": string,"verificada_en": string | null,"victorias": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"derrotas"?: number | null,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region": string,"verificada_en"?: string | null,"victorias"?: number | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por": string,"derrotas"?: number | null,"etiqueta": string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego": string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid": string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"rango_pedido_en"?: string | null,"region": string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Update: {
-                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"derrotas"?: number | null,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"region"?: string,"verificada_en"?: string | null,"victorias"?: number | null
+                    "actualizado_en"?: string,"creado_en"?: string,"creado_por"?: string,"derrotas"?: number | null,"etiqueta"?: string,"id"?: never,"metodo_verificacion"?: string | null,"nombre_juego"?: string,"partidas_recientes"?: NonNullable<Json>,"perfil_id"?: string | null,"puntos_liga"?: number | null,"puuid"?: string,"rango_actualizado_en"?: string | null,"rango_id"?: number | null,"rango_pedido_en"?: string | null,"region"?: string,"verificada_en"?: string | null,"victorias"?: number | null
                   }
                   Relationships: [
                     {
@@ -1596,6 +1596,11 @@ isOneToOne: false
 "anular_premio":
 { Args: { "p_motivo": string,"p_pago_id": number }; Returns: undefined
                            },
+"apartar_actualizacion_rango":
+{ Args: { "p_cuenta_id": number,"p_perfil_id": string }; Returns: {
+              "pedido_en": string,"puuid": string,"region": string
+            }[]
+                           },
 "apelar_partido":
 { Args: { "p_descripcion": string,"p_partido_id": number,"p_tipo": string }; Returns: number
                            },
@@ -1686,6 +1691,9 @@ isOneToOne: false
                            },
 "desvincular_cuenta_riot":
 { Args: { "p_cuenta_id": number }; Returns: undefined
+                           },
+"devolver_actualizacion_rango":
+{ Args: { "p_cuenta_id": number,"p_pedido_en": string }; Returns: undefined
                            },
 "disolver_equipo":
 { Args: { "p_equipo_id": number }; Returns: undefined

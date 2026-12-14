@@ -1,13 +1,8 @@
 // Ladder de SoloQ: rangos oficiales de Riot, sin MMR propio.
 import { RECENT_MATCHES } from "@/lib/riot/api";
 
-/** Cada cuánto puede un jugador pedir su rango: cuida el límite de la clave de Riot. */
+/** Cada cuánto puede un jugador pedir su rango; la base lo hace cumplir (apartar_actualizacion_rango). */
 export const RANK_REFRESH_MINUTES = 10;
-
-export function canRefreshRank(updatedAt: string | null, now: Date): boolean {
-  if (!updatedAt) return true;
-  return now.getTime() - new Date(updatedAt).getTime() >= RANK_REFRESH_MINUTES * 60_000;
-}
 
 /** Porcentaje de victorias, redondeado; null sin partidas. */
 export function winRate(wins: number | null, losses: number | null): number | null {
