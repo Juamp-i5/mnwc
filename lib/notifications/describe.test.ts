@@ -153,6 +153,31 @@ describe("describeNotification del buscador de duo", () => {
   });
 });
 
+describe("describeNotification de postulaciones de fichajes", () => {
+  it.each([
+    ["fichaje_postulacion", "Ana se postuló a Lobos como Jungla."],
+    ["fichaje_aceptada", "Lobos aceptó tu postulación. Ya estás en el equipo."],
+    ["fichaje_rechazada", "Lobos rechazó tu postulación."],
+  ] as const)("%s", (type, text) => {
+    expect(
+      describeNotification({
+        type,
+        application: { player: "Ana", team: "Lobos", role: "jungla" },
+        ref: "lobos",
+      }),
+    ).toEqual({ text, status: null });
+  });
+
+  it("sin la postulación, un texto general", () => {
+    expect(describeNotification({ type: "fichaje_postulacion", application: null }).text).toBe(
+      "Alguien se postuló a uno de tus equipos.",
+    );
+    expect(describeNotification({ type: "fichaje_rechazada", application: null }).text).toBe(
+      "Rechazaron una de tus postulaciones.",
+    );
+  });
+});
+
 describe("describeNotification de soporte", () => {
   it.each([
     ["ticket_nuevo", "Nuevo ticket de soporte: «No carga el torneo»."],
@@ -172,11 +197,11 @@ describe("describeNotification de soporte", () => {
 });
 
 describe("REF_PATTERN", () => {
-  it.each(["copa", "copa-lan-2", "3", "copa/partidos/7"])("acepta %s", (ref) => {
+  it.each(["copa", "copa-lan-2", "3", "copa/partidos/7", "lobos/editar"])("acepta %s", (ref) => {
     expect(REF_PATTERN.test(ref)).toBe(true);
   });
 
-  it.each(["", "Copa", "copa/partidos/0", "copa/otra/7", "//evil.com", "copa/partidos/7/x"])(
+  it.each(["", "Copa", "copa/partidos/0", "copa/otra/7", "//evil.com", "copa/partidos/7/x", "lobos/editar/x"])(
     "rechaza %s",
     (ref) => {
       expect(REF_PATTERN.test(ref)).toBe(false);
@@ -201,6 +226,9 @@ describe("notificationHref", () => {
     ["duo_aceptada", undefined, "/duo"],
     ["ticket_respondido", "4", "/soporte/4"],
     ["ticket_nuevo", undefined, "/soporte"],
+    ["fichaje_postulacion", "lobos/editar", "/equipos/lobos/editar"],
+    ["fichaje_aceptada", "lobos", "/equipos/lobos"],
+    ["fichaje_rechazada", undefined, "/fichajes"],
   ] as const)("%s con %s lleva a %s", (type, ref, expected) => {
     expect(notificationHref(type, ref)).toBe(expected);
   });

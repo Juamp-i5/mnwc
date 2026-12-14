@@ -234,6 +234,7 @@ Las filas vacías del doc significan "se acepta la propuesta" o "aún sin respue
 - Para fichar, el equipo lo invita desde su ficha como cualquier invitación, ahora con una nota opcional; el jugador la acepta o la rechaza en "Equipos".
 - Secciones separadas (2 dic 2026, pedido de Carlos): barra lateral con «Equipos» y «Jugadores», cada una con su propio botón para publicar. «Crear anuncio» lleva a `/fichajes/anuncio` (anuncio del equipo) y «Publicar mi ficha» a `/fichajes/ficha`; las dos piden sesión.
 - Campeones recientes y winrate: hechos el 2 dic 2026 (ver "Ladder de SoloQ y verificación de cuentas").
+- Postulaciones (14 dic 2026, pedido de Juamp): cada rol del anuncio tiene «Postularme», con una nota opcional. Le avisa al propietario y a los managers, que la aceptan (eligiendo tipo y rol; el coach se propone como staff) o la rechazan en Editar equipo. El jugador la ve y la retira en Mis equipos. Una pendiente por jugador y equipo; se cierra sola si entra por otra vía, si el equipo retira el anuncio o se disuelve. Supuestos por confirmar con Carlos: al aceptar entra directo, sin contrato ni segundo paso; tras un rechazo espera 7 días para volver a postularse a ese equipo.
 
 ## Brackets (decidido 26 nov 2026)
 

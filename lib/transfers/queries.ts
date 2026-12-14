@@ -196,3 +196,46 @@ export async function getMyListing(userId: string) {
     }
   );
 }
+
+/** Las postulaciones pendientes del jugador, para Fichajes y Mis equipos. */
+export async function getMyApplications(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("postulaciones_equipos")
+    .select("id, equipo_id, rol, creado_en, equipos(nombre, slug)")
+    .eq("perfil_id", userId)
+    .eq("estado", "pendiente")
+    .order("id", { ascending: false });
+  if (error) fail(error);
+  return data.map((row) => ({
+    id: row.id,
+    teamId: row.equipo_id,
+    role: row.rol as TransferRole,
+    createdAt: row.creado_en,
+    team: { name: row.equipos.nombre, slug: row.equipos.slug },
+  }));
+}
+
+/** Las pendientes de un equipo; la RLS solo se las da a quien lo administra. */
+export async function getTeamApplications(teamId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("postulaciones_equipos")
+    .select(
+      "id, rol, nota, creado_en, perfiles!postulaciones_equipos_perfil_id_fkey(nombre_usuario, avatar_ruta)",
+    )
+    .eq("equipo_id", teamId)
+    .eq("estado", "pendiente")
+    .order("id");
+  if (error) fail(error);
+  return data.map((row) => ({
+    id: row.id,
+    role: row.rol as TransferRole,
+    note: row.nota,
+    createdAt: row.creado_en,
+    username: row.perfiles.nombre_usuario,
+    avatarUrl:
+      row.perfiles.avatar_ruta &&
+      supabase.storage.from(AVATAR_BUCKET).getPublicUrl(row.perfiles.avatar_ruta).data.publicUrl,
+  }));
+}

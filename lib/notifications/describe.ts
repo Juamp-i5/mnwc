@@ -1,5 +1,6 @@
 import { formatCompactDateTime } from "@/lib/tournaments/dates";
 import { formatMoney } from "@/lib/tournaments/format";
+import { TRANSFER_ROLES, type TransferRole } from "@/lib/transfers/options";
 
 const HREFS = {
   riot_vinculada: "/perfil/riot",
@@ -23,6 +24,9 @@ const HREFS = {
   ticket_nuevo: "/soporte",
   ticket_respondido: "/soporte",
   ticket_cerrado: "/soporte",
+  fichaje_postulacion: "/equipos",
+  fichaje_aceptada: "/equipos",
+  fichaje_rechazada: "/fichajes",
 } as const;
 
 export type NotificationType = keyof typeof HREFS;
@@ -30,10 +34,11 @@ export type NotificationType = keyof typeof HREFS;
 export const NOTIFICATION_TYPES = Object.keys(HREFS) as NotificationType[];
 
 /**
- * Lo que sigue a la ruta base: el slug del torneo, el id de la scrim o
- * "<slug>/partidos/<id>". Llega del navegador, así que se valida.
+ * Lo que sigue a la ruta base: el slug del torneo o del equipo, el id de la
+ * scrim, "<slug>/partidos/<id>" o "<slug>/editar". Llega del navegador, así
+ * que se valida.
  */
-export const REF_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*(\/partidos\/[1-9]\d*)?$/;
+export const REF_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*(\/partidos\/[1-9]\d*|\/editar)?$/;
 
 /** Dónde se atiende. */
 export function notificationHref(type: NotificationType, ref?: string) {
@@ -125,6 +130,36 @@ export function isTicketNotification(type: NotificationType): type is TicketNoti
   return type.startsWith("ticket_");
 }
 
+export type TransferNotificationType = Extract<NotificationType, `fichaje_${string}`>;
+
+type Application = { player: string; team: string; role: TransferRole };
+
+/** application: null si ya no se puede ver la postulación. */
+const TRANSFER_TEXTS = {
+  fichaje_postulacion: {
+    text: ({ player, team, role }: Application) =>
+      `${player} se postuló a ${team} como ${TRANSFER_ROLES[role]}.`,
+    fallback: "Alguien se postuló a uno de tus equipos.",
+  },
+  fichaje_aceptada: {
+    text: ({ team }: Application) => `${team} aceptó tu postulación. Ya estás en el equipo.`,
+    fallback: "Aceptaron una de tus postulaciones.",
+  },
+  fichaje_rechazada: {
+    text: ({ team }: Application) => `${team} rechazó tu postulación.`,
+    fallback: "Rechazaron una de tus postulaciones.",
+  },
+} satisfies Record<
+  TransferNotificationType,
+  { text: (application: Application) => string; fallback: string }
+>;
+
+export function isTransferNotification(
+  type: NotificationType,
+): type is TransferNotificationType {
+  return type.startsWith("fichaje_");
+}
+
 export type MatchNotificationType = Exclude<
   NotificationType,
   | ScrimNotificationType
@@ -135,6 +170,7 @@ export type MatchNotificationType = Exclude<
   | "premio_pagado"
   | DuoNotificationType
   | TicketNotificationType
+  | TransferNotificationType
 >;
 
 const MATCH_TEXTS = {
@@ -217,6 +253,7 @@ export type NotificationContent =
       ref?: string;
     }
   | { type: DuoNotificationType; player: string | null }
+  | { type: TransferNotificationType; application: Application | null; ref?: string }
   | { type: TicketNotificationType; subject: string | null; ref?: string }
   // prize es null si ya no puede ver el pago.
   | {
@@ -266,6 +303,15 @@ export function describeNotification(
     case "duo_rechazada": {
       const { text, fallback } = DUO_TEXTS[content.type];
       return { text: content.player ? text(content.player) : fallback, status: null };
+    }
+    case "fichaje_postulacion":
+    case "fichaje_aceptada":
+    case "fichaje_rechazada": {
+      const { text, fallback } = TRANSFER_TEXTS[content.type];
+      return {
+        text: content.application ? text(content.application) : fallback,
+        status: null,
+      };
     }
     case "ticket_nuevo":
     case "ticket_respondido":

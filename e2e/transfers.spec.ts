@@ -72,6 +72,71 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   await expect(player.page.getByRole("main")).toContainText("«Vimos tu ficha, ¿te unes?»");
 });
 
+test("un jugador se postula a un rol del anuncio y el equipo lo acepta", async ({
+  newPlayer,
+}) => {
+  const owner = await newPlayer();
+  const team = await createTeam(owner.page);
+  const player = await newPlayer();
+
+  await owner.page.goto("/fichajes/anuncio");
+  const ad = owner.page.getByRole("region", { name: `Busco jugadores: ${team.name}` });
+  await pick(ad, "Roles que buscan", "Jungla");
+  await pick(ad, "Roles que buscan", "Coach");
+  await ad.getByRole("textbox", { name: "Descripción" }).fill("Buscamos jungla y coach.");
+  await ad.getByRole("button", { name: "Publicar anuncio" }).click();
+  await expect(ad.getByText("Anuncio publicado.")).toBeVisible();
+
+  // El propietario no se postula a su propio equipo.
+  await owner.page.goto("/fichajes?rol=jungla");
+  const ownTeams = owner.page.getByRole("region", { name: "Equipos que buscan" });
+  const ownCard = ownTeams.getByRole("listitem").filter({ hasText: team.name }).first();
+  await expect(ownCard.getByRole("button", { name: /^Postularme/ })).toHaveCount(0);
+
+  // El jugador se postula como Jungla, con una nota.
+  await player.page.goto("/fichajes?rol=jungla");
+  const teams = player.page.getByRole("region", { name: "Equipos que buscan" });
+  const card = teams.getByRole("listitem").filter({ hasText: team.name }).first();
+  const apply = `Postularme a ${team.name} como Jungla`;
+  await card.getByRole("button", { name: apply }).click();
+  const dialog = player.page.getByRole("dialog", { name: apply });
+  await dialog
+    .getByRole("textbox", { name: "Nota para el equipo (opcional)" })
+    .fill("Main jungla, juego de noche.");
+  await dialog.getByRole("button", { name: "Enviar postulación" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByText("Te postulaste a este rol.")).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: `Postularme a ${team.name} como Coach` }),
+  ).toHaveCount(0);
+
+  // Mis equipos la muestra pendiente.
+  await player.page.goto("/equipos");
+  const mine = player.page.getByRole("region", { name: "Tus postulaciones" });
+  await expect(mine).toContainText(`${team.name} · Jungla · esperando respuesta`);
+
+  // Al propietario le llega el aviso, que lo lleva a Editar equipo.
+  await owner.page.goto("/notificaciones");
+  await owner.page
+    .getByRole("button", { name: `${player.username} se postuló a ${team.name} como Jungla.` })
+    .click();
+  await expect(owner.page).toHaveURL(`${team.path}/editar`);
+  const applications = owner.page.getByRole("region", { name: "Postulaciones" });
+  await expect(applications).toContainText("Main jungla, juego de noche.");
+  await expect(applications.getByRole("combobox", { name: "Rol de juego" })).toHaveValue("jungla");
+  await applications.getByRole("combobox", { name: "Tipo" }).selectOption("suplente");
+  await applications.getByRole("button", { name: `Aceptar a ${player.username}` }).click();
+  await expect(applications).toBeHidden();
+  await expect(owner.page.getByRole("region", { name: "Miembros" })).toContainText(
+    player.username,
+  );
+
+  // El jugador ya está en el equipo, como suplente de jungla.
+  await player.page.goto("/equipos");
+  await expect(player.page.getByRole("region", { name: "Tus postulaciones" })).toBeHidden();
+  await expect(player.page.getByRole("region", { name: "Equipos" })).toContainText(team.name);
+});
+
 test("fichajes es accesible", async ({ page }) => {
   await checkAccessibility(page, "/fichajes");
   await page.setViewportSize({ width: 1280, height: 720 });

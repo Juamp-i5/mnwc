@@ -54,6 +54,9 @@ const teamName = z
   .min(3, NAME_MESSAGE)
   .max(40, NAME_MESSAGE);
 
+/** Tipo y rol de juego, con el rol obligatorio salvo en staff. */
+export const membershipSchema = z.object(membership).refine(hasRequiredRole, roleError);
+
 export const teamSchema = z
   .object({ nombre: teamName, ...membership })
   .refine(hasRequiredRole, roleError);

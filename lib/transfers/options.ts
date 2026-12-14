@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { LANGUAGE_CODES } from "@/lib/profile/details";
 import { isServerCode, type ServerCode } from "@/lib/riot/servers";
-import { idSchema } from "@/lib/teams/schemas";
+import {
+  GAME_ROLES,
+  idSchema,
+  membershipSchema,
+  type GameRole,
+  type MemberType,
+} from "@/lib/teams/schemas";
 import { rank } from "@/lib/tournaments/schemas";
 
 /** Los de anuncios_equipos_roles_ck y fichas_jugadores_roles_ck. */
@@ -83,6 +89,52 @@ export const listingSchema = z.object({
     .max(500, "La nota debe tener hasta 500 caracteres.")
     .transform((value) => value || null),
 });
+
+/**
+ * El lugar que se propone al invitar o aceptar a alguien por un rol de
+ * Fichajes. El coach va como staff para no ocupar un lugar de titular.
+ */
+export function suggestedPlace(role: TransferRole): { type: MemberType; role: GameRole | null } {
+  if (role === "coach") return { type: "staff", role };
+  if (Object.hasOwn(GAME_ROLES, role)) return { type: "titular", role: role as GameRole };
+  return { type: "staff", role: null };
+}
+
+const note = z
+  .string()
+  .trim()
+  .max(500, "La nota debe tener hasta 500 caracteres.")
+  .nullish()
+  .transform((value) => value || null);
+
+/** Del formulario a postularme_equipo. */
+export const applicationSchema = z.object({
+  equipo_id: idSchema,
+  rol: role,
+  nota: note,
+});
+
+/**
+ * Del formulario a responder_postulacion_equipo. Aceptar pide el lugar en el
+ * equipo; rechazar, nada más.
+ */
+export const answerSchema = z
+  .object({
+    postulacion_id: idSchema,
+    aceptar: z.enum(["si", "no"]).transform((value) => value === "si"),
+    tipo: z.unknown().optional(),
+    rol_juego: z.unknown().optional(),
+  })
+  .transform((value, ctx) => {
+    const { postulacion_id, aceptar } = value;
+    if (!aceptar) return { postulacion_id, aceptar };
+    const place = membershipSchema.safeParse({ tipo: value.tipo, rol_juego: value.rol_juego });
+    if (!place.success) {
+      ctx.addIssue({ code: "custom", message: place.error.issues[0].message });
+      return z.NEVER;
+    }
+    return { postulacion_id, aceptar, ...place.data };
+  });
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/g;
 
