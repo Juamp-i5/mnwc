@@ -1,7 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test } from "./fixtures";
 import { createTeam } from "./teams";
-import { pick, unpick } from "./pick";
+import { pick } from "./pick";
 
 test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", async ({
   newPlayer,
