@@ -5,6 +5,7 @@ import { ExpandableText } from "@/components/expandable-text";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
 import { ApplyDialog, WithdrawApplicationButton } from "@/components/transfers/apply-dialog";
+import { DetailsDialog } from "@/components/transfers/details-dialog";
 import { InviteDialog } from "@/components/transfers/invite-dialog";
 import { PageHeading } from "@/components/page-heading";
 import { SiteHeader } from "@/components/site-header";
@@ -215,9 +216,10 @@ async function TeamAds({ filters }: { filters: TransferFilters }) {
                   </details>
                 )}
                 <div>
-                  <Button asChild>
-                    <Link href={`/equipos/${ad.team.slug}`}>Ver equipo</Link>
-                  </Button>
+                  <DetailsDialog
+                    target={{ kind: "equipo", slug: ad.team.slug }}
+                    name={ad.team.nombre}
+                  />
                 </div>
               </>
             }
@@ -332,9 +334,11 @@ async function PlayerListings({ filters }: { filters: TransferFilters }) {
                   </ExpandableText>
                 )}
                 <div>
-                  <Button asChild variant="outline">
-                    <Link href={`/jugadores/${player.username}`}>Ver perfil</Link>
-                  </Button>
+                  <DetailsDialog
+                    target={{ kind: "jugador", username: player.username }}
+                    name={player.username}
+                    variant="outline"
+                  />
                 </div>
               </>
             }
