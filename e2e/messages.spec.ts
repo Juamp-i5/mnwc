@@ -85,6 +85,10 @@ test("mensajes es accesible", async ({ newPlayer }) => {
   await expect(ana.page.getByRole("heading", { name: "Todavía no tienes conversaciones" })).toBeVisible();
   await expect(ana.page.getByRole("navigation", { name: "Conversaciones" })).toHaveCount(0);
   await expect(ana.page.getByRole("link", { name: "Mis equipos" })).toHaveAttribute("href", "/equipos");
+  await expect(ana.page.getByRole("link", { name: "Buscar jugadores" })).toHaveAttribute(
+    "href",
+    "/fichajes?ver=jugadores",
+  );
   await ana.page.setViewportSize({ width: 1280, height: 800 });
   await ana.page.goto(`/jugadores/${beto.username}`);
   await ana.page.getByRole("button", { name: "Enviar mensaje" }).click();

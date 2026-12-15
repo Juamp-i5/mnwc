@@ -30,7 +30,7 @@ function EmptyInbox() {
           <Link href="/equipos">Mis equipos</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/fichajes">Buscar jugadores</Link>
+          <Link href="/fichajes?ver=jugadores">Buscar jugadores</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/scrims">Scrims</Link>
