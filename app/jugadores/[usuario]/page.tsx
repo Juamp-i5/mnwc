@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Cake } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { removeProfilePhoto } from "@/app/jugadores/actions";
 import { openDirect } from "@/app/mensajes/actions";
 import { Avatar } from "@/components/avatar";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
 import { DetailColumns } from "@/components/detail-columns";
 import { DotSeparator } from "@/components/dot-separator";
@@ -13,7 +15,9 @@ import { RoleIcon } from "@/components/role-icon";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/auth/session";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { getSession, isAdmin } from "@/lib/auth/session";
 import { isRiotEnabled } from "@/lib/riot/server";
 import { SocialLinkList } from "@/components/social-links";
 import { describePlacement } from "@/lib/profile/achievements";
@@ -94,9 +98,10 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 async function ProfileContent({ params }: { params: Params }) {
   const { usuario } = await params;
-  const [profile, session] = await Promise.all([
+  const [profile, session, admin] = await Promise.all([
     getPublicProfile(usuario),
     getSession(),
+    isAdmin(),
   ]);
   if (!profile) notFound();
   // Una sola dirección por jugador, con sus mayúsculas.
@@ -105,6 +110,7 @@ async function ProfileContent({ params }: { params: Params }) {
   }
 
   const {
+    id,
     username,
     avatarUrl,
     nationality,
@@ -220,6 +226,22 @@ async function ProfileContent({ params }: { params: Params }) {
                   label="Enviar mensaje"
                   variant="default"
                 />
+              )}
+              {admin && !isMine && avatarUrl && (
+                <ConfirmDialog
+                  action={removeProfilePhoto}
+                  fields={{ perfil_id: id }}
+                  label="Quitar foto"
+                  ariaLabel={`Quitar la foto de ${username}`}
+                  title={`¿Quitar la foto de ${username}?`}
+                  description="La foto se borra y queda en la auditoría con el motivo. El jugador puede subir otra."
+                  confirmLabel="Quitar foto"
+                >
+                  <div className="grid gap-2">
+                    <Label htmlFor="motivo_foto">Motivo</Label>
+                    <Textarea id="motivo_foto" name="motivo" required maxLength={500} rows={3} />
+                  </div>
+                </ConfirmDialog>
               )}
               {isMine && (
                 <>

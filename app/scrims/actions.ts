@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireProfile } from "@/lib/auth/session";
+import { requireAdmin, requireProfile } from "@/lib/auth/session";
 import { databaseErrorMessage } from "@/lib/database-errors";
 import { type FormState } from "@/lib/form-state";
+import { hideCommentSchema } from "@/lib/moderation/schemas";
 import {
   acceptSchema,
   cancelScrimSchema,
@@ -130,4 +131,22 @@ export async function rateScrim(
 
   revalidatePath("/", "layout");
   return { success: "Calificación enviada." };
+}
+
+/** Un admin oculta el comentario de una reseña; el puntaje se queda. */
+export async function hideReviewComment(_state: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = hideCommentSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  // La función de la base vuelve a comprobar que sea admin.
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ocultar_comentario_resena", {
+    p_resena_id: parsed.data.resena_id,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+
+  revalidatePath("/", "layout");
+  return { success: "Comentario oculto." };
 }

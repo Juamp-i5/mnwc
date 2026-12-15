@@ -107,6 +107,41 @@ select throws_ok(format('select public.actualizar_avatar(%L)', pg_temp.ruta(1)),
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Moderación: un admin quita la foto (decidido con Carlos, 12 dic 2026)
+-- ---------------------------------------------------------------------------
+
+insert into auth.users (id, email) values (pg_temp.u(98), 'admin98@prueba.test');
+insert into public.perfiles (id, nombre_usuario) values (pg_temp.u(98), 'prueba_pc_admin');
+insert into privado.roles_plataforma (perfil_id, rol) values (pg_temp.u(98), 'admin');
+
+select pg_temp.como(2);
+select throws_ok(format('select public.quitar_foto_perfil(%L, %L)', pg_temp.u(1), 'Ofensiva'),
+  '42501', null, 'Un jugador no quita la foto de otro');
+reset role;
+select pg_temp.como(98);
+select throws_ok(format('select public.quitar_foto_perfil(%L, %L)', pg_temp.u(1), '  '),
+  'P0001', 'El motivo es obligatorio', 'Sin motivo no');
+select is(public.quitar_foto_perfil(pg_temp.u(1), 'Foto ofensiva'), pg_temp.ruta(1),
+  'Un admin la quita y recibe la ruta, para borrar el archivo');
+select throws_ok(format('select public.quitar_foto_perfil(%L, %L)', pg_temp.u(1), 'Otra vez'),
+  'P0001', 'El jugador no tiene foto', 'Sin foto no hay qué quitar');
+reset role;
+select is((select avatar_ruta from public.perfiles where id = pg_temp.u(1)), null,
+  'El perfil queda sin foto');
+select is((select concat_ws(' ', accion, antes ->> 'avatar_ruta', motivo) from privado.auditoria
+  where accion = 'quitar_foto' and registro_id = pg_temp.u(1)::text),
+  'quitar_foto ' || pg_temp.ruta(1) || ' Foto ofensiva', 'Queda en la auditoría');
+select ok(not has_function_privilege('anon', 'public.quitar_foto_perfil(uuid, text)', 'execute'),
+  'Sin sesión no se llama');
+
+-- Vuelve a poner su foto: así «Cuenta eliminada» comprueba que se borra.
+select pg_temp.como(1);
+select public.actualizar_avatar(pg_temp.ruta(1));
+reset role;
+select is((select avatar_ruta from public.perfiles where id = pg_temp.u(1)), pg_temp.ruta(1),
+  'Puede volver a poner su foto');
+
+-- ---------------------------------------------------------------------------
 -- Cuenta eliminada
 -- ---------------------------------------------------------------------------
 

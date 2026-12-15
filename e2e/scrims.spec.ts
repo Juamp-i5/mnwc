@@ -283,4 +283,21 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   const reviews = rival.page.getByRole("region", { name: "Reputación" });
   await expect(reviews).toContainText("9.0 de 10, de 1 reseña.");
   await expect(reviews).toContainText("Puntuales y buen ambiente");
+  await expect(reviews.getByRole("button", { name: /Ocultar el comentario/ })).toHaveCount(0);
+
+  // Moderación: un admin oculta el comentario; el puntaje se queda.
+  const admin = await newPlayer();
+  await runInDatabase(
+    `insert into privado.roles_plataforma (perfil_id, rol)
+     select id, 'admin' from public.perfiles where nombre_usuario = '${admin.username}'`,
+  );
+  await admin.page.goto(`${hostTeam.path}?vista=reputacion`);
+  const moderated = admin.page.getByRole("region", { name: "Reputación" });
+  await moderated.getByRole("button", { name: `Ocultar el comentario de ${rival.team}` }).click();
+  const hide = admin.page.getByRole("dialog", { name: "¿Ocultar el comentario?" });
+  await hide.getByLabel("Motivo").fill("Prueba de moderación");
+  await hide.getByRole("button", { name: "Ocultar" }).click();
+  await expect(moderated).toContainText("Un admin ocultó el comentario.");
+  await expect(moderated).not.toContainText("Puntuales y buen ambiente");
+  await expect(moderated).toContainText("9.0 de 10, de 1 reseña.");
 });

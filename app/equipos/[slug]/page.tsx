@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { leaveTeam } from "@/app/equipos/admin-actions";
 import { openTeamChat } from "@/app/mensajes/actions";
+import { hideReviewComment } from "@/app/scrims/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LocalDate } from "@/components/local-time";
@@ -15,7 +16,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { SocialLinkList } from "@/components/social-links";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/auth/session";
+import { getSession, isAdmin } from "@/lib/auth/session";
 import { getTeamReviews } from "@/lib/scrims/queries";
 import { accountCoverage } from "@/lib/teams/coverage";
 import { getTeamSummaries, type TeamSummary } from "@/lib/teams/summary";
@@ -30,6 +31,8 @@ import { contractStatus } from "@/lib/teams/contracts";
 import { RankLabel } from "@/components/rank-label";
 import { BannerSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ vista?: string | string[] }>;
@@ -294,7 +297,7 @@ async function Reviews({
   teamId: number;
   summary: TeamSummary | undefined;
 }) {
-  const reviews = await getTeamReviews(teamId);
+  const [reviews, admin] = await Promise.all([getTeamReviews(teamId), isAdmin()]);
   return (
     <section aria-labelledby="calificacion" className="grid gap-3">
       <h2 id="calificacion" className="text-xl font-semibold">
@@ -313,7 +316,7 @@ async function Reviews({
       </p>
       {reviews.length > 0 && (
         <ul className="divide-y rounded-xl border">
-          {reviews.map(({ id, score, comment, createdAt, author }) => (
+          {reviews.map(({ id, score, comment, commentHidden, createdAt, author }) => (
             <li key={id} className="grid gap-1 p-4">
               <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <span>
@@ -330,6 +333,27 @@ async function Reviews({
                 </span>
               </p>
               {comment && <p className="break-words text-muted-foreground">{comment}</p>}
+              {commentHidden && (
+                <p className="text-sm italic text-muted-foreground">Un admin ocultó el comentario.</p>
+              )}
+              {admin && comment && (
+                <div>
+                  <ConfirmDialog
+                    action={hideReviewComment}
+                    fields={{ resena_id: id }}
+                    label="Ocultar comentario"
+                    ariaLabel={`Ocultar el comentario de ${author.nombre}`}
+                    title="¿Ocultar el comentario?"
+                    description="Deja de verse; el puntaje se queda. El original queda en la auditoría con el motivo."
+                    confirmLabel="Ocultar"
+                  >
+                    <div className="grid gap-2">
+                      <Label htmlFor={`motivo_resena_${id}`}>Motivo</Label>
+                      <Textarea id={`motivo_resena_${id}`} name="motivo" required maxLength={500} rows={3} />
+                    </div>
+                  </ConfirmDialog>
+                </div>
+              )}
             </li>
           ))}
         </ul>
