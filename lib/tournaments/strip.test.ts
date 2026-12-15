@@ -105,6 +105,12 @@ describe("stripMatches", () => {
     expect(result.map((m) => m.id)).toEqual([3, 4, 2, 1]);
   });
 
+  it("no repite un partido que llega dos veces", () => {
+    const ready = match(1, "listo", null, "2026-12-05T19:00:00Z");
+    const result = stripMatches([ready, { ...ready }], NOW);
+    expect(result.map((m) => m.id)).toEqual([1]);
+  });
+
   it("muestra como mucho el límite pedido", () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       match(i + 1, "pendiente", `2026-12-${10 + i}T18:00:00Z`),
