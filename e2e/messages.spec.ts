@@ -81,9 +81,16 @@ test("mensajes es accesible", async ({ newPlayer }) => {
   const ana = await newPlayer();
   const beto = await newPlayer();
   await checkAccessibility(ana.page, "/mensajes");
+  // Sin conversaciones: cómo empezar, sin los dos paneles vacíos.
+  await expect(ana.page.getByRole("heading", { name: "Todavía no tienes conversaciones" })).toBeVisible();
+  await expect(ana.page.getByRole("navigation", { name: "Conversaciones" })).toHaveCount(0);
+  await expect(ana.page.getByRole("link", { name: "Mis equipos" })).toHaveAttribute("href", "/equipos");
   await ana.page.setViewportSize({ width: 1280, height: 800 });
   await ana.page.goto(`/jugadores/${beto.username}`);
   await ana.page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(ana.page).toHaveURL(/\/mensajes\/\d+$/);
   await checkAccessibility(ana.page, new URL(ana.page.url()).pathname);
+  // Con una conversación, la bandeja ya muestra la lista.
+  await ana.page.goto("/mensajes");
+  await expect(ana.page.getByRole("navigation", { name: "Conversaciones" })).toBeVisible();
 });
