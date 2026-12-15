@@ -1,7 +1,6 @@
 "use client";
 
 import Form from "next/form";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +12,7 @@ import { Button } from "@/components/ui/button";
   - Solo cuentan los campos del filtro (con name): no los meses y años del
     calendario, que también avisan cambios.
   - Las páginas vuelven a montar el formulario con los filtros nuevos (key): el
-    foco vuelve al campo donde estaba, y un cambio que esperaba no se pierde.
+    foco vuelve al campo donde estaba.
   - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar».
 */
 
@@ -32,7 +31,6 @@ export function FilterForm({
   children: React.ReactNode;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const router = useRouter();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -75,16 +73,10 @@ export function FilterForm({
       form.removeEventListener("change", onChange);
       form.removeEventListener("focusin", onFocusIn);
       form.removeEventListener("focusout", onFocusOut);
-      // Un cambio que esperaba cuando llegó el filtro anterior se envía igual.
-      if (timer) {
-        clearTimeout(timer);
-        const query = new URLSearchParams(
-          [...new FormData(form)].map(([name, value]) => [name, String(value)]),
-        );
-        router.push(`${action}?${query}`);
-      }
+      // Si la persona se fue a otra página, el cambio que esperaba no la regresa.
+      clearTimeout(timer);
     };
-  }, [action, router]);
+  }, [action]);
 
   return (
     <Form ref={formRef} action={action} aria-label={label} className="filtros">
