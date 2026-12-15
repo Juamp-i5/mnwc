@@ -12,13 +12,15 @@ const HEADER = 28;
  * los demás, a la altura media de los partidos de los que llegan.
  */
 function layout(section: BracketSection) {
-  const feeders = Map.groupBy(
-    section.matches.filter(({ next }) => next !== null),
-    ({ next }) => next!,
-  );
+  // Sin Map.groupBy ni toSorted: corre en el navegador, y Safari 16 no los tiene.
+  const feeders = new Map<number, BracketSection["matches"]>();
+  for (const match of section.matches) {
+    if (match.next === null) continue;
+    feeders.set(match.next, [...(feeders.get(match.next) ?? []), match]);
+  }
   const top = new Map<number, number>();
   let leaves = 0;
-  const ordered = section.matches.toSorted((x, y) => x.round - y.round || x.id - y.id);
+  const ordered = [...section.matches].sort((x, y) => x.round - y.round || x.id - y.id);
   for (const match of ordered) {
     const from = (feeders.get(match.id) ?? []).filter(({ id }) => top.has(id));
     if (from.length === 0) {
