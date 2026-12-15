@@ -4,22 +4,20 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/utils";
 
+// El inicio es el logo. Ranking incluye el ladder de SoloQ (pestañas en las dos).
 const LINKS = [
-  { href: "/", label: "Inicio" },
   { href: "/torneos", label: "Torneos" },
   { href: "/scrims", label: "Scrims" },
   { href: "/equipos", label: "Equipos" },
   { href: "/fichajes", label: "Fichajes" },
   { href: "/duo", label: "Duo" },
-  { href: "/ranking", label: "Ranking" },
-  { href: "/soloq", label: "SoloQ" },
+  { href: "/ranking", label: "Ranking", also: ["/soloq"] },
 ];
 
-function isCurrent(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+function isCurrent(pathname: string, { href, also = [] }: { href: string; also?: string[] }) {
+  return [href, ...also].some((path) => pathname.startsWith(path));
 }
 
 function NavLinks({
@@ -34,8 +32,9 @@ function NavLinks({
 }) {
   return (
     <ul className={cn("flex flex-wrap gap-0.5 text-sm", className)}>
-      {LINKS.map(({ href, label }) => {
-        const current = pathname !== null && isCurrent(pathname, href);
+      {LINKS.map((link) => {
+        const { href, label } = link;
+        const current = pathname !== null && isCurrent(pathname, link);
         return (
           <li key={href}>
             <Link
@@ -88,7 +87,7 @@ function MobileMenu() {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      // El menú de tema se abre fuera del panel: su Escape solo lo cierra a él.
+      // Solo el Escape del menú: el de otro menú abierto (la cuenta) lo cierra a él.
       const target = event.target as Node;
       if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) return;
       setOpenOn(null);
@@ -118,10 +117,6 @@ function MobileMenu() {
             className="grid grid-cols-2 gap-1 text-base"
             onNavigate={() => setOpenOn(null)}
           />
-          <div className="mt-2 flex items-center gap-2 border-t pt-2 text-sm text-muted-foreground">
-            <ThemeSwitcher />
-            Tema
-          </div>
         </div>
       )}
     </>

@@ -29,7 +29,7 @@ export function AccountMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-0.5 text-sm font-medium transition-colors hover:bg-accent xl:pr-3">
+      <DropdownMenuTrigger className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-accent">
         {avatarUrl ? (
           // Sin optimizar: viene de Storage, ya limitada a 1 MB.
           <Image
@@ -48,13 +48,13 @@ export function AccountMenu({
             {initial}
           </span>
         )}
-        <span className="sr-only">Menú de cuenta</span>
-        {/* Solo en pantallas anchas: en las demás no cabe junto al menú. */}
-        {username && (
-          <span className="hidden max-w-36 truncate xl:inline">{username}</span>
-        )}
+        {/* El nombre va dentro del menú: junto a la foto saturaba el encabezado. */}
+        <span className="sr-only">Menú de cuenta{username ? ` de ${username}` : ""}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52">
+      {/* Solo lo que no está a la vista en otro lado: Mensajes y avisos tienen su
+          ícono, Equipos está en el menú principal, Editar se abre desde tu perfil
+          y Soporte está en el pie de página. */}
+      <DropdownMenuContent align="end" className="min-w-48">
         {username && (
           <DropdownMenuLabel className="font-semibold">{username}</DropdownMenuLabel>
         )}
@@ -67,26 +67,9 @@ export function AccountMenu({
               </Link>
             </DropdownMenuItem>
             {username && (
-              <>
-                <DropdownMenuItem asChild>
-                  <Link href="/perfil">Editar perfil</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/equipos">Mis equipos</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/mensajes">Mensajes</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/calendario">Calendario</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/notificaciones">Notificaciones</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/soporte">Soporte</Link>
-                </DropdownMenuItem>
-              </>
+              <DropdownMenuItem asChild>
+                <Link href="/calendario">Calendario</Link>
+              </DropdownMenuItem>
             )}
           </>
         )}
