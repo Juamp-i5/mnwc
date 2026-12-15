@@ -134,6 +134,13 @@ select is((select concat_ws(' ', accion, antes ->> 'avatar_ruta', motivo) from p
 select ok(not has_function_privilege('anon', 'public.quitar_foto_perfil(uuid, text)', 'execute'),
   'Sin sesión no se llama');
 
+-- Vuelve a poner su foto: así «Cuenta eliminada» comprueba que se borra.
+select pg_temp.como(1);
+select public.actualizar_avatar(pg_temp.ruta(1));
+reset role;
+select is((select avatar_ruta from public.perfiles where id = pg_temp.u(1)), pg_temp.ruta(1),
+  'Puede volver a poner su foto');
+
 -- ---------------------------------------------------------------------------
 -- Cuenta eliminada
 -- ---------------------------------------------------------------------------
