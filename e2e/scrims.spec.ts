@@ -156,7 +156,7 @@ test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page
   await expect(page).toHaveURL(/servidor=NA/);
   await expect(page.getByLabel("Servidor")).toBeFocused();
 
-  // Con el teclado, varias flechas seguidas dan un solo filtro.
+  // Con el teclado, las flechas filtran y el foco se queda en el campo.
   const rankFrom = page.getByLabel("Rango promedio: desde");
   await rankFrom.focus();
   await rankFrom.press("ArrowDown");
