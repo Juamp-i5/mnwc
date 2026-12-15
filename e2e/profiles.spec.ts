@@ -3,7 +3,7 @@ import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
 import { addSocial } from "./social";
 import { createTeam } from "./teams";
-import { pick, unpick } from "./pick";
+import { pick } from "./pick";
 import { dayButton, pickDay, shownDay } from "./dates";
 import { chooseImage, saveBar, saveChanges } from "./profile-edit";
 

@@ -1,7 +1,7 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test, text } from "./fixtures";
 import { linkRiotAccount } from "./registrations";
-import { pick, unpick } from "./pick";
+import { pick } from "./pick";
 
 test("un jugador publica, otro se postula y al aceptarlo ven su contacto", async ({
   newPlayer,

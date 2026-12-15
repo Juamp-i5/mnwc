@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures";
 import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
-import { pick, unpick } from "./pick";
+import { pick } from "./pick";
 import { dayButton, pickDateTime, pickDay } from "./dates";
 import { saveBar, saveChanges } from "./profile-edit";
 
