@@ -156,7 +156,25 @@ test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page
   await expect(page).toHaveURL(/servidor=NA/);
   await expect(page.getByLabel("Servidor")).toBeFocused();
 
-  // Moverse por el calendario no filtra; elegir el día, sí.
+  // Con el teclado, las flechas no filtran en cada tecla: al pulsar Enter, sí.
+  const rankFrom = page.getByLabel("Rango promedio: desde");
+  await rankFrom.focus();
+  await rankFrom.press("ArrowDown");
+  await rankFrom.press("ArrowDown");
+  await expect(page).not.toHaveURL(/rango_min=[^&]/);
+  await rankFrom.press("Enter");
+  await expect(page).toHaveURL(/rango_min=[^&]/);
+  await expect(page.getByLabel("Rango promedio: desde")).toBeFocused();
+
+  // Moverse por el calendario (otro mes) no filtra; elegir el día, sí.
+  const url = page.url();
+  await dayButton(page, "Día").click();
+  const calendar = page.getByRole("dialog", { name: "Elegir día" });
+  const month = calendar.getByLabel("Mes", { exact: true });
+  await month.selectOption(String((Number(await month.inputValue()) + 1) % 12));
+  await expect(calendar).toBeVisible();
+  expect(page.url()).toBe(url);
+  await page.keyboard.press("Escape");
   const day = inDays(3).slice(0, 10);
   await pickDay(page, "Día", day);
   await expect(page).toHaveURL(new RegExp(`fecha=${day}`));

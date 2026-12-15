@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { FilterForm } from "@/components/filter-form";
 import { Flag } from "@/components/flag";
 import { LocalDate } from "@/components/local-time";
 import { RankLabel } from "@/components/rank-label";
 import { SiteHeader } from "@/components/site-header";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { winRate } from "@/lib/riot/ladder";
@@ -30,7 +29,7 @@ async function Ladder({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <Form action="/soloq" aria-label="Elegir servidor" className="filtros">
+      <FilterForm key={server} action="/soloq" label="Elegir servidor">
         <div className="grid gap-2">
           <Label htmlFor="servidor">Servidor</Label>
           <Select id="servidor" name="servidor" defaultValue={server} className="w-64">
@@ -41,10 +40,7 @@ async function Ladder({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </Select>
         </div>
-        <Button type="submit" variant="outline">
-          Ver
-        </Button>
-      </Form>
+      </FilterForm>
 
       {players.length === 0 ? (
         <p className="text-muted-foreground">
