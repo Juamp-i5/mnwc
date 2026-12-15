@@ -30,15 +30,8 @@ export async function publishScrim(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const {
-    equipo_id,
-    inicio_en,
-    fin_en,
-    formato,
-    rango_min_id,
-    rango_max_id,
-    servidores,
-  } = parsed.data;
+  const { equipo_id, inicio_en, fin_en, formato, rango_min_id, rango_max_id, servidores } =
+    parsed.data;
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("publicar_scrim", {
     p_equipo_id: equipo_id,
@@ -63,8 +56,7 @@ export async function acceptScrim(
   const parsed = acceptSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { scrim_id, equipo_id, servidor, inicio_en, fin_en, formato } =
-    parsed.data;
+  const { scrim_id, equipo_id, servidor, inicio_en, fin_en, formato } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("aceptar_scrim", {
     p_scrim_id: scrim_id,
@@ -142,10 +134,7 @@ export async function rateScrim(
 }
 
 /** Un admin oculta el comentario de una reseña; el puntaje se queda. */
-export async function hideReviewComment(
-  _state: FormState,
-  formData: FormData,
-): Promise<FormState> {
+export async function hideReviewComment(_state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
   const parsed = hideCommentSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };

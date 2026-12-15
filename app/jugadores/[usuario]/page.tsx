@@ -29,11 +29,7 @@ import { countryName, languageName } from "@/lib/profile/details";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 import { RankLabel } from "@/components/rank-label";
-import {
-  BannerSkeleton,
-  HeadingBone,
-  RowListSkeleton,
-} from "@/components/page-skeletons";
+import { BannerSkeleton, HeadingBone, RowListSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 
 type Params = Promise<{ usuario: string }>;
@@ -86,9 +82,7 @@ function ProfileDetail({ label, items }: { label: string; items: string[] }) {
           <>
             <span aria-hidden={more > 0 || undefined}>
               {shown}
-              {more > 0 && (
-                <span className="text-muted-foreground"> +{more}</span>
-              )}
+              {more > 0 && <span className="text-muted-foreground"> +{more}</span>}
             </span>
             {more > 0 && <span className="sr-only">{full}</span>}
           </>
@@ -169,9 +163,7 @@ async function ProfileContent({ params }: { params: Params }) {
         <Cake aria-hidden className="size-4 text-muted-foreground" />
         <span className="sr-only">Nació el </span>
         {formatDay(birthDate)}
-        <span className="text-muted-foreground">
-          ({ageOn(birthDate, today)} años)
-        </span>
+        <span className="text-muted-foreground">({ageOn(birthDate, today)} años)</span>
       </span>
     ),
   ].filter(Boolean);
@@ -215,14 +207,8 @@ async function ProfileContent({ params }: { params: Params }) {
               Datos
             </h2>
             <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
-              <ProfileDetail
-                label="Servidor principal"
-                items={server ? [server] : []}
-              />
-              <ProfileDetail
-                label="Idiomas"
-                items={languages.map(languageName)}
-              />
+              <ProfileDetail label="Servidor principal" items={server ? [server] : []} />
+              <ProfileDetail label="Idiomas" items={languages.map(languageName)} />
               {availability.length > 0 && (
                 <ProfileDetail
                   label="Disponibilidad"
@@ -253,13 +239,7 @@ async function ProfileContent({ params }: { params: Params }) {
                 >
                   <div className="grid gap-2">
                     <Label htmlFor="motivo_foto">Motivo</Label>
-                    <Textarea
-                      id="motivo_foto"
-                      name="motivo"
-                      required
-                      maxLength={500}
-                      rows={3}
-                    />
+                    <Textarea id="motivo_foto" name="motivo" required maxLength={500} rows={3} />
                   </div>
                 </ConfirmDialog>
               )}
@@ -315,40 +295,34 @@ async function ProfileContent({ params }: { params: Params }) {
             <Empty>No está en ningún equipo.</Empty>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
-              {teams.map(
-                ({
-                  name,
-                  slug,
-                  logoUrl,
-                  role,
-                  titles,
-                  membership,
-                  contract,
-                }) => (
-                  <li key={slug}>
-                    <Link
-                      href={`/equipos/${slug}`}
-                      className="flex h-full items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
-                    >
-                      <TeamBadge name={name} logoUrl={logoUrl} size={52} />
-                      <span className="grid min-w-0 gap-0.5">
-                        <span className="font-semibold [overflow-wrap:anywhere]">
-                          {name}
-                        </span>
-                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          {role && <RoleIcon role={role} className="size-4" />}
-                          {[titles, membership].filter(Boolean).join(" · ")}
-                        </span>
-                        {contract && (
-                          <span className="text-sm text-muted-foreground">
-                            Contrato: {contractStatus(contract, today)}
-                          </span>
-                        )}
+              {teams.map(({ name, slug, logoUrl, role, titles, membership, contract }) => (
+                <li key={slug}>
+                  <Link
+                    href={`/equipos/${slug}`}
+                    className="flex h-full items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+                  >
+                    <TeamBadge
+                      name={name}
+                      logoUrl={logoUrl}
+                      size={52}
+                    />
+                    <span className="grid min-w-0 gap-0.5">
+                      <span className="font-semibold [overflow-wrap:anywhere]">
+                        {name}
                       </span>
-                    </Link>
-                  </li>
-                ),
-              )}
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        {role && <RoleIcon role={role} className="size-4" />}
+                        {[titles, membership].filter(Boolean).join(" · ")}
+                      </span>
+                      {contract && (
+                        <span className="text-sm text-muted-foreground">
+                          Contrato: {contractStatus(contract, today)}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              ))}
             </ul>
           )}
         </Section>
@@ -365,9 +339,7 @@ async function ProfileContent({ params }: { params: Params }) {
                     >
                       {team.nombre}
                     </Link>{" "}
-                    <span className="text-muted-foreground">
-                      · contrato {contractTerms(plan)}
-                    </span>
+                    <span className="text-muted-foreground">· contrato {contractTerms(plan)}</span>
                   </span>
                   <span className={early ? "" : "text-muted-foreground"}>
                     {exit} · {formatDay(toLocalDateTime(endedAt).slice(0, 10))}

@@ -14,9 +14,7 @@ async function publishScrim(page: Page, team: string) {
   await page.goto("/scrims");
   await page.getByRole("link", { name: "Publicar scrim" }).click();
   await expect(page).toHaveURL("/scrims/crear");
-  await page
-    .getByLabel("Equipo", { exact: true })
-    .selectOption({ label: team });
+  await page.getByLabel("Equipo", { exact: true }).selectOption({ label: team });
   await pickDateTime(page, "Fecha y hora de inicio", inDays(2));
   await page.getByLabel("Formato").selectOption("BO5");
   await page.getByRole("button", { name: "Publicar scrim" }).click();
@@ -59,9 +57,7 @@ test("dos capitanes acuerdan una scrim y ven su contacto", async ({
   ).toBeVisible();
   await expectState(host.page, "Disponible");
   await expect(host.page.getByRole("main")).toContainText("Mejor de 5");
-  await expect(host.page.getByRole("button", { name: /^Aceptar/ })).toHaveCount(
-    0,
-  );
+  await expect(host.page.getByRole("button", { name: /^Aceptar/ })).toHaveCount(0);
 
   await visitor.goto("/scrims");
   await visitor.getByRole("link", { name: host.team }).click();
@@ -69,11 +65,7 @@ test("dos capitanes acuerdan una scrim y ven su contacto", async ({
   await expect(visitor.getByRole("main").getByRole("button")).toHaveCount(0);
 
   await rival.page.goto(path);
-  await confirmIn(
-    rival.page,
-    `Aceptar la scrim con ${rival.team}`,
-    "Aceptar scrim",
-  );
+  await confirmIn(rival.page, `Aceptar la scrim con ${rival.team}`, "Aceptar scrim");
   await expectState(rival.page, "Esperando al anfitrión");
   await expect(
     rival.page.getByRole("heading", {
@@ -89,9 +81,7 @@ test("dos capitanes acuerdan una scrim y ven su contacto", async ({
   await host.page.goto("/");
   await expectUnread(host.page, 1);
   await openNotifications(host.page);
-  await notification(host.page, "Aceptaron tu scrim")
-    .getByRole("button")
-    .click();
+  await notification(host.page, "Aceptaron tu scrim").getByRole("button").click();
   await expect(host.page).toHaveURL(path);
   await expectState(host.page, "Te toca confirmar");
   await expect(contact(host.page)).toHaveCount(0);
@@ -103,9 +93,7 @@ test("dos capitanes acuerdan una scrim y ven su contacto", async ({
   await rival.page.goto("/");
   await expectUnread(rival.page, 1);
   await openNotifications(rival.page);
-  await expect(
-    notification(rival.page, `${host.team} confirmó la scrim`),
-  ).toBeVisible();
+  await expect(notification(rival.page, `${host.team} confirmó la scrim`)).toBeVisible();
   await rival.page.goto(path);
   await expect(contact(rival.page)).toContainText(host.username);
 
@@ -121,20 +109,14 @@ test("dos capitanes acuerdan una scrim y ven su contacto", async ({
   ).toBeVisible();
 });
 
-test("al rechazar, la scrim vuelve a estar disponible", async ({
-  newPlayer,
-}) => {
+test("al rechazar, la scrim vuelve a estar disponible", async ({ newPlayer }) => {
   const host = await captainWithTeam(newPlayer);
   const rival = await captainWithTeam(newPlayer);
   const other = await captainWithTeam(newPlayer);
   const path = await publishScrim(host.page, host.team);
 
   await rival.page.goto(path);
-  await confirmIn(
-    rival.page,
-    `Aceptar la scrim con ${rival.team}`,
-    "Aceptar scrim",
-  );
+  await confirmIn(rival.page, `Aceptar la scrim con ${rival.team}`, "Aceptar scrim");
 
   await host.page.goto(path);
   await confirmIn(host.page, "Rechazar", "Rechazar");
@@ -148,11 +130,7 @@ test("al rechazar, la scrim vuelve a estar disponible", async ({
   ).toBeVisible();
 
   await other.page.goto(path);
-  await confirmIn(
-    other.page,
-    `Aceptar la scrim con ${other.team}`,
-    "Aceptar scrim",
-  );
+  await confirmIn(other.page, `Aceptar la scrim con ${other.team}`, "Aceptar scrim");
   await expectState(other.page, "Esperando al anfitrión");
 });
 
@@ -181,41 +159,29 @@ test("una scrim se busca en varios servidores y quien acepta elige uno", async (
   const details = host.page.getByRole("region", { name: "Datos del equipo" });
   await pick(details, "Servidores", "NA");
   await saveChanges(host.page);
-  await expect(
-    saveBar(host.page).getByText("Cambios guardados."),
-  ).toBeVisible();
+  await expect(saveBar(host.page).getByText("Cambios guardados.")).toBeVisible();
 
   await host.page.goto("/scrims/crear");
-  await host.page
-    .getByLabel("Equipo", { exact: true })
-    .selectOption({ label: hostTeam.name });
+  await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
   await pickDateTime(host.page, "Fecha y hora de inicio", inDays(2));
   await pick(host.page.locator("main"), "Servidores", "LAN");
   await pick(host.page.locator("main"), "Servidores", "NA");
   await host.page.getByRole("button", { name: "Publicar scrim" }).click();
   await expect(host.page).toHaveURL(/\/scrims\/\d+$/);
   const path = new URL(host.page.url()).pathname;
-  await expect(host.page.getByRole("main")).toContainText(
-    "Se busca enLAN / NA",
-  );
+  await expect(host.page.getByRole("main")).toContainText("Se busca enLAN / NA");
 
   // Aparece al filtrar por cualquiera de los dos.
   const available = host.page.getByRole("region", { name: "Disponibles" });
   await host.page.goto("/scrims?servidor=NA");
-  await expect(
-    available.getByRole("link", { name: hostTeam.name }),
-  ).toBeVisible();
+  await expect(available.getByRole("link", { name: hostTeam.name })).toBeVisible();
   await host.page.goto("/scrims?servidor=EUW");
-  await expect(
-    available.getByRole("link", { name: hostTeam.name }),
-  ).toHaveCount(0);
+  await expect(available.getByRole("link", { name: hostTeam.name })).toHaveCount(0);
 
   // Un equipo que solo juega en LAN la acepta en NA: se ponen de acuerdo.
   const rival = await captainWithTeam(newPlayer);
   await rival.page.goto(path);
-  await rival.page
-    .getByRole("button", { name: `Aceptar la scrim con ${rival.team}` })
-    .click();
+  await rival.page.getByRole("button", { name: `Aceptar la scrim con ${rival.team}` }).click();
   const dialog = rival.page.getByRole("dialog");
   await dialog.getByLabel("¿En qué servidor la juegan?").selectOption("NA");
   await dialog.getByRole("button", { name: "Aceptar scrim" }).click();
@@ -232,9 +198,7 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
 
   // Una franja de una hora, al mejor de 7.
   await host.page.goto("/scrims/crear");
-  await host.page
-    .getByLabel("Equipo", { exact: true })
-    .selectOption({ label: hostTeam.name });
+  await host.page.getByLabel("Equipo", { exact: true }).selectOption({ label: hostTeam.name });
   await pickDateTime(host.page, "Fecha y hora de inicio", inDays(2));
   await pickDateTime(
     host.page,
@@ -259,39 +223,26 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   await expect(dialog).toBeHidden();
 
   await host.page.reload();
-  const proposal = host.page.getByRole("region", {
-    name: `Contrapropuesta de ${rival.team}`,
-  });
+  const proposal = host.page.getByRole("region", { name: `Contrapropuesta de ${rival.team}` });
   await expect(proposal).toContainText("3 partidas");
-  await host.page
-    .getByRole("button", { name: "Confirmar", exact: true })
-    .click();
-  await host.page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Confirmar scrim" })
-    .click();
+  await host.page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await host.page.getByRole("dialog").getByRole("button", { name: "Confirmar scrim" }).click();
   await expect(host.page.getByRole("dialog")).toBeHidden();
   await expect(host.page.getByRole("main")).toContainText("Formato3 partidas");
 
   // Pasa a jugada (la tarea lo hace 3 horas después del inicio).
   const id = path.split("/").pop()!;
   expect(id).toMatch(/^\d+$/);
-  await runInDatabase(
-    `update public.scrims set estado = 'jugada' where id = ${id}`,
-  );
+  await runInDatabase(`update public.scrims set estado = 'jugada' where id = ${id}`);
 
   await rival.page.goto(path);
   const rating = rival.page.getByRole("region", { name: "Calificaciones" });
   await rating.getByLabel(/^Calificación al otro equipo/).fill("9");
-  await rating
-    .getByLabel("Comentario (opcional)")
-    .fill("Puntuales y buen ambiente");
+  await rating.getByLabel("Comentario (opcional)").fill("Puntuales y buen ambiente");
   await rating.getByRole("button", { name: "Enviar calificación" }).click();
   // Ya enviada, se ve en la lista y el formulario no vuelve a salir.
   await expect(rating).toContainText(`${rival.team} calificó con 9 de 10`);
-  await expect(
-    rating.getByRole("button", { name: "Enviar calificación" }),
-  ).toHaveCount(0);
+  await expect(rating.getByRole("button", { name: "Enviar calificación" })).toHaveCount(0);
 
   await rival.page.goto(hostTeam.path);
   await rival.page
@@ -301,9 +252,7 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   const reviews = rival.page.getByRole("region", { name: "Reputación" });
   await expect(reviews).toContainText("9.0 de 10, de 1 reseña.");
   await expect(reviews).toContainText("Puntuales y buen ambiente");
-  await expect(
-    reviews.getByRole("button", { name: /Ocultar el comentario/ }),
-  ).toHaveCount(0);
+  await expect(reviews.getByRole("button", { name: /Ocultar el comentario/ })).toHaveCount(0);
 
   // Moderación: un admin oculta el comentario; el puntaje se queda.
   const admin = await newPlayer();
@@ -313,12 +262,8 @@ test("contrapropuesta, confirmación y calificación entre equipos", async ({
   );
   await admin.page.goto(`${hostTeam.path}?vista=reputacion`);
   const moderated = admin.page.getByRole("region", { name: "Reputación" });
-  await moderated
-    .getByRole("button", { name: `Ocultar el comentario de ${rival.team}` })
-    .click();
-  const hide = admin.page.getByRole("dialog", {
-    name: "¿Ocultar el comentario?",
-  });
+  await moderated.getByRole("button", { name: `Ocultar el comentario de ${rival.team}` }).click();
+  const hide = admin.page.getByRole("dialog", { name: "¿Ocultar el comentario?" });
   await hide.getByLabel("Motivo").fill("Prueba de moderación");
   await hide.getByRole("button", { name: "Ocultar" }).click();
   await expect(moderated).toContainText("Un admin ocultó el comentario.");
