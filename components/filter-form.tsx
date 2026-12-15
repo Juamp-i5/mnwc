@@ -10,17 +10,32 @@ import { Button } from "@/components/ui/button";
   - Solo cuentan los campos del filtro (con name): no los meses y años del
     calendario, que también avisan cambios.
   - Las páginas vuelven a montar el formulario con los filtros nuevos (key): el
-    foco vuelve al campo donde estaba.
-  - Sin espera: nada queda pendiente que se pierda o se aplique después. Con
-    flechas en un select cerrado, cada tecla filtra y gana la última.
-  - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar».
+    foco vuelve al campo que se cambió, solo justo después de ese filtro.
+  - Sin espera: nada queda pendiente. Con flechas en un select cerrado, cada
+    tecla filtra y gana la última.
+  - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar»; lo
+    que se cambió antes se aplica al quedar lista.
 */
 
-// El campo con el foco, por página del filtro: sobrevive a volver a montarse.
-let refocus: { action: string; id: string } | null = null;
+// El campo que se cambió, para devolverle el foco al volver a montarse.
+let refocus: { action: string; id: string; at: number } | null = null;
+const REFOCUS_MS = 10_000;
 let hydrated = false;
 
-const idOf = (element: HTMLElement) => element.dataset.focusId ?? element.id;
+/** Si algún campo ya no tiene el valor con el que se mostró. */
+function changedSinceRender(form: HTMLFormElement) {
+  return [...form.elements].some((field) => {
+    if (field instanceof HTMLSelectElement) {
+      return [...field.options].some((option) => option.selected !== option.defaultSelected);
+    }
+    if (field instanceof HTMLInputElement && field.name) {
+      if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked;
+      // El campo oculto del día lo controla React: no cuenta.
+      return field.type !== "hidden" && field.value !== field.defaultValue;
+    }
+    return false;
+  });
+}
 
 export function FilterForm({
   action,
@@ -38,51 +53,27 @@ export function FilterForm({
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
+    const firstLoad = !hydrated;
     hydrated = true;
     setReady(true);
-    if (refocus?.action === action) {
-      const field = document.getElementById(refocus.id);
-      field?.focus();
-      if (!field) refocus = null;
-    } else {
-      refocus = null;
-    }
 
-    const remember = (element: HTMLElement) => {
-      const id = idOf(element);
-      refocus = id ? { action, id } : null;
-    };
+    if (refocus?.action === action && Date.now() - refocus.at < REFOCUS_MS) {
+      document.getElementById(refocus.id)?.focus();
+    }
+    refocus = null;
+
     const onChange = (event: Event) => {
       const target = event.target as HTMLInputElement | HTMLSelectElement;
       // Nativo: también llega el change que avisa el selector de día.
       if (!target.name || target.form !== form) return;
-      remember(target);
+      const id = target.dataset.focusId ?? target.id;
+      refocus = id ? { action, id, at: Date.now() } : null;
       form.requestSubmit();
     };
-    const onFocusIn = (event: FocusEvent) => remember(event.target as HTMLElement);
-    const onFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget;
-      if (next instanceof Node) {
-        if (!form.contains(next)) refocus = null;
-        return;
-      }
-      // Sin destino: un clic en un espacio vacío, o el formulario que se quita
-      // u oculta al cargar. Se sabe un momento después.
-      requestAnimationFrame(() => {
-        if (form.isConnected && form.checkVisibility() && !form.contains(document.activeElement)) {
-          refocus = null;
-        }
-      });
-    };
-
     form.addEventListener("change", onChange);
-    form.addEventListener("focusin", onFocusIn);
-    form.addEventListener("focusout", onFocusOut);
-    return () => {
-      form.removeEventListener("change", onChange);
-      form.removeEventListener("focusin", onFocusIn);
-      form.removeEventListener("focusout", onFocusOut);
-    };
+    // Lo que se cambió mientras la página cargaba.
+    if (firstLoad && changedSinceRender(form)) form.requestSubmit();
+    return () => form.removeEventListener("change", onChange);
   }, [action]);
 
   return (
