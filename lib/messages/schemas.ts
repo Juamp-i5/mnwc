@@ -19,7 +19,7 @@ export const conversationIdSchema = z.object({ conversacion_id: idSchema });
 export const teamTargetSchema = z.object({ equipo_id: idSchema });
 export const scrimTargetSchema = z.object({ scrim_id: idSchema });
 
-/** Quién le puede escribir: igual que perfiles_mensajes_directos_ck. */
+/** Quién le puede escribir: igual que preferencias_mensajes_directos_ck. */
 export const DIRECT_MESSAGES_OPTIONS = [
   { value: "todos", label: "Todos los jugadores" },
   {
