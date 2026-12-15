@@ -71,6 +71,9 @@ export async function getTicket(id: number) {
   };
 }
 
+/** Igual que el límite de privado.conversacion_reportada. */
+export const REPORTED_MESSAGES_LIMIT = 200;
+
 /** La conversación adjunta a un reporte, hasta el reporte. La base solo se la da a un admin. */
 export async function getReportedConversation(ticketId: number) {
   const supabase = await createClient();

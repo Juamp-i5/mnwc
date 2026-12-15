@@ -47,9 +47,12 @@ begin
   if v_hasta_id is null then
     raise exception 'La conversación no tiene mensajes';
   end if;
+  -- Como abrir_ticket: una cuenta anonimizada no se señala como reportada.
   if v_conversacion.tipo = 'directa' then
-    v_reportado_id := case when v_conversacion.perfil_a_id = v_yo
-      then v_conversacion.perfil_b_id else v_conversacion.perfil_a_id end;
+    select p.id into v_reportado_id from public.perfiles p
+    where p.id = case when v_conversacion.perfil_a_id = v_yo
+        then v_conversacion.perfil_b_id else v_conversacion.perfil_a_id end
+      and p.anonimizado_en is null;
   end if;
 
   insert into public.tickets_soporte
@@ -65,7 +68,8 @@ begin
 end;
 $$;
 
--- La conversación adjunta a un reporte, hasta el mensaje reportado. Solo admins.
+-- La conversación adjunta a un reporte: los últimos 200 mensajes hasta el
+-- reportado, en orden (como la página de Mensajes). Solo admins.
 create function privado.conversacion_reportada(p_ticket_id bigint)
 returns table (autor text, texto text, creado_en timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
@@ -74,13 +78,17 @@ begin
     raise exception 'Solo un admin lee la conversación reportada' using errcode = '42501';
   end if;
   return query
-  select p.nombre_usuario, m.texto, m.creado_en
-  from public.tickets_soporte t
-  join public.mensajes h on h.id = t.reporta_hasta_mensaje_id
-  join public.mensajes m on m.conversacion_id = h.conversacion_id and m.id <= h.id
-  join public.perfiles p on p.id = m.autor_id
-  where t.id = p_ticket_id
-  order by m.id;
+  select r.autor, r.texto, r.creado_en from (
+    select p.nombre_usuario as autor, m.texto, m.creado_en, m.id
+    from public.tickets_soporte t
+    join public.mensajes h on h.id = t.reporta_hasta_mensaje_id
+    join public.mensajes m on m.conversacion_id = h.conversacion_id and m.id <= h.id
+    join public.perfiles p on p.id = m.autor_id
+    where t.id = p_ticket_id
+    order by m.id desc
+    limit 200
+  ) r
+  order by r.id;
 end;
 $$;
 

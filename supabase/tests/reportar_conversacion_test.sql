@@ -81,5 +81,28 @@ reset role;
 select ok(not has_function_privilege('anon', 'public.reportar_conversacion(bigint, text)',
   'execute'), 'Sin sesión no se reporta');
 
+-- El 4 le escribe al 1, que luego borra su cuenta. La conversación es larga.
+select pg_temp.como(4);
+select public.abrir_conversacion_directa('prueba_rc1') as larga \gset
+select public.enviar_mensaje(:larga, 'Hola');
+reset role;
+insert into public.mensajes (conversacion_id, autor_id, texto)
+select :larga, pg_temp.u(4), 'm' || n from generate_series(1, 205) n;
+select privado.anonimizar_perfil(pg_temp.u(1));
+
+select pg_temp.como(4);
+select public.reportar_conversacion(:larga, 'Me molestó') as ticket_larga \gset
+select is((select jugador_reportado_id from public.tickets_soporte where id = :ticket_larga),
+  null::uuid, 'Una cuenta anonimizada no queda como reportada');
+reset role;
+
+select pg_temp.como(3);
+select is((select count(*)::int from public.conversacion_reportada(:ticket_larga)), 200,
+  'El admin ve como mucho los últimos 200 mensajes');
+select is((select r.texto from public.conversacion_reportada(:ticket_larga)
+    with ordinality r (autor, texto, creado_en, n) where r.n = 1), 'm6',
+  'Los últimos, en orden');
+reset role;
+
 select * from finish();
 rollback;

@@ -11,7 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { isAdmin, requireProfile } from "@/lib/auth/session";
 import { getProfileEmail, getProfilePhone } from "@/lib/profile/queries";
 import { TICKET_STATES, TICKET_TYPES } from "@/lib/support/options";
-import { getReportedConversation, getTicket } from "@/lib/support/queries";
+import {
+  getReportedConversation,
+  getTicket,
+  REPORTED_MESSAGES_LIMIT,
+} from "@/lib/support/queries";
 import { idSchema } from "@/lib/teams/schemas";
 import { cn } from "@/lib/utils";
 import { ButtonBone, TextLines, TitleBone } from "@/components/page-skeletons";
@@ -95,7 +99,10 @@ async function Ticket({ params }: { params: Params }) {
             Conversación reportada
           </h2>
           <p className="text-sm text-muted-foreground">
-            Los mensajes hasta el momento del reporte. Solo los admins la ven aquí.
+            {reported.length >= REPORTED_MESSAGES_LIMIT
+              ? `Los últimos ${REPORTED_MESSAGES_LIMIT} mensajes hasta el momento del reporte.`
+              : "Los mensajes hasta el momento del reporte."}{" "}
+            Solo los admins la ven aquí.
           </p>
           <ol className="grid gap-2 rounded-xl border p-4">
             {reported.map((message) => (
