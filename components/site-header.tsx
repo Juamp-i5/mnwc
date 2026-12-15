@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { MainNav, MobileNav } from "@/components/main-nav";
 import { MatchStrip } from "@/components/match-strip";
 import { SessionMenu } from "@/components/session-menu";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { site } from "@/lib/site-content";
 
 /**
@@ -37,15 +36,10 @@ export function SiteHeader({ checkRiot = true }: { checkRiot?: boolean }) {
           <div className="flex-1">
             <MainNav />
           </div>
-          <div className="flex items-center gap-2">
-            {/* En pantallas angostas va dentro del menú principal. */}
-            <div className="hidden lg:block">
-              <ThemeSwitcher />
-            </div>
-            <Suspense>
-              <SessionMenu checkRiot={checkRiot} />
-            </Suspense>
-          </div>
+          {/* El tema está en el pie de página: se usa poco. */}
+          <Suspense>
+            <SessionMenu checkRiot={checkRiot} />
+          </Suspense>
           {/* Fuera del grupo de la derecha: su lista ocupa un renglón propio. */}
           <MobileNav />
         </nav>

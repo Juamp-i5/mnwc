@@ -2,6 +2,7 @@ import { ArrowDown } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { RankingTabs } from "@/components/ranking-tabs";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { TeamName } from "@/components/team-name";
@@ -175,6 +176,7 @@ export default function RankingPage({
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+        <RankingTabs current="/ranking" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-2">
             <h1 className="text-3xl font-bold tracking-tight">Ranking</h1>

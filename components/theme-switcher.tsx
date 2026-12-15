@@ -15,7 +15,8 @@ import { useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
-const ThemeSwitcher = () => {
+/** label: texto visible junto al ícono (en el pie de página). */
+const ThemeSwitcher = ({ label }: { label?: string }) => {
   // false on the server and during hydration, true afterwards on the client,
   // so the theme UI never causes a hydration mismatch
   const mounted = useSyncExternalStore(
@@ -34,8 +35,13 @@ const ThemeSwitcher = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {/* 40 px, como la campana: es un objetivo frecuente. */}
-        <Button variant="ghost" size="icon" className="size-10" aria-label="Cambiar tema">
+        {/* 40 px de alto, como la campana. */}
+        <Button
+          variant="ghost"
+          size={label ? "default" : "icon"}
+          className={label ? "h-10 gap-2 px-3" : "size-10"}
+          aria-label="Cambiar tema"
+        >
           <Swap
             value={theme === "light" || theme === "dark" ? theme : "system"}
             items={{
@@ -44,6 +50,7 @@ const ThemeSwitcher = () => {
               system: <Laptop size={ICON_SIZE} className="text-muted-foreground" />,
             }}
           />
+          {label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-content" align="start">

@@ -5,6 +5,7 @@ import { FilterForm } from "@/components/filter-form";
 import { Flag } from "@/components/flag";
 import { LocalDate } from "@/components/local-time";
 import { RankLabel } from "@/components/rank-label";
+import { RankingTabs } from "@/components/ranking-tabs";
 import { SiteHeader } from "@/components/site-header";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -147,6 +148,7 @@ export default function SoloQPage({ searchParams }: { searchParams: SearchParams
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 pt-8 sm:px-8">
+        <RankingTabs current="/soloq" />
         <div className="grid gap-2">
           <h1 className="text-3xl font-bold tracking-tight">Ladder de SoloQ</h1>
           <p className="max-w-[65ch] text-muted-foreground">
