@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { TeamBadge } from "@/components/team-badge";
 import { TournamentDate } from "@/components/tournament-date";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { describePlacement } from "@/lib/profile/achievements";
@@ -19,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { FiltersSkeleton, RowListSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = {
   title: "Salón de la fama",
@@ -195,11 +194,10 @@ async function HallOfFame({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       {tournaments.length > 0 && (
-        <Form
+        <FilterForm
           key={slug}
           action="/salon-de-la-fama"
-          aria-label="Filtrar por torneo"
-          className="filtros"
+          label="Filtrar por torneo"
         >
           <div className="grid gap-2">
             <Label htmlFor="torneo">Torneo</Label>
@@ -212,10 +210,7 @@ async function HallOfFame({ searchParams }: { searchParams: SearchParams }) {
               ))}
             </Select>
           </div>
-          <Button type="submit" variant="outline">
-            Ver
-          </Button>
-        </Form>
+        </FilterForm>
       )}
       {slug ? <TournamentPodium slug={slug} /> : <AllTime />}
     </>

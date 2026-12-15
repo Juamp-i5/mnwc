@@ -6,7 +6,7 @@ import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
 import { pick, unpick } from "./pick";
-import { pickDateTime } from "./dates";
+import { dayButton, pickDateTime, pickDay } from "./dates";
 import { saveBar, saveChanges } from "./profile-edit";
 
 /** Publica una scrim en dos días y devuelve su ruta. */
@@ -147,6 +147,37 @@ test("las páginas de scrims son accesibles", async ({ newPlayer, page }) => {
   // Que no se quede en la lista pública de las siguientes corridas.
   await host.page.goto(path);
   await confirmIn(host.page, "Cancelar scrim", "Cancelar scrim");
+});
+
+test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page }) => {
+  await page.goto("/scrims");
+  await expect(page.getByRole("button", { name: "Filtrar" })).toHaveCount(0);
+  await page.getByLabel("Servidor").selectOption("NA");
+  await expect(page).toHaveURL(/servidor=NA/);
+  await expect(page.getByLabel("Servidor")).toBeFocused();
+
+  // Con el teclado, las flechas filtran y el foco se queda en el campo.
+  const rankFrom = page.getByLabel("Rango promedio: desde");
+  await rankFrom.focus();
+  await rankFrom.press("ArrowDown");
+  await rankFrom.press("ArrowDown");
+  await expect(page).toHaveURL(/rango_min=[^&]/);
+  await expect(page.getByLabel("Rango promedio: desde")).toBeFocused();
+
+  // Moverse por el calendario (otro mes) no filtra; elegir el día, sí.
+  const url = page.url();
+  await dayButton(page, "Día").click();
+  const calendar = page.getByRole("dialog", { name: "Elegir día" });
+  const month = calendar.getByLabel("Mes", { exact: true });
+  await month.selectOption(String((Number(await month.inputValue()) + 1) % 12));
+  await expect(calendar).toBeVisible();
+  expect(page.url()).toBe(url);
+  await page.keyboard.press("Escape");
+  const day = inDays(3).slice(0, 10);
+  await pickDay(page, "Día", day);
+  await expect(page).toHaveURL(new RegExp(`fecha=${day}`));
+  await expect(page).toHaveURL(/servidor=NA/);
+  await expect(dayButton(page, "Día")).toBeFocused();
 });
 
 test("una scrim se busca en varios servidores y quien acepta elige uno", async ({

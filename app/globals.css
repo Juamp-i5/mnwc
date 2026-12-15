@@ -157,7 +157,7 @@
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   }
 
-  /* El botón «Filtrar» suelto no se estira a lo ancho de su columna. */
+  /* Un botón suelto («Buscar», «Filtrar») no se estira a lo ancho de su columna. */
   .filtros > button {
     justify-self: start;
   }

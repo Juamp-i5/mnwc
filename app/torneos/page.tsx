@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -17,6 +16,7 @@ import {
 import { FORMATS, type Format } from "@/lib/tournaments/options";
 import { ListSectionSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = {
   title: "Torneos",
@@ -75,12 +75,11 @@ async function Tournaments({ searchParams }: { searchParams: SearchParams }) {
       <h2 id="lista" className="text-xl font-semibold">
         {VIEWS[filters.view]}
       </h2>
-      <Form
+      <FilterForm
         // Un select no controlado no sigue los cambios de defaultValue.
         key={`${filters.view}-${filters.format}`}
         action="/torneos"
-        aria-label="Filtrar torneos"
-        className="filtros"
+        label="Filtrar torneos"
       >
         <div className="grid gap-2">
           <Label htmlFor="estado">Estado</Label>
@@ -103,10 +102,7 @@ async function Tournaments({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </Select>
         </div>
-        <Button type="submit" variant="outline">
-          Filtrar
-        </Button>
-      </Form>
+      </FilterForm>
       {tournaments.length === 0 && (
         <p className="text-muted-foreground">No hay torneos con estos filtros.</p>
       )}

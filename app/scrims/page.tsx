@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { ScrimCard } from "@/components/scrim-card";
 import { SiteHeader } from "@/components/site-header";
@@ -20,6 +19,7 @@ import { getTeamSummaries } from "@/lib/teams/summary";
 import { getRanks } from "@/lib/tournaments/queries";
 import { ListSectionSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = {
   title: "Scrims",
@@ -127,11 +127,10 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
       <h2 id="disponibles" className="text-xl font-semibold">
         Disponibles
       </h2>
-      <Form
+      <FilterForm
         key={JSON.stringify([server, filters])}
         action="/scrims"
-        aria-label="Filtrar scrims"
-        className="filtros"
+        label="Filtrar scrims"
       >
         <TimeZoneInput />
         <div className="grid gap-2">
@@ -167,16 +166,13 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
           </Select>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant="outline">
-            Filtrar
-          </Button>
           {isFiltered && (
             <Link href="/scrims" className="text-sm underline underline-offset-4">
               Quitar filtros
             </Link>
           )}
         </div>
-      </Form>
+      </FilterForm>
       {scrims.length === 0 && (
         <p className="text-muted-foreground">
           {isFiltered
