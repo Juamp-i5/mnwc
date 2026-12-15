@@ -176,7 +176,7 @@ function Phase({ phase }: { phase: PreviewPhase }) {
             ]}
           />
           {phase.teams <= MAX_LEAGUE_GRID ? (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Cruces" className="overflow-x-auto">
               <table className="text-xs">
                 <caption className="pb-2 text-left text-muted-foreground">
                   En qué ronda se enfrenta cada par.

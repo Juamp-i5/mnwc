@@ -300,7 +300,7 @@ test("la vista previa del formato sigue al cupo y a las fases", async ({
   await page.getByLabel("Equipos por grupo").fill("4");
   await page.getByLabel("Pasan por grupo").fill("2");
   await expect(preview).toContainText("2 grupos · pasan 2 por grupo");
-  await expect(preview.getByRole("listitem").filter({ hasText: "P1" })).toContainText(
+  await expect(preview.getByRole("listitem").filter({ hasText: /^P1:/ })).toContainText(
     "1.º del Grupo A2.º del Grupo B",
   );
 

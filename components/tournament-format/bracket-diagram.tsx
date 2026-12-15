@@ -68,7 +68,8 @@ export function BracketDiagram({
   const byId = new Map(section.matches.map((match) => [match.id, match]));
 
   return (
-    <div className="overflow-x-auto pb-2">
+    // Se desplaza de lado si no cabe: con teclado también.
+    <div tabIndex={0} role="region" aria-label={section.title} className="overflow-x-auto pb-2">
       <div className="relative text-xs" style={{ width, height }}>
         {section.rounds.map((name, index) => (
           <p
