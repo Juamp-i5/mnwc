@@ -200,6 +200,24 @@ select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Gracias'
   'Y quien recibió su mensaje le puede contestar');
 reset role;
 
+-- Los propietarios 11 y 21 solo se relacionan por la scrim. Tomarla sin que el
+-- anfitrión la confirme no cuenta: cualquiera la toma y la suelta.
+select pg_temp.como(11);
+insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+values ((select auth.uid()), 'relacionados');
+reset role;
+update public.scrims set estado = 'tomada' where id = :scrim;
+select pg_temp.como(21);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me11')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Tomar una scrim sin que la confirmen no basta');
+reset role;
+update public.scrims set estado = 'confirmada' where id = :scrim;
+select pg_temp.como(21);
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me11')$$,
+  'Con la scrim confirmada, sí');
+reset role;
+
 -- ---------------------------------------------------------------------------
 -- Cuenta anonimizada (decidido con Carlos, 12 dic 2026)
 -- ---------------------------------------------------------------------------

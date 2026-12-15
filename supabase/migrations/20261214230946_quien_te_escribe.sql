@@ -1,7 +1,7 @@
 -- Quién te escribe (decidido con Carlos, 12 dic 2026). Cada jugador elige si
 -- acepta mensajes directos de todos o solo de quienes tienen relación con él.
 -- Supuestos: «todos» por defecto; relación es estar hoy en el mismo equipo,
--- administrar los dos equipos de una scrim tomada, confirmada o jugada, un duo
+-- administrar los dos equipos de una scrim confirmada o jugada, un duo
 -- aceptado, o una invitación a un equipo que tú le mandaste o que aceptaste
 -- (invitar a alguien no te deja escribirle).
 -- Vale también para una conversación que ya existía, salvo para contestarle a
@@ -47,7 +47,9 @@ language sql stable set search_path = '' as $$
       where j1.perfil_id = p_uno and j2.perfil_id = p_otro
         and j1.salida_en is null and j2.salida_en is null
     )
-    -- Administran los dos equipos de una scrim.
+    -- Administran los dos equipos de una scrim que el anfitrión confirmó.
+    -- Tomada no basta: cualquiera la toma y la suelta, como invitar y cancelar.
+    -- Para coordinar antes de confirmar está el chat de la scrim.
     or exists (
       select 1 from public.scrims s
       join public.jugadores_equipos j1
@@ -55,7 +57,7 @@ language sql stable set search_path = '' as $$
       join public.jugadores_equipos j2
         on j2.equipo_id in (s.equipo_anfitrion_id, s.equipo_rival_id)
         and j2.equipo_id <> j1.equipo_id
-      where s.estado in ('tomada', 'confirmada', 'jugada')
+      where s.estado in ('confirmada', 'jugada')
         and j1.perfil_id = p_uno and j2.perfil_id = p_otro
         and j1.cargo is not null and j2.cargo is not null
         and j1.salida_en is null and j2.salida_en is null
