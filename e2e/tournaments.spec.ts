@@ -282,6 +282,33 @@ test("quien no es admin no administra aunque tenga los formularios", async ({
   await expect(text(admin.page, "Robado")).toBeHidden();
 });
 
+test("la vista previa del formato sigue al cupo y a las fases", async ({
+  newAdmin,
+}) => {
+  const { page } = await newAdmin();
+  await page.goto("/torneos/crear");
+  const preview = page.getByRole("figure");
+  await page.getByLabel("Cupo de equipos").fill("8");
+  await expect(preview).toContainText("8 equipos · 3 rondas");
+  // Los campos de grupos solo aparecen con grupos.
+  await expect(page.getByLabel("Equipos por grupo")).toBeHidden();
+
+  await page.getByLabel("Formato").selectOption("grupos");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Fase 2" }),
+  ).toContainText("Eliminación directa");
+  await page.getByLabel("Equipos por grupo").fill("4");
+  await page.getByLabel("Pasan por grupo").fill("2");
+  await expect(preview).toContainText("2 grupos · pasan 2 por grupo");
+  await expect(preview.getByRole("listitem").filter({ hasText: "P1" })).toContainText(
+    "1.º del Grupo A2.º del Grupo B",
+  );
+
+  // Con la llave completa no hay play-ins, y lo explica.
+  await page.getByLabel("Formato").selectOption("play_ins");
+  await expect(preview).toContainText("la llave queda completa y no hay play-ins");
+});
+
 test("las páginas de torneos son accesibles", async ({ newAdmin }) => {
   const { page } = await newAdmin();
   const { path } = await createDraft(page);

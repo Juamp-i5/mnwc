@@ -11,14 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
-import {
-  FORMATS,
-  MAX_GROUP_SIZE,
-  MAX_TEAMS,
-  MIN_GROUP_SIZE,
-  MIN_TEAMS,
-  SCHEDULES,
-} from "@/lib/tournaments/options";
+import { FormatField } from "@/components/tournament-format/format-field";
+import { MAX_TEAMS, MIN_TEAMS, SCHEDULES } from "@/lib/tournaments/options";
+
+const DEFAULT_CAPACITY = 16;
 
 function Group({
   title,
@@ -69,12 +65,6 @@ export async function TournamentFields({
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            name="formato"
-            label="Formato"
-            options={Object.entries(FORMATS)}
-            defaultValue={tournament?.format}
-          />
           <SelectField
             name="tipo_horario"
             label="Horario"
@@ -136,37 +126,17 @@ export async function TournamentFields({
             type="number"
             min={MIN_TEAMS}
             max={MAX_TEAMS}
-            defaultValue={tournament?.capacity ?? 16}
+            defaultValue={tournament?.capacity ?? DEFAULT_CAPACITY}
           />
         </div>
       </Group>
-      <Group title="Grupos">
-        <p id="grupos_ayuda" className="text-sm text-muted-foreground">
-          Solo con formato de grupos. Los primeros de cada grupo pasan a
-          eliminación directa.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <InputField
-            name="equipos_por_grupo"
-            label="Equipos por grupo"
-            type="number"
-            min={MIN_GROUP_SIZE}
-            max={MAX_GROUP_SIZE}
-            required={false}
-            aria-describedby="grupos_ayuda"
-            defaultValue={tournament?.groupSize ?? 4}
-          />
-          <InputField
-            name="clasifican_por_grupo"
-            label="Pasan por grupo"
-            type="number"
-            min={1}
-            max={MAX_GROUP_SIZE - 1}
-            required={false}
-            aria-describedby="grupos_ayuda"
-            defaultValue={tournament?.groupQualifiers ?? 2}
-          />
-        </div>
+      <Group title="Formato">
+        <FormatField
+          defaultFormat={tournament?.format}
+          defaultCapacity={tournament?.capacity ?? DEFAULT_CAPACITY}
+          defaultGroupSize={tournament?.groupSize ?? 4}
+          defaultQualifiers={tournament?.groupQualifiers ?? 2}
+        />
       </Group>
       <Group title="Cuota y bolsa">
         <div className="grid gap-2">
