@@ -11,7 +11,7 @@ import {
   MIN_GROUP_SIZE,
   type Format,
 } from "@/lib/tournaments/options";
-import { tournamentPreview } from "@/lib/tournaments/preview";
+import { tournamentPreview, type Preview } from "@/lib/tournaments/preview";
 
 const ONE_PHASE: Format[] = ["eliminacion_directa", "doble_eliminacion", "suizo", "round_robin"];
 const TWO_PHASES: Format[] = ["grupos", "play_ins"];
@@ -123,7 +123,13 @@ export function FormatField({
   }, []);
 
   const isGroups = format === "grupos";
-  const preview = tournamentPreview(format, teams, { groupSize, qualifiers });
+  // Si la vista previa falla en un caso que no se previó, el formulario sigue.
+  let preview: Preview;
+  try {
+    preview = tournamentPreview(format, teams, { groupSize, qualifiers });
+  } catch {
+    preview = { error: "No se pudo armar la vista previa con estos números." };
+  }
 
   return (
     <div ref={ref} className="grid gap-5">

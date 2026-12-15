@@ -206,6 +206,10 @@ function groups(teams: number, groupSize: number, qualifiers: number): Preview {
     };
   }
 
+  if (members.length * qualifiers < 2) {
+    return { error: "Con un solo grupo deben pasar al menos 2 equipos para jugar la llave." };
+  }
+
   // Los clasificados, sembrados como al cerrar la etapa: 1.º de cada grupo, luego los 2.º…
   const qualified = members.flatMap((_, g) =>
     Array.from({ length: qualifiers }, (_, p) => ({ group: g + 1, position: p + 1 })),

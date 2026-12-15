@@ -87,6 +87,13 @@ describe("tournamentPreview", () => {
     );
   });
 
+  it("grupos: con un solo grupo deben pasar al menos 2 para la llave", () => {
+    const preview = tournamentPreview("grupos", 4, { groupSize: 4, qualifiers: 1 });
+    expect("error" in preview && preview.error).toBe(
+      "Con un solo grupo deben pasar al menos 2 equipos para jugar la llave.",
+    );
+  });
+
   it("grupos: explica un tamaño de grupo fuera de rango", () => {
     const preview = tournamentPreview("grupos", 8, { groupSize: 2, qualifiers: 1 });
     expect("error" in preview && preview.error).toBe(
