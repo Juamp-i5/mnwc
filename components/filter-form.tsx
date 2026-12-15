@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
   - Solo cuentan los campos del filtro (con name): no los meses y años del
     calendario, que también avisan cambios.
   - Las páginas vuelven a montar el formulario con los filtros nuevos (key): el
-    foco vuelve al campo que se cambió, solo justo después de ese filtro.
+    foco vuelve al campo que se cambió, solo justo después de ese filtro y si la
+    persona no se fue a otro lado (foco o clic) mientras cargaba.
   - Sin espera: nada queda pendiente. Con flechas en un select cerrado, cada
-    tecla filtra y gana la última.
+    tecla filtra y gana la última; el filtro reemplaza la entrada del historial
+    y no mueve la página.
   - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar»; lo
     que se cambió antes se aplica al quedar lista.
 */
@@ -25,8 +27,12 @@ let hydrated = false;
 /** Si algún campo ya no tiene el valor con el que se mostró. */
 function changedSinceRender(form: HTMLFormElement) {
   return [...form.elements].some((field) => {
-    if (field instanceof HTMLSelectElement) {
-      return [...field.options].some((option) => option.selected !== option.defaultSelected);
+    if (field instanceof HTMLSelectElement && field.name) {
+      const options = [...field.options];
+      // Si el valor de la URL no está en la lista, el navegador elige la
+      // primera opción: no es un cambio de la persona.
+      if (!options.some((option) => option.defaultSelected)) return false;
+      return options.some((option) => option.selected !== option.defaultSelected);
     }
     if (field instanceof HTMLInputElement && field.name) {
       if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked;
@@ -35,6 +41,12 @@ function changedSinceRender(form: HTMLFormElement) {
     }
     return false;
   });
+}
+
+/** La persona se fue a otro lado: ya no se le devuelve el foco. */
+function forgetIfElsewhere(event: Event) {
+  if (!refocus || !(event.target instanceof Node)) return;
+  if (!document.getElementById(refocus.id)?.contains(event.target)) refocus = null;
 }
 
 export function FilterForm({
@@ -57,7 +69,9 @@ export function FilterForm({
     hydrated = true;
     setReady(true);
 
-    if (refocus?.action === action && Date.now() - refocus.at < REFOCUS_MS) {
+    const focused = document.activeElement;
+    const nobodyFocused = !focused || focused === document.body;
+    if (refocus?.action === action && nobodyFocused && Date.now() - refocus.at < REFOCUS_MS) {
       document.getElementById(refocus.id)?.focus();
     }
     refocus = null;
@@ -71,13 +85,19 @@ export function FilterForm({
       form.requestSubmit();
     };
     form.addEventListener("change", onChange);
+    document.addEventListener("focusin", forgetIfElsewhere);
+    document.addEventListener("pointerdown", forgetIfElsewhere);
     // Lo que se cambió mientras la página cargaba.
     if (firstLoad && changedSinceRender(form)) form.requestSubmit();
-    return () => form.removeEventListener("change", onChange);
+    return () => {
+      form.removeEventListener("change", onChange);
+      document.removeEventListener("focusin", forgetIfElsewhere);
+      document.removeEventListener("pointerdown", forgetIfElsewhere);
+    };
   }, [action]);
 
   return (
-    <Form ref={formRef} action={action} aria-label={label} className="filtros">
+    <Form ref={formRef} action={action} replace scroll={false} aria-label={label} className="filtros">
       {children}
       {!ready && (
         <Button type="submit" variant="outline">
