@@ -276,8 +276,9 @@ type Qualified = { registrationId: number; group: number; position: number };
 
 /** Siembra del playoff: los 1.º de cada grupo, luego los 2.º, y así. */
 export function playoffSeeding(qualified: Qualified[]): number[] {
-  return qualified
-    .toSorted((x, y) => x.position - y.position || x.group - y.group)
+  // Copia y sort, no toSorted: también corre en el navegador (vista previa).
+  return [...qualified]
+    .sort((x, y) => x.position - y.position || x.group - y.group)
     .map(({ registrationId }) => registrationId);
 }
 
