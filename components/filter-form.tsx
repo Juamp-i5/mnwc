@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
   - Sin espera: nada queda pendiente. Con flechas en un select cerrado, cada
     tecla filtra y gana la última; el filtro reemplaza la entrada del historial
     y no mueve la página.
-  - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar»; lo
-    que se cambió antes se aplica al quedar lista.
+  - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar»; si
+    algo cambió antes, se queda para aplicarlo.
 */
 
 // El campo que se cambió, para devolverle el foco al volver a montarse.
@@ -67,7 +67,10 @@ export function FilterForm({
     if (!form) return;
     const firstLoad = !hydrated;
     hydrated = true;
-    setReady(true);
+    // Si algo cambió mientras la página cargaba (o el navegador restauró
+    // valores viejos), el botón se queda para aplicarlo: enviar solo podría
+    // reemplazar el filtro de un enlace compartido.
+    if (!(firstLoad && changedSinceRender(form))) setReady(true);
 
     const focused = document.activeElement;
     const nobodyFocused = !focused || focused === document.body;
@@ -87,8 +90,6 @@ export function FilterForm({
     form.addEventListener("change", onChange);
     document.addEventListener("focusin", forgetIfElsewhere);
     document.addEventListener("pointerdown", forgetIfElsewhere);
-    // Lo que se cambió mientras la página cargaba.
-    if (firstLoad && changedSinceRender(form)) form.requestSubmit();
     return () => {
       form.removeEventListener("change", onChange);
       document.removeEventListener("focusin", forgetIfElsewhere);
