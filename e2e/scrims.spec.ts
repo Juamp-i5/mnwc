@@ -6,7 +6,7 @@ import { expectUnread, notification, openNotifications } from "./notifications";
 import { createTeam, openEdit, type Player } from "./teams";
 import { inDays } from "./tournaments";
 import { pick, unpick } from "./pick";
-import { pickDateTime } from "./dates";
+import { dayButton, pickDateTime, pickDay } from "./dates";
 import { saveBar, saveChanges } from "./profile-edit";
 
 /** Publica una scrim en dos días y devuelve su ruta. */
@@ -147,6 +147,21 @@ test("las páginas de scrims son accesibles", async ({ newPlayer, page }) => {
   // Que no se quede en la lista pública de las siguientes corridas.
   await host.page.goto(path);
   await confirmIn(host.page, "Cancelar scrim", "Cancelar scrim");
+});
+
+test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page }) => {
+  await page.goto("/scrims");
+  await expect(page.getByRole("button", { name: "Filtrar" })).toHaveCount(0);
+  await page.getByLabel("Servidor").selectOption("NA");
+  await expect(page).toHaveURL(/servidor=NA/);
+  await expect(page.getByLabel("Servidor")).toBeFocused();
+
+  // Moverse por el calendario no filtra; elegir el día, sí.
+  const day = inDays(3).slice(0, 10);
+  await pickDay(page, "Día", day);
+  await expect(page).toHaveURL(new RegExp(`fecha=${day}`));
+  await expect(page).toHaveURL(/servidor=NA/);
+  await expect(dayButton(page, "Día")).toBeFocused();
 });
 
 test("una scrim se busca en varios servidores y quien acepta elige uno", async ({

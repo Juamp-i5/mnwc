@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Form from "next/form";
 import Link from "next/link";
 import { applyToDuo, withdrawApplication } from "@/app/duo/actions";
 import { Avatar } from "@/components/avatar";
@@ -39,6 +38,7 @@ import { Mic } from "lucide-react";
 import { FiltersSkeleton, HeadingBone, TableSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
@@ -412,11 +412,10 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       {userId && <MySentApplications userId={userId} />}
-      <Form
+      <FilterForm
         key={JSON.stringify(filters)}
         action="/duo"
-        aria-label="Filtrar anuncios"
-        className="filtros"
+        label="Filtrar anuncios"
       >
         <div className="grid gap-2">
           <Label htmlFor="servidor">Servidor</Label>
@@ -459,18 +458,15 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
           </div>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
-          <Checkbox name="microfono" value="si" defaultChecked={filters.micOnly} />
+          <Checkbox id="microfono" name="microfono" value="si" defaultChecked={filters.micOnly} />
           Solo con micrófono
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant="outline">
-            Filtrar
-          </Button>
           <Link href="/duo" className="text-sm underline underline-offset-4">
             Quitar filtros
           </Link>
         </div>
-      </Form>
+      </FilterForm>
       {/* min-w-0: la tabla se desplaza sola en vez de ensanchar la página. */}
       <section aria-labelledby="anuncios" className="grid min-w-0 gap-3">
         <h2 id="anuncios" className="text-xl font-semibold">

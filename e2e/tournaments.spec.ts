@@ -192,24 +192,23 @@ test("los filtros muestran solo lo que corresponde", async ({
   await publish(page);
   await expectStatus(page, "Inscripciones abiertas");
   const link = visitor.getByRole("link", { name });
-  const filter = visitor.getByRole("button", { name: "Filtrar" });
 
   await visitor.goto("/torneos");
   await expect(link).toBeVisible();
   await expect(text(visitor, "Borradores")).toBeHidden();
 
+  // Se aplica al cambiar, sin botón, y el foco sigue en el filtro.
+  await expect(visitor.getByRole("button", { name: "Filtrar" })).toHaveCount(0);
   await visitor.getByLabel("Formato").selectOption("round_robin");
-  await filter.click();
   await expect(visitor).toHaveURL(/formato=round_robin/);
   await expect(link).toBeHidden();
   await expect(visitor.getByLabel("Formato")).toHaveValue("round_robin");
+  await expect(visitor.getByLabel("Formato")).toBeFocused();
 
   await visitor.getByLabel("Formato").selectOption("eliminacion_directa");
-  await filter.click();
   await expect(link).toBeVisible();
 
   await visitor.getByLabel("Estado").selectOption("terminados");
-  await filter.click();
   await expect(
     visitor.getByRole("heading", { name: "Terminados" }),
   ).toBeVisible();

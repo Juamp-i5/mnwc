@@ -241,6 +241,17 @@ export function DateField({
   const hiddenRef = useRef<HTMLInputElement>(null);
   useResetTo(hiddenRef, () => setValue(defaultValue));
   const labelId = `${id}-etiqueta`;
+  // Cuántas veces lo cambió la persona: el campo oculto no avisa solo.
+  const [changes, setChanges] = useState(0);
+  const choose = (next: string) => {
+    setValue(next);
+    setChanges((count) => count + 1);
+  };
+  // Con el valor ya puesto, un change como el de un campo normal (lo usan los
+  // filtros que se aplican solos). Solo con un día completo, no a medio elegir.
+  useEffect(() => {
+    if (changes > 0) hiddenRef.current?.dispatchEvent(new Event("change", { bubbles: true }));
+  }, [changes]);
 
   return (
     <div className="grid content-start gap-2">
@@ -252,7 +263,7 @@ export function DateField({
           id={id}
           labelId={labelId}
           value={value}
-          onChange={setValue}
+          onChange={choose}
           min={min}
           max={max}
           required={required}
@@ -264,7 +275,7 @@ export function DateField({
         {optional && value && (
           <button
             type="button"
-            onClick={() => setValue("")}
+            onClick={() => choose("")}
             aria-label={`Quitar ${label.toLowerCase()}`}
             className="h-9 shrink-0 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
@@ -272,7 +283,7 @@ export function DateField({
           </button>
         )}
       </div>
-      <input ref={hiddenRef} type="hidden" name={name} value={value} />
+      <input ref={hiddenRef} type="hidden" name={name} value={value} data-focus-id={id} />
     </div>
   );
 }

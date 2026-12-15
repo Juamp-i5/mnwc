@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { ExpandableText } from "@/components/expandable-text";
@@ -37,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { RankLabel, RankRange } from "@/components/rank-label";
 import { ButtonBone, CardGridSkeleton, FiltersSkeleton, TextLines, TitleBone } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = {
   title: "Fichajes",
@@ -454,11 +454,10 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
             </Button>
           }
         />
-          <Form
+          <FilterForm
             key={JSON.stringify([view, filters])}
             action="/fichajes"
-            aria-label="Filtrar fichajes"
-            className="filtros"
+            label="Filtrar fichajes"
           >
             <input type="hidden" name="ver" value={view} />
             <div className="grid gap-2">
@@ -518,14 +517,11 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant="outline">
-                Filtrar
-              </Button>
               <Link href={`/fichajes?ver=${view}`} className="text-sm underline underline-offset-4">
                 Quitar filtros
               </Link>
             </div>
-          </Form>
+          </FilterForm>
           <section aria-labelledby="resultados" className="grid gap-3">
             <h2 id="resultados" className="sr-only">
               {view === "equipos" ? "Equipos que buscan" : "Jugadores que buscan equipo"}

@@ -60,7 +60,6 @@ test("un torneo jugado llena el ranking y el salón de la fama", async ({
   // El salón de la fama, filtrado por el torneo.
   await visitor.getByRole("link", { name: "Salón de la fama" }).click();
   await visitor.getByRole("combobox", { name: "Torneo" }).selectOption({ label: tournament.name });
-  await visitor.getByRole("button", { name: "Ver" }).click();
   const podium = visitor.getByRole("region", { name: tournament.name });
   await expect(
     podium.getByRole("listitem").filter({ hasText: "Campeón" }),
