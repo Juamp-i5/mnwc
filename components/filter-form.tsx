@@ -1,27 +1,26 @@
 "use client";
 
 import Form from "next/form";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /*
-  Filtros que se aplican al cambiar un valor. Las páginas vuelven a montar el
-  formulario con los filtros nuevos (key), así que el foco vuelve al campo que
-  se usaba.
+  Filtros que se aplican al cambiar un valor, sin botón.
 
+  - Se filtra un momento después del último cambio: varias flechas seguidas en
+    un select (con teclado cambian el valor sin abrirlo) dan un solo filtro.
   - Solo cuentan los campos del filtro (con name): no los meses y años del
     calendario, que también avisan cambios.
-  - Con el teclado, las flechas cambian un select sin abrirlo: se filtra al
-    pulsar Enter o al salir del campo, no en cada tecla.
+  - Las páginas vuelven a montar el formulario con los filtros nuevos (key): el
+    foco vuelve al campo donde estaba, y un cambio que esperaba no se pierde.
   - Hasta que la página está lista (o sin JavaScript), un botón «Filtrar».
 */
 
-let refocusId: string | null = null;
+const WAIT_MS = 400;
 
-const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
-
-const focusId = (element: Element | null) =>
-  element instanceof HTMLElement ? (element.dataset.focusId ?? element.id) || null : null;
+// El campo con el foco y la página del filtro, para no llevarlo a otra.
+let refocus: { action: string; id: string } | null = null;
 
 export function FilterForm({
   action,
@@ -33,65 +32,59 @@ export function FilterForm({
   children: React.ReactNode;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
     setReady(true);
-    if (refocusId) {
-      document.getElementById(refocusId)?.focus();
-      refocusId = null;
-    }
+    if (refocus?.action === action) document.getElementById(refocus.id)?.focus();
 
-    // El select que se está cambiando con flechas, y si ya cambió.
-    let typing: HTMLSelectElement | null = null;
-    let pending = false;
-    const submit = (focus: string | null) => {
-      typing = null;
-      pending = false;
-      refocusId = focus;
-      form.requestSubmit();
+    // Dónde está el foco dentro del filtro, para devolverlo al volver a montarse.
+    // Se olvida al pasar a otro lugar de la página; no cuando el contenido se
+    // oculta mientras carga (entonces no hay a dónde fue).
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      const id = target.dataset.focusId ?? target.id;
+      refocus = id ? { action, id } : null;
     };
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && !form.contains(next)) refocus = null;
+    };
+    form.addEventListener("focusin", onFocusIn);
+    form.addEventListener("focusout", onFocusOut);
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLSelectElement)) return;
-      if (KEYS.has(event.key)) typing = target;
-      else if (event.key === "Enter" && target === typing && pending) {
-        event.preventDefault();
-        submit(focusId(target));
-      }
-    };
-    const onPointerDown = () => {
-      typing = null;
-    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onChange = (event: Event) => {
       const target = event.target as HTMLInputElement | HTMLSelectElement;
       // Nativo: también llega el change que avisa el selector de día.
       if (!target.name || target.form !== form) return;
-      if (target === typing) {
-        pending = true;
-        return;
-      }
-      submit(focusId(target));
+      const id = target.dataset.focusId ?? target.id;
+      if (id) refocus = { action, id };
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        form.requestSubmit();
+      }, WAIT_MS);
     };
-    const onFocusOut = (event: FocusEvent) => {
-      if (event.target !== typing || !pending) return;
-      submit(focusId(event.relatedTarget as Element | null));
-    };
-
-    form.addEventListener("keydown", onKeyDown);
-    form.addEventListener("pointerdown", onPointerDown);
     form.addEventListener("change", onChange);
-    form.addEventListener("focusout", onFocusOut);
+
     return () => {
-      form.removeEventListener("keydown", onKeyDown);
-      form.removeEventListener("pointerdown", onPointerDown);
       form.removeEventListener("change", onChange);
+      form.removeEventListener("focusin", onFocusIn);
       form.removeEventListener("focusout", onFocusOut);
+      // Un cambio que esperaba cuando llegó el filtro anterior se envía igual.
+      if (timer) {
+        clearTimeout(timer);
+        const query = new URLSearchParams(
+          [...new FormData(form)].map(([name, value]) => [name, String(value)]),
+        );
+        router.push(`${action}?${query}`);
+      }
     };
-  }, []);
+  }, [action, router]);
 
   return (
     <Form ref={formRef} action={action} aria-label={label} className="filtros">

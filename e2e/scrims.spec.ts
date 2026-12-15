@@ -156,13 +156,11 @@ test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page
   await expect(page).toHaveURL(/servidor=NA/);
   await expect(page.getByLabel("Servidor")).toBeFocused();
 
-  // Con el teclado, las flechas no filtran en cada tecla: al pulsar Enter, sí.
+  // Con el teclado, varias flechas seguidas dan un solo filtro.
   const rankFrom = page.getByLabel("Rango promedio: desde");
   await rankFrom.focus();
   await rankFrom.press("ArrowDown");
   await rankFrom.press("ArrowDown");
-  await expect(page).not.toHaveURL(/rango_min=[^&]/);
-  await rankFrom.press("Enter");
   await expect(page).toHaveURL(/rango_min=[^&]/);
   await expect(page.getByLabel("Rango promedio: desde")).toBeFocused();
 
