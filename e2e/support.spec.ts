@@ -16,14 +16,10 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
   await player.page.getByRole("link", { name: "Abrir ticket" }).click();
   await player.page.getByLabel("Tipo").selectOption({ label: "Reporte" });
   await player.page.getByLabel("Asunto").fill(subject);
-  await player.page
-    .getByLabel("Mensaje", { exact: true })
-    .fill("Nos insultó todo el partido.");
+  await player.page.getByLabel("Mensaje", { exact: true }).fill("Nos insultó todo el partido.");
   await player.page.getByLabel("Jugador (opcional)").fill(other.username);
   await player.page.getByRole("button", { name: "Enviar ticket" }).click();
-  await expect(
-    player.page.getByRole("heading", { level: 1, name: subject }),
-  ).toBeVisible();
+  await expect(player.page.getByRole("heading", { level: 1, name: subject })).toBeVisible();
   await expect(text(player.page, `Reporta a ${other.username}`)).toBeVisible();
   const ticketUrl = player.page.url();
 
@@ -41,28 +37,18 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
   await admin.page.goto("/soporte?estado=abierto");
   await admin.page.getByRole("link", { name: new RegExp(subject) }).click();
   // Ve el correo y el celular de quien lo abrió, para responder por fuera si hace falta.
-  await expect(
-    text(admin.page, `Correo de ${player.username}: ${player.email}`),
-  ).toBeVisible();
-  await expect(
-    text(admin.page, `Celular de ${player.username}: +525512345678`),
-  ).toBeVisible();
-  await admin.page
-    .getByLabel("Mensaje", { exact: true })
-    .fill("Gracias, lo revisamos.");
+  await expect(text(admin.page, `Correo de ${player.username}: ${player.email}`)).toBeVisible();
+  await expect(text(admin.page, `Celular de ${player.username}: +525512345678`)).toBeVisible();
+  await admin.page.getByLabel("Mensaje", { exact: true }).fill("Gracias, lo revisamos.");
   await admin.page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(text(admin.page, "Mensaje enviado.")).toBeVisible();
 
   // Al jugador le llega el aviso y ve la respuesta.
   await player.page.goto("/notificaciones");
-  await expect(
-    text(player.page, `Un admin respondió tu ticket «${subject}».`),
-  ).toBeVisible();
+  await expect(text(player.page, `Un admin respondió tu ticket «${subject}».`)).toBeVisible();
   await player.page.goto(ticketUrl);
   await expect(text(player.page, "Gracias, lo revisamos.")).toBeVisible();
-  await expect(
-    player.page.getByRole("button", { name: "Cerrar ticket" }),
-  ).toHaveCount(0);
+  await expect(player.page.getByRole("button", { name: "Cerrar ticket" })).toHaveCount(0);
 
   // El admin lo cierra y ya no recibe mensajes.
   await admin.page.getByRole("button", { name: "Cerrar ticket" }).click();
@@ -73,9 +59,7 @@ test("un jugador abre un ticket, un admin responde y lo cierra", async ({
   await expect(text(admin.page, "Este ticket está cerrado.")).toBeVisible();
   await player.page.reload();
   await expect(text(player.page, "Este ticket está cerrado.")).toBeVisible();
-  await expect(
-    player.page.getByRole("button", { name: "Enviar mensaje" }),
-  ).toHaveCount(0);
+  await expect(player.page.getByRole("button", { name: "Enviar mensaje" })).toHaveCount(0);
 });
 
 test("soporte es accesible", async ({ newPlayer }) => {
@@ -84,10 +68,7 @@ test("soporte es accesible", async ({ newPlayer }) => {
   await checkAccessibility(page, "/soporte/nuevo");
 });
 
-test("reportar una conversación: el admin la lee en el ticket", async ({
-  newAdmin,
-  newPlayer,
-}) => {
+test("reportar una conversación: el admin la lee en el ticket", async ({ newAdmin, newPlayer }) => {
   const admin = await newAdmin();
   const ana = await newPlayer();
   const beto = await newPlayer();
@@ -98,34 +79,23 @@ test("reportar una conversación: el admin la lee en el ticket", async ({
   const conversation = new URL(beto.page.url()).pathname;
   await beto.page.getByLabel("Mensaje", { exact: true }).fill("Eres malísimo");
   await beto.page.getByRole("button", { name: "Enviar" }).click();
-  await expect(
-    beto.page.getByRole("region", { name: "Mensajes de la conversación" }),
-  ).toContainText("Eres malísimo");
+  await expect(beto.page.getByRole("region", { name: "Mensajes de la conversación" })).toContainText(
+    "Eres malísimo",
+  );
 
   await ana.page.goto(conversation);
   await ana.page.getByRole("button", { name: "Reportar conversación" }).click();
-  const dialog = ana.page.getByRole("dialog", {
-    name: "¿Reportar la conversación?",
-  });
+  const dialog = ana.page.getByRole("dialog", { name: "¿Reportar la conversación?" });
   await dialog.getByLabel("Qué pasó").fill("Me insulta");
   await dialog.getByRole("button", { name: "Reportar" }).click();
-  await expect(
-    ana.page.getByRole("heading", {
-      level: 1,
-      name: "Reporte de conversación",
-    }),
-  ).toBeVisible();
+  await expect(ana.page.getByRole("heading", { level: 1, name: "Reporte de conversación" })).toBeVisible();
   await expect(text(ana.page, `Reporta a ${beto.username}`)).toBeVisible();
   // Quien reporta no ve la sección del admin.
-  await expect(
-    ana.page.getByRole("region", { name: "Conversación reportada" }),
-  ).toHaveCount(0);
+  await expect(ana.page.getByRole("region", { name: "Conversación reportada" })).toHaveCount(0);
   const ticketUrl = new URL(ana.page.url()).pathname;
 
   await admin.page.goto(ticketUrl);
-  const reported = admin.page.getByRole("region", {
-    name: "Conversación reportada",
-  });
+  const reported = admin.page.getByRole("region", { name: "Conversación reportada" });
   await expect(reported).toContainText(beto.username);
   await expect(reported).toContainText("Eres malísimo");
 });

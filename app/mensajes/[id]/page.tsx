@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  blockPlayer,
-  reportConversation,
-  sendMessage,
-  unblockPlayer,
-} from "@/app/mensajes/actions";
+import { blockPlayer, reportConversation, sendMessage, unblockPlayer } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -54,9 +49,7 @@ async function Conversation({ params }: { params: Params }) {
               conversation.title
             )}
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {conversation.subtitle}
-          </p>
+          <p className="text-xs text-muted-foreground">{conversation.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {conversation.otherUsername && (
@@ -75,9 +68,7 @@ async function Conversation({ params }: { params: Params }) {
                   ? "Podrán volver a escribirse."
                   : "Ninguno de los dos podrá escribirle al otro. Para reportarlo, usa «Reportar»."
               }
-              confirmLabel={
-                conversation.blockedByMe ? "Desbloquear" : "Bloquear"
-              }
+              confirmLabel={conversation.blockedByMe ? "Desbloquear" : "Bloquear"}
             />
           )}
           {conversation.messages.length > 0 && (
@@ -92,13 +83,7 @@ async function Conversation({ params }: { params: Params }) {
             >
               <div className="grid gap-2">
                 <Label htmlFor="motivo_reporte">Qué pasó</Label>
-                <Textarea
-                  id="motivo_reporte"
-                  name="motivo"
-                  required
-                  maxLength={2000}
-                  rows={4}
-                />
+                <Textarea id="motivo_reporte" name="motivo" required maxLength={2000} rows={4} />
               </div>
             </ConfirmDialog>
           )}
@@ -111,9 +96,7 @@ async function Conversation({ params }: { params: Params }) {
         className="flex flex-1 flex-col-reverse overflow-y-auto px-5 py-4"
       >
         {conversation.messages.length === 0 ? (
-          <p className="m-auto text-sm text-muted-foreground">
-            Todavía no hay mensajes.
-          </p>
+          <p className="m-auto text-sm text-muted-foreground">Todavía no hay mensajes.</p>
         ) : (
           <ol className="grid gap-3">
             {conversation.messages.map((message) => (
@@ -121,9 +104,7 @@ async function Conversation({ params }: { params: Params }) {
                 key={message.id}
                 className={cn(
                   "flex max-w-[80%] items-end gap-2",
-                  message.isMine
-                    ? "justify-self-end flex-row-reverse"
-                    : "justify-self-start",
+                  message.isMine ? "justify-self-end flex-row-reverse" : "justify-self-start",
                 )}
               >
                 {!message.isMine && (
@@ -137,25 +118,17 @@ async function Conversation({ params }: { params: Params }) {
                 <div
                   className={cn(
                     "grid gap-1 rounded-2xl px-3.5 py-2",
-                    message.isMine
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary",
+                    message.isMine ? "bg-primary text-primary-foreground" : "bg-secondary",
                   )}
                 >
                   {!message.isMine && conversation.kind !== "directa" && (
-                    <span className="text-xs font-semibold">
-                      {message.author}
-                    </span>
+                    <span className="text-xs font-semibold">{message.author}</span>
                   )}
-                  <p className="whitespace-pre-line break-words">
-                    {message.text}
-                  </p>
+                  <p className="whitespace-pre-line break-words">{message.text}</p>
                   <span
                     className={cn(
                       "text-[11px]",
-                      message.isMine
-                        ? "text-primary-foreground/80"
-                        : "text-muted-foreground",
+                      message.isMine ? "text-primary-foreground/80" : "text-muted-foreground",
                     )}
                   >
                     <LocalShortDateTime iso={message.createdAt} />
@@ -170,16 +143,11 @@ async function Conversation({ params }: { params: Params }) {
       <div className="border-t p-4">
         {conversation.blockedByMe ? (
           <p className="text-sm text-muted-foreground">
-            Bloqueaste a {conversation.otherUsername}. Desbloquéalo para
-            escribirle.
+            Bloqueaste a {conversation.otherUsername}. Desbloquéalo para escribirle.
           </p>
         ) : (
           <ActionForm action={sendMessage} submitLabel="Enviar">
-            <input
-              type="hidden"
-              name="conversacion_id"
-              value={conversation.id}
-            />
+            <input type="hidden" name="conversacion_id" value={conversation.id} />
             <Label htmlFor="texto" className="sr-only">
               Mensaje
             </Label>
