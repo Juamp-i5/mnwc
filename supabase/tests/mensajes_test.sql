@@ -129,6 +129,96 @@ select is((select count(*)::int from public.mensajes where conversacion_id = :ch
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Quién te escribe (decidido con Carlos, 12 dic 2026): todos, o solo quienes
+-- tienen relación contigo (supuesto: mismo equipo, scrim, duo, o una invitación
+-- que mandaste tú o que aceptaste).
+-- ---------------------------------------------------------------------------
+
+select is_empty($$select 1 from public.preferencias_mensajes where perfil_id = '00000000-0000-0000-0029-000000000002'$$,
+  'Por defecto no hay preferencia: recibe de todos');
+select pg_temp.como(5);
+select public.abrir_conversacion_directa('prueba_me2') as con52 \gset
+reset role;
+
+select pg_temp.como(2);
+select lives_ok($$insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+  values ((select auth.uid()), 'relacionados')$$, 'El 2 elige solo quienes tienen relación');
+select throws_ok($$update public.preferencias_mensajes set mensajes_directos = 'nadie'
+  where perfil_id = (select auth.uid())$$, '23514', null, 'Solo esas dos opciones');
+reset role;
+select pg_temp.como(5);
+select is_empty($$select 1 from public.preferencias_mensajes$$,
+  'La preferencia de otro no se ve');
+select throws_ok($$insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+  values ('00000000-0000-0000-0029-000000000002', 'todos')$$, '42501', null,
+  'Ni se cambia la de otro');
+reset role;
+select pg_temp.como();
+select throws_ok($$select 1 from public.preferencias_mensajes$$, '42501', null,
+  'Sin sesión no se lee');
+reset role;
+
+select pg_temp.como(5);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Sin relación no se abre una conversación');
+select throws_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Hola'), 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Ni se escribe en una que ya existía');
+reset role;
+
+select pg_temp.como(11);
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me2')$$,
+  'Un compañero de equipo sí le escribe');
+reset role;
+
+select pg_temp.como(21);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'El propietario de otro equipo, sin relación, no');
+select public.invitar_jugador(pg_temp.equipo(2), pg_temp.u(2), 'suplente', 'adc');
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me2')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Invitarlo no basta: si no, cualquiera invita y cancela para escribirle');
+reset role;
+select pg_temp.como(2);
+select public.responder_invitacion(
+  (select id from public.invitaciones_equipos
+   where perfil_id = pg_temp.u(2) and equipo_id = pg_temp.equipo(2)), true);
+reset role;
+select pg_temp.como(21);
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me2')$$,
+  'Cuando él la acepta, sí');
+reset role;
+
+select pg_temp.como(2);
+select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Ya puedes'),
+  'Quien eligió la restricción sí escribe');
+reset role;
+select pg_temp.como(5);
+select lives_ok(format('select public.enviar_mensaje(%s, %L)', :con52, 'Gracias'),
+  'Y quien recibió su mensaje le puede contestar');
+reset role;
+
+-- Los propietarios 11 y 21 solo se relacionan por la scrim. Tomarla sin que el
+-- anfitrión la confirme no cuenta: cualquiera la toma y la suelta.
+select pg_temp.como(11);
+insert into public.preferencias_mensajes (perfil_id, mensajes_directos)
+values ((select auth.uid()), 'relacionados');
+reset role;
+update public.scrims set estado = 'tomada' where id = :scrim;
+select pg_temp.como(21);
+select throws_ok($$select public.abrir_conversacion_directa('prueba_me11')$$, 'P0001',
+  'Este jugador solo recibe mensajes de quienes tienen relación con él',
+  'Tomar una scrim sin que la confirmen no basta');
+reset role;
+update public.scrims set estado = 'confirmada' where id = :scrim;
+select pg_temp.como(21);
+select lives_ok($$select public.abrir_conversacion_directa('prueba_me11')$$,
+  'Con la scrim confirmada, sí');
+reset role;
+
+-- ---------------------------------------------------------------------------
 -- Cuenta anonimizada (decidido con Carlos, 12 dic 2026)
 -- ---------------------------------------------------------------------------
 

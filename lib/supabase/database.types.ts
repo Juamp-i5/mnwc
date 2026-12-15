@@ -1145,6 +1145,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"preferencias_mensajes": {
+                  Row: {
+                    "actualizado_en": string,"mensajes_directos": string,"perfil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"mensajes_directos": string,"perfil_id": string
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"mensajes_directos"?: string,"perfil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "preferencias_mensajes_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: true
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"premios_torneo": {
                   Row: {
                     "creado_en": string,"creado_por": string,"id": number,"lugar": number,"porcentaje_pb": number,"torneo_id": number

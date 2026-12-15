@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { messageSchema, usernameTargetSchema } from "@/lib/messages/schemas";
+import {
+  directMessagesSchema,
+  messageSchema,
+  usernameTargetSchema,
+} from "@/lib/messages/schemas";
 
 describe("messageSchema", () => {
   it("limpia el texto", () => {
@@ -24,5 +28,17 @@ describe("usernameTargetSchema", () => {
       nombre_usuario: "ana_lan",
     });
     expect(usernameTargetSchema.safeParse({ nombre_usuario: "" }).success).toBe(false);
+  });
+});
+
+describe("directMessagesSchema", () => {
+  it.each(["todos", "relacionados"])("acepta %s", (value) => {
+    expect(directMessagesSchema.parse(value)).toBe(value);
+  });
+
+  it.each([null, "", "nadie"])("rechaza %j", (value) => {
+    expect(directMessagesSchema.safeParse(value).error?.issues[0].message).toBe(
+      "Elige quién te puede escribir.",
+    );
   });
 });

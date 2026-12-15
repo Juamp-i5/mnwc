@@ -1,5 +1,6 @@
 import { checkAccessibility } from "./accessibility";
 import { expect, test, text } from "./fixtures";
+import { saveBar, saveChanges } from "./profile-edit";
 import { createTeam, invite } from "./teams";
 
 test("dos jugadores se escriben y uno bloquea al otro", async ({ newPlayer }) => {
@@ -86,4 +87,29 @@ test("mensajes es accesible", async ({ newPlayer }) => {
   await ana.page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(ana.page).toHaveURL(/\/mensajes\/\d+$/);
   await checkAccessibility(ana.page, new URL(ana.page.url()).pathname);
+});
+
+test("quien elige solo relaciones no recibe mensajes de desconocidos", async ({ newPlayer }) => {
+  const ana = await newPlayer();
+  const beto = await newPlayer();
+
+  await beto.page.goto("/perfil");
+  const option = beto.page.getByLabel("Quién te puede escribir");
+  // Hasta que la página esté lista, la barra no ve el cambio: se reintenta.
+  await expect(async () => {
+    await option.selectOption("todos");
+    await option.selectOption("relacionados");
+    await expect(saveBar(beto.page).getByRole("button", { name: "Guardar cambios" })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass();
+  await saveChanges(beto.page);
+  await expect(saveBar(beto.page).getByText("Cambios guardados.")).toBeVisible();
+
+  await ana.page.goto(`/jugadores/${beto.username}`);
+  await ana.page.getByRole("button", { name: "Enviar mensaje" }).click();
+  await expect(
+    text(ana.page, "Este jugador solo recibe mensajes de quienes tienen relación con él."),
+  ).toBeVisible();
+  await expect(ana.page).toHaveURL(`/jugadores/${beto.username}`);
 });
