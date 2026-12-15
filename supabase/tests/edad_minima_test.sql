@@ -4,7 +4,7 @@ select no_plan();
 
 -- Edad mínima de 13 años (decidido con Carlos, 12 dic 2026): al crear el perfil
 -- se confirma que se tienen y la base guarda cuándo. El 1 manda una fecha falsa;
--- el 2 confirma; el 3 ya tenía perfil antes de la regla.
+-- el 2 confirma; el 3 ya tenía perfil antes de la regla; el 4 no confirma.
 
 create function pg_temp.u(n int) returns uuid language sql immutable as
 $$ select ('00000000-0000-0000-0080-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -18,9 +18,16 @@ begin
 end $$;
 
 insert into auth.users (id, email)
-select pg_temp.u(n), 'edad' || n || '@prueba.test' from generate_series(1, 3) n;
+select pg_temp.u(n), 'edad' || n || '@prueba.test' from generate_series(1, 4) n;
 -- Como los perfiles creados antes de la regla.
 insert into public.perfiles (id, nombre_usuario) values (pg_temp.u(3), 'prueba_edad3');
+
+select pg_temp.como(4);
+select throws_ok(
+  format($$insert into public.perfiles (id, nombre_usuario) values (%L, 'prueba_edad4')$$,
+    pg_temp.u(4)),
+  '42501', null, 'Sin confirmar la edad mínima no se crea el perfil');
+reset role;
 
 select pg_temp.como(1);
 select lives_ok(

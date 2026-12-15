@@ -97,13 +97,13 @@ reset role;
 select pg_temp.como(15);
 select throws_ok($$select public.crear_equipo('Sin perfil', 'sin-perfil', 'titular', 'mid')$$,
   '42501', null, 'Sin perfil no se crea un equipo');
-select throws_ok(format('insert into public.perfiles (id, nombre_usuario) values (%L, %L)',
+select throws_ok(format('insert into public.perfiles (id, nombre_usuario, edad_minima_confirmada_en) values (%L, %L, now())',
   pg_temp.u(99), 'otro'), '42501', null, 'No se crea el perfil de otro');
-select throws_ok(format('insert into public.perfiles (id, nombre_usuario) values (%L, %L)',
+select throws_ok(format('insert into public.perfiles (id, nombre_usuario, edad_minima_confirmada_en) values (%L, %L, now())',
   pg_temp.u(15), 'USUARIO1'), '23505', null, 'El nombre no se repite aunque cambien mayúsculas');
-select throws_ok(format('insert into public.perfiles (id, nombre_usuario) values (%L, %L)',
+select throws_ok(format('insert into public.perfiles (id, nombre_usuario, edad_minima_confirmada_en) values (%L, %L, now())',
   pg_temp.u(15), 'a b'), '23514', null, 'El nombre solo acepta caracteres válidos');
-select lives_ok(format('insert into public.perfiles (id, nombre_usuario) values (%L, %L)',
+select lives_ok(format('insert into public.perfiles (id, nombre_usuario, edad_minima_confirmada_en) values (%L, %L, now())',
   pg_temp.u(15), 'usuario15'), 'Cada quien crea su perfil');
 reset role;
 
