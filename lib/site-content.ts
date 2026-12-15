@@ -60,11 +60,11 @@ export const home = {
       },
       {
         title: "Reporta",
-        text: "Reportan los dos equipos. Si coinciden, se confirma; si no, decide un admin. Nada se confirma solo ni al azar.",
+        text: "Los dos equipos reportan el resultado. Si no coinciden, lo revisa un admin.",
       },
       {
         title: "Cobra",
-        text: "Al menos el 70 % de las inscripciones va a la bolsa. El premio se paga al propietario del equipo y queda su comprobante.",
+        text: "El premio se paga al propietario del equipo y queda su comprobante.",
       },
     ],
   },
