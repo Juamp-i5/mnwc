@@ -396,38 +396,47 @@ type StripRow = {
 export async function getStripCandidates(now: Date) {
   const start = stripWindowStart(now).toISOString();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("partidos")
-    .select(STRIP_COLUMNS)
-    .in("estado", ["pendiente", "listo"])
-    .eq("etapas.torneos.estado", "en_curso")
-    .not("participante_a_id", "is", null)
-    .not("participante_b_id", "is", null)
-    // La hora de un listo es greatest(listo_en, coalesce(programado_en, inicio
-    // del torneo)). Sale si listo_en o programado_en caen en la ventana, o si
-    // no tiene hora: depende del inicio del torneo, que PostgREST no deja
-    // combinar en este OR. Los listos viejos no se acumulan porque los plazos
-    // de check-in y de reporte los pasan a revisión. Un pendiente solo sale con
-    // hora futura.
-    .or(
-      [
-        `and(estado.eq.listo,listo_en.gte.${start})`,
-        `and(estado.eq.listo,programado_en.gte.${start})`,
-        "and(estado.eq.listo,programado_en.is.null)",
-        `programado_en.gte.${now.toISOString()}`,
-      ].join(","),
-    )
-    // Si hay más de 40, como en stripMatches: primero los listos («listo» va
-    // antes que «pendiente»; sin hora o
-    // con la más antigua, que son los que están en juego) y luego los
-    // pendientes más próximos.
-    .order("estado", { ascending: true })
-    .order("programado_en", { ascending: true, nullsFirst: true })
-    // Entre los listos sin hora, primero los más recientes: si hubiera
-    // viejos que el plazo no movió, no desplazan a los que están en juego.
-    .order("listo_en", { ascending: false, nullsFirst: false })
-    .limit(40);
-  if (error) fail(error);
+  const base = () =>
+    supabase
+      .from("partidos")
+      .select(STRIP_COLUMNS)
+      .in("estado", ["pendiente", "listo"])
+      .eq("etapas.torneos.estado", "en_curso")
+      .not("participante_a_id", "is", null)
+      .not("participante_b_id", "is", null);
+  // La hora de un listo es greatest(listo_en, coalesce(programado_en, inicio
+  // del torneo)): sale si alguna de las dos cae en la ventana. Un pendiente
+  // solo sale con hora futura. Cada rama va acotada por la ventana para que
+  // los listos viejos no ocupen el tope de 40.
+  const [byMatch, byTournament] = await Promise.all([
+    base()
+      .or(
+        [
+          `and(estado.eq.listo,listo_en.gte.${start})`,
+          `and(estado.eq.listo,programado_en.gte.${start})`,
+          `programado_en.gte.${now.toISOString()}`,
+        ].join(","),
+      )
+      // Si hay más de 40, como en stripMatches: primero los listos («listo» va
+      // antes que «pendiente»; sin hora o con la más antigua, que son los que
+      // están en juego) y luego los pendientes más próximos.
+      .order("estado", { ascending: true })
+      .order("programado_en", { ascending: true, nullsFirst: true })
+      .order("listo_en", { ascending: false, nullsFirst: false })
+      .limit(40),
+    // Listos sin hora cuya hora es el inicio del torneo: un torneo que se
+    // inició antes de su inicio_en. PostgREST no deja poner esta condición,
+    // que es de otra tabla, en el OR de arriba.
+    base()
+      .eq("estado", "listo")
+      .is("programado_en", null)
+      .gte("etapas.torneos.inicio_en", start)
+      .order("listo_en", { ascending: false, nullsFirst: false })
+      .limit(40),
+  ]);
+  if (byMatch.error) fail(byMatch.error);
+  if (byTournament.error) fail(byTournament.error);
+  const data = [...byMatch.data, ...byTournament.data];
   return (data as unknown as StripRow[]).map((row) => ({
     id: row.id,
     state: row.estado as MatchState,

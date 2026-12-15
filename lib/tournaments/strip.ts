@@ -36,7 +36,8 @@ function matchTime(match: StripCandidate): number | null {
 /**
  * Partidos de la barra: primero los que están en juego (listos y con su hora
  * pasada hace menos de LIVE_WINDOW_MS) y luego los próximos, por hora.
- * `time` es la hora que se muestra.
+ * `time` es la hora que se muestra. Un partido repetido (la consulta junta
+ * dos resultados) sale una vez.
  */
 export function stripMatches<T extends StripCandidate>(
   matches: T[],
@@ -46,7 +47,8 @@ export function stripMatches<T extends StripCandidate>(
   const nowMs = now.getTime();
   const start = stripWindowStart(now).getTime();
 
-  return matches
+  const unique = [...new Map(matches.map((match) => [match.id, match])).values()];
+  return unique
     .flatMap((match) => {
       const time = matchTime(match);
       if (time === null) return [];

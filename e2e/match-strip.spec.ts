@@ -11,20 +11,21 @@ function slugOf({ path }: { path: string }) {
 }
 
 /**
- * Mueve al pasado la hora programada del partido listo de ese equipo y, si se
- * pide, también cuándo quedó listo.
+ * Mueve al pasado la hora programada del partido listo de ese equipo (null la
+ * quita) y, si se pide, también cuándo quedó listo.
  */
 async function moveBack(
   tournament: { path: string },
   team: Team,
-  times: { scheduled: string; ready?: string },
+  times: { scheduled: string | null; ready?: string },
 ) {
-  for (const interval of [times.scheduled, times.ready ?? "0 hours"]) {
+  for (const interval of [times.scheduled ?? "0 hours", times.ready ?? "0 hours"]) {
     expect(interval).toMatch(/^\d+ (hours|days)$/);
   }
+  const scheduled = times.scheduled ? `now() - interval '${times.scheduled}'` : "null";
   const ready = times.ready ? `, listo_en = now() - interval '${times.ready}'` : "";
   await runInDatabase(
-    `update public.partidos p set programado_en = now() - interval '${times.scheduled}'${ready}
+    `update public.partidos p set programado_en = ${scheduled}${ready}
      from public.etapas e, public.torneos t, public.participantes_etapa pe,
        public.inscripciones i, public.equipos eq
      where e.id = p.etapa_id and t.id = e.torneo_id and t.slug = '${slugOf(tournament)}'
@@ -100,6 +101,12 @@ test("la barra marca en juego los partidos listos de las últimas horas, con o s
     await admin.page.goto("/");
     await expect(semi1).toContainText("En juego");
     await expect(semi2).toHaveCount(0);
+
+    // El torneo se inició antes de su hora: sin calendario, un partido que quedó
+    // listo hace 5 horas se juega desde el inicio del torneo y sigue en juego.
+    await moveBack(tournament, t1, { scheduled: null, ready: "5 hours" });
+    await admin.page.goto("/");
+    await expect(semi1).toContainText("En juego");
   } finally {
     // El tag es único entre equipos activos: que no estorbe a otras corridas.
     await runInDatabase(`update public.equipos set tag = null where slug = '${slugOf(t1)}'`);
