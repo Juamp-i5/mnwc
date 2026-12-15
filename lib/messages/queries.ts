@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { avatarUrl, logoUrl } from "@/lib/storage-url";
 import { createClient } from "@/lib/supabase/server";
 
@@ -71,7 +72,8 @@ function toHeader(row: HeaderRow, userId: string) {
 export type ConversationHeader = ReturnType<typeof toHeader>;
 
 /** Las conversaciones del usuario, la más reciente arriba, con su último mensaje. */
-export async function getConversations(userId: string) {
+// cache: la bandeja y su marco la piden en el mismo render.
+export const getConversations = cache(async (userId: string) => {
   const supabase = await createClient();
   const [conversations, reads] = await Promise.all([
     supabase
@@ -97,7 +99,7 @@ export async function getConversations(userId: string) {
         last !== null && last.autor_id !== userId && last.id > (readUpTo.get(row.id) ?? 0),
     };
   });
-}
+});
 
 /** La conversación con sus mensajes más recientes; null si no se puede ver. */
 export async function getConversation(id: number, userId: string) {
