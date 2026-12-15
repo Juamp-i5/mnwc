@@ -34,6 +34,19 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
     "href",
     "https://discord.gg/ejemplo",
   );
+  // «Ver detalles» abre un modal con el equipo, sin salir de Fichajes.
+  await teamCard.getByRole("button", { name: `Ver detalles de ${team.name}` }).click();
+  const teamDetails = visitor.getByRole("dialog", { name: "Detalles del equipo" });
+  await expect(teamDetails.getByRole("heading", { name: "Roster (1)" })).toBeVisible();
+  await expect(teamDetails).toContainText(owner.username);
+  await expect(teamDetails.getByRole("link", { name: "Ver página del equipo" })).toHaveAttribute(
+    "href",
+    team.path,
+  );
+  await teamDetails.getByRole("button", { name: "Cerrar" }).click();
+  await expect(teamDetails).toBeHidden();
+  await expect(visitor).toHaveURL(/\/fichajes/);
+
   await visitor.goto("/fichajes?rol=support");
   await expect(teams.getByRole("link", { name: team.name })).toHaveCount(0);
 
@@ -49,6 +62,18 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   await pick(listing, "Disponibilidad", "Noche");
   await listing.getByRole("button", { name: "Publicar ficha" }).click();
   await expect(listing.getByText("Ficha publicada.")).toBeVisible();
+
+  // Sin sesión, sus detalles muestran sus roles y cuándo juega.
+  await visitor.goto("/fichajes?ver=jugadores&rol=jungla");
+  await visitor
+    .getByRole("button", { name: `Ver detalles de ${player.username}` })
+    .click();
+  const playerDetails = visitor.getByRole("dialog", { name: "Detalles del jugador" });
+  await expect(playerDetails).toContainText("Jungla, Top");
+  await expect(playerDetails).toContainText("Noche");
+  await expect(playerDetails).toContainText("Sin cuenta de Riot vinculada.");
+  await visitor.keyboard.press("Escape");
+  await expect(playerDetails).toBeHidden();
 
   // El equipo lo encuentra y lo invita con una nota.
   await owner.page.goto("/fichajes?ver=jugadores&rol=jungla");
