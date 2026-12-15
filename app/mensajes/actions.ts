@@ -8,6 +8,7 @@ import { type FormState } from "@/lib/form-state";
 import {
   conversationIdSchema,
   messageSchema,
+  reportSchema,
   scrimTargetSchema,
   teamTargetSchema,
   usernameTargetSchema,
@@ -110,4 +111,22 @@ export async function unblockPlayer(_state: FormState, formData: FormData): Prom
   if (error) return { error: databaseErrorMessage(error) };
   revalidatePath("/mensajes", "layout");
   return { success: "Desbloqueado." };
+}
+
+/** Abre un ticket de reporte con la conversación adjunta y lleva a él. */
+export async function reportConversation(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireProfile();
+  const parsed = reportSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { data: ticketId, error } = await supabase.rpc("reportar_conversacion", {
+    p_conversacion_id: parsed.data.conversacion_id,
+    p_texto: parsed.data.motivo,
+  });
+  if (error) return { error: databaseErrorMessage(error) };
+  revalidatePath("/soporte", "layout");
+  redirect(`/soporte/${ticketId}`);
 }

@@ -1461,14 +1461,14 @@ isOneToOne: false
                   ]
                 },"tickets_soporte": {
                   Row: {
-                    "actualizado_en": string,"asunto": string,"cerrado_en": string | null,"cerrado_por": string | null,"creado_en": string,"equipo_reportado_id": number | null,"estado": string,"id": number,"jugador_reportado_id": string | null,"perfil_id": string,"tipo": string
+                    "actualizado_en": string,"asunto": string,"cerrado_en": string | null,"cerrado_por": string | null,"creado_en": string,"equipo_reportado_id": number | null,"estado": string,"id": number,"jugador_reportado_id": string | null,"perfil_id": string,"reporta_hasta_mensaje_id": number | null,"tipo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"asunto": string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id": string,"tipo": string
+                    "actualizado_en"?: string,"asunto": string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id": string,"reporta_hasta_mensaje_id"?: number | null,"tipo": string
                   }
                   Update: {
-                    "actualizado_en"?: string,"asunto"?: string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id"?: string,"tipo"?: string
+                    "actualizado_en"?: string,"asunto"?: string,"cerrado_en"?: string | null,"cerrado_por"?: string | null,"creado_en"?: string,"equipo_reportado_id"?: number | null,"estado"?: string,"id"?: never,"jugador_reportado_id"?: string | null,"perfil_id"?: string,"reporta_hasta_mensaje_id"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -1500,6 +1500,12 @@ isOneToOne: false
       columns: ["perfil_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_soporte_reporta_hasta_mensaje_id_fkey"
+      columns: ["reporta_hasta_mensaje_id"]
+isOneToOne: false
+      referencedRelation: "mensajes"
       referencedColumns: ["id"]
     }
                   ]
@@ -1755,6 +1761,11 @@ isOneToOne: false
 "contar_conversaciones_sin_leer":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"conversacion_reportada":
+{ Args: { "p_ticket_id": number }; Returns: {
+              "autor": string,"creado_en": string,"texto": string
+            }[]
+                           },
 "corregir_partido":
 { Args: { "p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_motivo": string,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined
                            },
@@ -1896,6 +1907,9 @@ isOneToOne: false
                            },
 "reportar_antes_de":
 { Args: { "p": Omit<Database["public"]['Tables']["partidos"]['Row'], Database["public"]['Tables']["partidos"]['ComputedFields']> }; Returns: string
+                           },
+"reportar_conversacion":
+{ Args: { "p_conversacion_id": number,"p_texto": string }; Returns: number
                            },
 "reportar_resultado":
 { Args: { "p_captura_ruta"?: string,"p_ganador_id": number,"p_juegos_a"?: number,"p_juegos_b"?: number,"p_partido_id": number,"p_por_ausencia"?: boolean }; Returns: undefined

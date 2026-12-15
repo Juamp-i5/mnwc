@@ -11,7 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { isAdmin, requireProfile } from "@/lib/auth/session";
 import { getProfileEmail, getProfilePhone } from "@/lib/profile/queries";
 import { TICKET_STATES, TICKET_TYPES } from "@/lib/support/options";
-import { getTicket } from "@/lib/support/queries";
+import {
+  getReportedConversation,
+  getTicket,
+  REPORTED_MESSAGES_LIMIT,
+} from "@/lib/support/queries";
 import { idSchema } from "@/lib/teams/schemas";
 import { cn } from "@/lib/utils";
 import { ButtonBone, TextLines, TitleBone } from "@/components/page-skeletons";
@@ -30,6 +34,9 @@ async function Ticket({ params }: { params: Params }) {
   if (!ticket) notFound();
   const isOwner = ticket.ownerId === userId;
   // Para responder por fuera si hace falta; solo un admin lo ve.
+  // Solo un admin lee la conversación que se reportó.
+  const reported =
+    admin && ticket.reportsConversation ? await getReportedConversation(ticket.id) : null;
   const [authorEmail, authorPhone] =
     admin && !isOwner
       ? await Promise.all([getProfileEmail(ticket.ownerId), getProfilePhone(ticket.ownerId)])
@@ -85,6 +92,31 @@ async function Ticket({ params }: { params: Params }) {
           </p>
         )}
       </div>
+
+      {reported && (
+        <section aria-labelledby="conversacion_reportada" className="grid gap-3">
+          <h2 id="conversacion_reportada" className="text-xl font-semibold">
+            Conversación reportada
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {reported.length >= REPORTED_MESSAGES_LIMIT
+              ? `Los últimos ${REPORTED_MESSAGES_LIMIT} mensajes hasta el momento del reporte.`
+              : "Los mensajes hasta el momento del reporte."}{" "}
+            Solo los admins la ven aquí.
+          </p>
+          <ol className="grid gap-2 rounded-xl border p-4">
+            {reported.map((message) => (
+              <li key={message.key} className="grid gap-0.5">
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">{message.author}</span> ·{" "}
+                  <LocalDateTime iso={message.createdAt} />
+                </p>
+                <p className="whitespace-pre-line break-words">{message.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section aria-labelledby="conversacion" className="grid gap-4">
         <h2 id="conversacion" className="sr-only">

@@ -32,3 +32,13 @@ export const DIRECT_MESSAGES_OPTIONS = [
 export const directMessagesSchema = z.enum(["todos", "relacionados"], {
   error: "Elige quién te puede escribir.",
 });
+
+/** Reportar una conversación: el motivo es el primer mensaje del ticket. */
+export const reportSchema = z.object({
+  conversacion_id: idSchema,
+  motivo: z
+    .string({ error: "Cuenta qué pasó." })
+    .trim()
+    .min(1, "Cuenta qué pasó.")
+    .max(2000, "El motivo debe tener hasta 2000 caracteres."),
+});

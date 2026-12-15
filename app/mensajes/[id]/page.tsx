@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { blockPlayer, sendMessage, unblockPlayer } from "@/app/mensajes/actions";
+import { blockPlayer, reportConversation, sendMessage, unblockPlayer } from "@/app/mensajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -51,25 +51,43 @@ async function Conversation({ params }: { params: Params }) {
           </h2>
           <p className="text-xs text-muted-foreground">{conversation.subtitle}</p>
         </div>
-        {conversation.otherUsername && (
-          <ConfirmDialog
-            action={conversation.blockedByMe ? unblockPlayer : blockPlayer}
-            fields={{ nombre_usuario: conversation.otherUsername }}
-            label={conversation.blockedByMe ? "Desbloquear" : "Bloquear"}
-            ariaLabel={`${conversation.blockedByMe ? "Desbloquear" : "Bloquear"} a ${conversation.otherUsername}`}
-            title={
-              conversation.blockedByMe
-                ? `¿Desbloquear a ${conversation.otherUsername}?`
-                : `¿Bloquear a ${conversation.otherUsername}?`
-            }
-            description={
-              conversation.blockedByMe
-                ? "Podrán volver a escribirse."
-                : "Ninguno de los dos podrá escribirle al otro. Para reportarlo, abre un ticket en Soporte."
-            }
-            confirmLabel={conversation.blockedByMe ? "Desbloquear" : "Bloquear"}
-          />
-        )}
+        <div className="flex flex-wrap gap-2">
+          {conversation.otherUsername && (
+            <ConfirmDialog
+              action={conversation.blockedByMe ? unblockPlayer : blockPlayer}
+              fields={{ nombre_usuario: conversation.otherUsername }}
+              label={conversation.blockedByMe ? "Desbloquear" : "Bloquear"}
+              ariaLabel={`${conversation.blockedByMe ? "Desbloquear" : "Bloquear"} a ${conversation.otherUsername}`}
+              title={
+                conversation.blockedByMe
+                  ? `¿Desbloquear a ${conversation.otherUsername}?`
+                  : `¿Bloquear a ${conversation.otherUsername}?`
+              }
+              description={
+                conversation.blockedByMe
+                  ? "Podrán volver a escribirse."
+                  : "Ninguno de los dos podrá escribirle al otro. Para reportarlo, usa «Reportar»."
+              }
+              confirmLabel={conversation.blockedByMe ? "Desbloquear" : "Bloquear"}
+            />
+          )}
+          {conversation.messages.length > 0 && (
+            <ConfirmDialog
+              action={reportConversation}
+              fields={{ conversacion_id: conversation.id }}
+              label="Reportar"
+              ariaLabel="Reportar conversación"
+              title="¿Reportar la conversación?"
+              description="Se abre un ticket en Soporte con la conversación hasta ahora. Solo así un admin la lee."
+              confirmLabel="Reportar"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="motivo_reporte">Qué pasó</Label>
+                <Textarea id="motivo_reporte" name="motivo" required maxLength={2000} rows={4} />
+              </div>
+            </ConfirmDialog>
+          )}
+        </div>
       </div>
 
       {/* Al revés: el último mensaje queda abajo sin mover la vista. */}

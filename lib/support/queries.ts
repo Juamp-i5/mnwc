@@ -42,7 +42,7 @@ export async function getTicket(id: number) {
   const { data, error } = await supabase
     .from("tickets_soporte")
     .select(
-      "id, perfil_id, tipo, asunto, estado, creado_en, autor:perfiles!tickets_soporte_perfil_id_fkey(nombre_usuario), jugador:perfiles!tickets_soporte_jugador_reportado_id_fkey(nombre_usuario), equipo:equipos!tickets_soporte_equipo_reportado_id_fkey(nombre, slug), mensajes_ticket(id, de_admin, texto, creado_en, autor:perfiles!mensajes_ticket_autor_id_fkey(nombre_usuario))",
+      "id, perfil_id, tipo, asunto, estado, creado_en, reporta_hasta_mensaje_id, autor:perfiles!tickets_soporte_perfil_id_fkey(nombre_usuario), jugador:perfiles!tickets_soporte_jugador_reportado_id_fkey(nombre_usuario), equipo:equipos!tickets_soporte_equipo_reportado_id_fkey(nombre, slug), mensajes_ticket(id, de_admin, texto, creado_en, autor:perfiles!mensajes_ticket_autor_id_fkey(nombre_usuario))",
     )
     .eq("id", id)
     .order("id", { referencedTable: "mensajes_ticket" })
@@ -59,6 +59,8 @@ export async function getTicket(id: number) {
     author: data.autor.nombre_usuario,
     reportedPlayer: data.jugador?.nombre_usuario ?? null,
     reportedTeam: data.equipo,
+    /** Si es el reporte de una conversación de Mensajes. */
+    reportsConversation: data.reporta_hasta_mensaje_id !== null,
     messages: data.mensajes_ticket.map((message) => ({
       id: message.id,
       fromAdmin: message.de_admin,
@@ -67,4 +69,20 @@ export async function getTicket(id: number) {
       author: message.autor.nombre_usuario,
     })),
   };
+}
+
+/** Igual que el límite de privado.conversacion_reportada. */
+export const REPORTED_MESSAGES_LIMIT = 200;
+
+/** La conversación adjunta a un reporte, hasta el reporte. La base solo se la da a un admin. */
+export async function getReportedConversation(ticketId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("conversacion_reportada", { p_ticket_id: ticketId });
+  if (error) fail(error);
+  return data.map((message, index) => ({
+    key: index,
+    author: message.autor,
+    text: message.texto,
+    createdAt: message.creado_en,
+  }));
 }

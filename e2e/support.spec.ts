@@ -67,3 +67,35 @@ test("soporte es accesible", async ({ newPlayer }) => {
   await checkAccessibility(page, "/soporte");
   await checkAccessibility(page, "/soporte/nuevo");
 });
+
+test("reportar una conversación: el admin la lee en el ticket", async ({ newAdmin, newPlayer }) => {
+  const admin = await newAdmin();
+  const ana = await newPlayer();
+  const beto = await newPlayer();
+
+  await beto.page.goto(`/jugadores/${ana.username}`);
+  await beto.page.getByRole("button", { name: "Enviar mensaje" }).click();
+  await expect(beto.page).toHaveURL(/\/mensajes\/\d+$/);
+  const conversation = new URL(beto.page.url()).pathname;
+  await beto.page.getByLabel("Mensaje", { exact: true }).fill("Eres malísimo");
+  await beto.page.getByRole("button", { name: "Enviar" }).click();
+  await expect(beto.page.getByRole("region", { name: "Mensajes de la conversación" })).toContainText(
+    "Eres malísimo",
+  );
+
+  await ana.page.goto(conversation);
+  await ana.page.getByRole("button", { name: "Reportar conversación" }).click();
+  const dialog = ana.page.getByRole("dialog", { name: "¿Reportar la conversación?" });
+  await dialog.getByLabel("Qué pasó").fill("Me insulta");
+  await dialog.getByRole("button", { name: "Reportar" }).click();
+  await expect(ana.page.getByRole("heading", { level: 1, name: "Reporte de conversación" })).toBeVisible();
+  await expect(text(ana.page, `Reporta a ${beto.username}`)).toBeVisible();
+  // Quien reporta no ve la sección del admin.
+  await expect(ana.page.getByRole("region", { name: "Conversación reportada" })).toHaveCount(0);
+  const ticketUrl = new URL(ana.page.url()).pathname;
+
+  await admin.page.goto(ticketUrl);
+  const reported = admin.page.getByRole("region", { name: "Conversación reportada" });
+  await expect(reported).toContainText(beto.username);
+  await expect(reported).toContainText("Eres malísimo");
+});
