@@ -6,7 +6,8 @@ import { getSession } from "@/lib/auth/session";
 import { getMyTeams } from "@/lib/teams/queries";
 import { home } from "@/lib/site-content";
 
-/** Al lado del torneo: entrar, o qué sigue si ya entraste. */
+/** Al lado del torneo: entrar, o qué sigue si ya entraste. Los pasos del
+    torneo van aparte, en HowItWorks. */
 export async function WelcomePanel() {
   const session = await getSession();
   // Si no se pueden leer sus equipos, el inicio sigue: lleva a Mis equipos.
@@ -23,7 +24,7 @@ export async function WelcomePanel() {
   const myTeamHref = teams?.length === 1 ? `/equipos/${teams[0].team.slug}` : "/equipos";
 
   return (
-    <Card className="grid content-start gap-4 p-6">
+    <Card className="grid content-center gap-4 p-6">
       <h2 className="text-base font-semibold">
         {!session
           ? home.counter.guest
@@ -63,19 +64,6 @@ export async function WelcomePanel() {
       ) : (
         <ProviderButtons variant="outline" />
       )}
-      <ol className="mt-2 grid gap-3 border-t pt-4 text-sm">
-        {home.rules.steps.map((step, index) => (
-          <li key={step.title} className="grid grid-cols-[1.5rem_1fr] gap-2">
-            <span className="grid size-6 place-items-center rounded-full bg-secondary text-xs font-semibold">
-              {index + 1}
-            </span>
-            <span>
-              <span className="font-semibold">{step.title}.</span>{" "}
-              <span className="text-muted-foreground">{step.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
     </Card>
   );
 }
