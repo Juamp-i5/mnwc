@@ -197,7 +197,9 @@ async function TeamContent({
               como titulares ni suplentes.
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          {/* En el celular, una tarjeta por miembro: la tabla no cabe. */}
+          <RosterCards members={members} today={today} />
+          <div className="hidden overflow-x-auto rounded-xl border bg-card sm:block">
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
@@ -212,38 +214,10 @@ async function TeamContent({
                 {members.map((member) => (
                   <tr key={member.userId}>
                     <th scope="row" className="px-4 py-3 text-left font-normal">
-                      <span className="flex min-w-0 items-center gap-3">
-                        <Avatar
-                          url={member.avatarUrl}
-                          username={member.username}
-                          size={28}
-                          className="size-7 text-xs"
-                        />
-                        {member.nationality && (
-                          <Flag code={member.nationality} labelled height={12} />
-                        )}
-                        <Link
-                          href={`/jugadores/${member.username}`}
-                          className="break-all font-semibold underline-offset-4 hover:underline"
-                        >
-                          {member.username}
-                        </Link>
-                        {describeTitles(member) && (
-                          <span className="text-xs text-muted-foreground">
-                            {describeTitles(member)}
-                          </span>
-                        )}
-                      </span>
+                      <MemberName member={member} />
                     </th>
                     <td className="px-4 py-3">
-                      {member.role ? (
-                        <span className="flex items-center gap-2">
-                          <RoleIcon role={member.role} className="size-4 text-muted-foreground" />
-                          {GAME_ROLES[member.role]}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
+                      <MemberRole member={member} />
                     </td>
                     <td
                       className={cn(
@@ -254,11 +228,7 @@ async function TeamContent({
                       {ROSTER_TYPES[member.type]}
                     </td>
                     <td className="px-4 py-3">
-                      {member.rank ? (
-                        <RankLabel rank={member.rank} />
-                      ) : (
-                        <span className="text-muted-foreground">Sin rango</span>
-                      )}
+                      <MemberRank member={member} />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {member.contract ? contractStatus(member.contract, today) : "—"}
@@ -286,6 +256,79 @@ async function TeamContent({
         <Reviews teamId={team.id} summary={summary} />
       )}
     </>
+  );
+}
+
+type Member = Team["members"][number];
+
+function MemberName({ member }: { member: Member }) {
+  const titles = describeTitles(member);
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar url={member.avatarUrl} username={member.username} size={28} className="size-7 text-xs" />
+      {member.nationality && <Flag code={member.nationality} labelled height={12} />}
+      <Link
+        href={`/jugadores/${member.username}`}
+        className="break-all font-semibold underline-offset-4 hover:underline"
+      >
+        {member.username}
+      </Link>
+      {titles && <span className="text-xs text-muted-foreground">{titles}</span>}
+    </span>
+  );
+}
+
+function MemberRole({ member }: { member: Member }) {
+  if (!member.role) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span className="flex items-center gap-2">
+      <RoleIcon role={member.role} className="size-4 text-muted-foreground" />
+      {GAME_ROLES[member.role]}
+    </span>
+  );
+}
+
+function MemberRank({ member }: { member: Member }) {
+  if (!member.rank) return <span className="text-muted-foreground">Sin rango</span>;
+  return <RankLabel rank={member.rank} />;
+}
+
+/** El roster en el celular: el jugador arriba; rol, lugar, rango y contrato debajo. */
+function RosterCards({ members, today }: { members: Member[]; today: string }) {
+  return (
+    <ul aria-label="Miembros del roster" className="grid gap-2 sm:hidden">
+      {members.map((member) => (
+        <li key={member.userId} className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
+          <MemberName member={member} />
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div className="grid gap-0.5">
+              <dt className="text-xs text-muted-foreground">Rol</dt>
+              <dd>
+                <MemberRole member={member} />
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="text-xs text-muted-foreground">Lugar</dt>
+              <dd className={cn(member.type !== "titular" && "text-muted-foreground")}>
+                {ROSTER_TYPES[member.type]}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="text-xs text-muted-foreground">Rango SoloQ</dt>
+              <dd>
+                <MemberRank member={member} />
+              </dd>
+            </div>
+            {member.contract && (
+              <div className="grid gap-0.5">
+                <dt className="text-xs text-muted-foreground">Contrato</dt>
+                <dd className="text-muted-foreground">{contractStatus(member.contract, today)}</dd>
+              </div>
+            )}
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 

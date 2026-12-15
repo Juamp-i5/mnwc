@@ -101,3 +101,24 @@ test("el propietario cambia el nombre y la dirección sigue igual", async ({
   await visitor.goto(team.path);
   await expect(visitor.getByRole("heading", { level: 1, name })).toBeVisible();
 });
+
+test("en el celular, el roster se ve como tarjetas", async ({ newPlayer, page: visitor }) => {
+  const captain = await newPlayer();
+  const team = await createTeam(captain.page);
+
+  await visitor.setViewportSize({ width: 390, height: 844 });
+  await visitor.goto(team.path);
+  const cards = visitor.getByRole("list", { name: "Miembros del roster" });
+  const card = cards.getByRole("listitem").filter({ hasText: captain.username });
+  // Rol, lugar y rango a la vista, sin desplazar de lado.
+  await expect(card.getByRole("link", { name: captain.username })).toBeVisible();
+  await expect(card).toContainText("RolMid");
+  await expect(card).toContainText("LugarTitular");
+  await expect(card).toContainText("Rango SoloQSin rango");
+  await expect(visitor.getByRole("table")).toBeHidden();
+
+  // En una pantalla ancha, la tabla.
+  await visitor.setViewportSize({ width: 1280, height: 800 });
+  await expect(visitor.getByRole("table")).toBeVisible();
+  await expect(cards).toBeHidden();
+});
