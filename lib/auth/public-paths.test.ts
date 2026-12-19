@@ -24,6 +24,7 @@ describe("isPublicPath", () => {
     "/fichajes",
     "/duo",
     "/terminos",
+    "/privacidad",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });

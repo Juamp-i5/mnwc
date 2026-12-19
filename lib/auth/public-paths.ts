@@ -14,6 +14,7 @@ export function isPublicPath(pathname: string): boolean {
     "/fichajes",
     "/duo",
     "/terminos",
+    "/privacidad",
     "/riot.txt",
   ];
   if (pages.includes(pathname)) return true;

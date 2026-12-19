@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shakeInvalidField } from "@/lib/motion";
-import { MINIMUM_AGE } from "@/lib/site-content";
+import { MINIMUM_AGE, privacy } from "@/lib/site-content";
 
 type UsernameFormProps = {
   action: (
@@ -83,6 +83,14 @@ export function UsernameForm({
             <Link href="/terminos" target="_blank" className="underline underline-offset-4">
               términos del sitio
             </Link>
+            {privacy && (
+              <>
+                {" "}y el{" "}
+                <Link href="/privacidad" target="_blank" className="underline underline-offset-4">
+                  aviso de privacidad
+                </Link>
+              </>
+            )}
             .
           </span>
         </label>

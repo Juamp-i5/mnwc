@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { riotNotice, site } from "@/lib/site-content";
+import { privacy, riotNotice, site } from "@/lib/site-content";
 
 export function SiteFooter() {
   return (
@@ -14,6 +14,11 @@ export function SiteFooter() {
             <Link href="/terminos" className="text-foreground underline-offset-4 hover:underline">
               Términos
             </Link>
+            {privacy && (
+              <Link href="/privacidad" className="text-foreground underline-offset-4 hover:underline">
+                Privacidad
+              </Link>
+            )}
             <Link href="/soporte" className="text-foreground underline-offset-4 hover:underline">
               Soporte y sugerencias
             </Link>
