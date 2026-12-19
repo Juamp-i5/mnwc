@@ -66,3 +66,21 @@ export function RoleIcon({ role, className }: { role: string; className?: string
     </svg>
   );
 }
+
+/** El rol con su ícono: «[ícono] Jungla». El texto va escrito: el ícono es decorativo. */
+export function RoleLabel({
+  role,
+  children,
+  className,
+}: {
+  role: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", className)}>
+      <RoleIcon role={role} className="size-[1.1em]" />
+      {children}
+    </span>
+  );
+}

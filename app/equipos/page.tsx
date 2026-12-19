@@ -1,3 +1,4 @@
+import { RoleLabel } from "@/components/role-icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnswerInvitation } from "@/components/invitation-actions";
@@ -82,7 +83,8 @@ async function Teams() {
                     {team.name}
                   </Link>{" "}
                   <span className="text-sm text-muted-foreground">
-                    · {TRANSFER_ROLES[role]} · esperando respuesta
+                    · <RoleLabel role={role}>{TRANSFER_ROLES[role]}</RoleLabel> · esperando
+                    respuesta
                   </span>
                 </p>
                 <WithdrawApplicationButton

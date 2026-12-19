@@ -3,6 +3,7 @@ import { type Page } from "@playwright/test";
 import { expect, test, text } from "./fixtures";
 import { createTeam, invite, openEdit, type Player } from "./teams";
 import { chooseImage } from "./profile-edit";
+import { chooseOption, iconSelect } from "./icon-select";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -51,14 +52,14 @@ test("cambiar el rol de un jugador", async ({ newPlayer }) => {
   await openTools(captain.page, member.username);
 
   await expect(memberRow.getByLabel("Tipo")).toHaveValue("suplente");
-  await expect(memberRow.getByLabel("Rol de juego")).toHaveValue("top");
+  await expect(iconSelect(memberRow, "Rol de juego")).toContainText("Top");
   await memberRow.getByLabel("Tipo").selectOption("titular");
-  await memberRow.getByLabel("Rol de juego").selectOption("adc");
+  await chooseOption(memberRow, "Rol de juego", "ADC");
   await memberRow.getByRole("button", { name: "Guardar rol" }).click();
 
   await expect(memberRow.getByText("Rol actualizado.")).toBeVisible();
   await expect(memberRow.getByText("Titular · ADC")).toBeVisible();
-  await expect(memberRow.getByLabel("Rol de juego")).toHaveValue("adc");
+  await expect(iconSelect(memberRow, "Rol de juego")).toContainText("ADC");
 
   await member.page.reload();
   await expect(row(member.page, member.username)).toContainText(/ADC\s*Titular/);

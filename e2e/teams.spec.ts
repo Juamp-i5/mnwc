@@ -3,6 +3,7 @@ import { expect, test, text, uniqueName } from "./fixtures";
 import { expectUnread } from "./notifications";
 import { createTeam, invite, inviteSection, openEdit } from "./teams";
 import { pickDay } from "./dates";
+import { chooseOption } from "./icon-select";
 
 const INVITED = "Te invitaron a un equipo";
 
@@ -90,7 +91,7 @@ test("invitar con enlace: entran sin asignar hasta que los asignan", async ({
     .filter({ hasText: first.username });
   await tools.getByText(`Administrar a ${first.username}`).click();
   await tools.getByLabel("Tipo").selectOption("titular");
-  await tools.getByLabel("Rol de juego").selectOption("jungla");
+  await chooseOption(tools, "Rol de juego", "Jungla");
   await tools.getByRole("button", { name: "Guardar rol" }).click();
   await expect(tools).toContainText("Titular · Jungla");
   await first.page.goto(team.path);
@@ -136,7 +137,7 @@ test("contrato al fichar: público y, si sale antes, queda registrado", async ({
   const section = inviteSection(captain.page);
   await section.getByLabel("Nombre de usuario exacto").fill(guest.username);
   await section.getByLabel("Tipo").selectOption("suplente");
-  await section.getByLabel("Rol de juego").selectOption("top");
+  await chooseOption(section, "Rol de juego", "Top");
   await pickDay(section, "Hasta el día", `${new Date().getFullYear() + 3}-12-31`);
   await section.getByLabel("O por torneos").fill("2");
   await section.getByRole("button", { name: "Enviar invitación" }).click();
@@ -254,7 +255,7 @@ test("el nombre de equipo no se repite y el slug sí se resuelve", async ({
 
   await page.goto("/equipos/crear");
   await page.getByLabel("Nombre del equipo").fill(name.toUpperCase());
-  await page.getByLabel("Rol de juego").selectOption("mid");
+  await chooseOption(page, "Rol de juego", "Mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
   await expect(
     text(page, "Ya existe un equipo con ese nombre."),

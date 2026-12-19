@@ -39,6 +39,7 @@ import { ButtonBone, CardGridSkeleton, FiltersSkeleton, TextLines, TitleBone } f
 import { Deferred } from "@/components/ui/skeleton";
 import { FilterForm } from "@/components/filter-form";
 import { RankSelect } from "@/components/rank-select";
+import { RoleSelect } from "@/components/role-select";
 
 export const metadata: Metadata = {
   title: "Fichajes",
@@ -465,17 +466,13 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
             label="Filtrar fichajes"
           >
             <input type="hidden" name="ver" value={view} />
-            <div className="grid gap-2">
-              <Label htmlFor="rol">Rol</Label>
-              <Select id="rol" name="rol" defaultValue={filters.role ?? ""}>
-                <option value="">Cualquiera</option>
-                {Object.entries(TRANSFER_ROLES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            <RoleSelect
+              id="rol"
+              label="Rol"
+              roles={TRANSFER_ROLES}
+              emptyLabel="Cualquiera"
+              defaultValue={filters.role}
+            />
             <div className="grid gap-2">
               <Label htmlFor="servidor">Servidor</Label>
               <Select id="servidor" name="servidor" defaultValue={filters.server ?? ""}>

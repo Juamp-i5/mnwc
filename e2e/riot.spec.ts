@@ -9,6 +9,7 @@ import {
 import { pick } from "./pick";
 import { RIOT_API_URL } from "./riot-env";
 import { createTeam, type Player } from "./teams";
+import { chooseOption } from "./icon-select";
 
 type RiotAccount = {
   puuid: string;
@@ -212,7 +213,7 @@ test("en Duo se ven sus campeones recientes y su winrate", async ({
 
   await player.page.goto("/duo/publicar");
   const mine = player.page.getByRole("region", { name: "Tu anuncio" });
-  await mine.getByRole("combobox", { name: "Tu rol" }).selectOption("mid");
+  await chooseOption(mine, "Tu rol", "Mid");
   await pick(mine, "Roles que buscas en tu duo", "Jungla");
   await mine.getByRole("button", { name: "Publicar anuncio" }).click();
   await expect(mine.getByText("Anuncio publicado. Vence en 7 días.")).toBeVisible();
@@ -347,7 +348,7 @@ test("se comprueba desde otra página sin perder lo escrito", async ({
   await page.goto("/equipos/crear");
   await expectUnread(page, 0);
   await page.getByLabel("Nombre del equipo").fill(team.name);
-  await page.getByLabel("Rol de juego").selectOption("mid");
+  await chooseOption(page, "Rol de juego", "Mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
   const error = text(page, "Ya existe un equipo con ese nombre.");
   await expect(error).toBeVisible();

@@ -1,3 +1,4 @@
+import { RoleLabel } from "@/components/role-icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { publishDuoAd, withdrawDuoAd } from "@/app/duo/actions";
@@ -13,12 +14,13 @@ import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { requireProfile } from "@/lib/auth/session";
-import { describeDuoRoles, DUO_ROLES, isExpired } from "@/lib/duo/options";
+import { DUO_ROLES, isExpired } from "@/lib/duo/options";
 import { APPLICATION_STATUSES, getMyDuo } from "@/lib/duo/queries";
 import { getLinkedAccounts } from "@/lib/riot/server";
 import { FormSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RoleSelect, roleIcons } from "@/components/role-select";
 
 export const metadata: Metadata = { title: "Publicar en duo" };
 
@@ -62,12 +64,7 @@ async function MyDuo() {
                   ],
                 )}
               />
-              <SelectField
-                name="rol"
-                id="duo_rol"
-                label="Tu rol"
-                options={ROLE_OPTIONS}
-              />
+              <RoleSelect id="duo_rol" name="rol" label="Tu rol" roles={DUO_ROLES} />
             </FieldRow>
             <MultiSelect
               name="roles_buscados"
@@ -76,6 +73,7 @@ async function MyDuo() {
                 String(value),
                 label,
               ])}
+              icons={roleIcons(DUO_ROLES)}
             />
             <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10">
               <Checkbox name="microfono" />
@@ -92,8 +90,14 @@ async function MyDuo() {
       {mine.ads.map((ad) => (
         <div key={ad.id} className="grid gap-3 border-t pt-4">
           <h3 className="font-semibold">
-            Anuncio en {ad.server}: {DUO_ROLES[ad.role]}, busca{" "}
-            {describeDuoRoles(ad.wanted)}
+            Anuncio en {ad.server}: <RoleLabel role={ad.role}>{DUO_ROLES[ad.role]}</RoleLabel>,
+            busca{" "}
+            {ad.wanted.map((role, index) => (
+              <span key={role}>
+                {index > 0 && ", "}
+                <RoleLabel role={role}>{DUO_ROLES[role]}</RoleLabel>
+              </span>
+            ))}
           </h3>
           {isExpired(ad.expiresAt, now) && (
             <p className="text-sm font-semibold text-destructive">

@@ -1,5 +1,6 @@
 "use client";
 
+import { RoleLabel } from "@/components/role-icon";
 import { startTransition, useActionState, useId } from "react";
 import Link from "next/link";
 import { answerApplication } from "@/app/fichajes/actions";
@@ -54,7 +55,8 @@ export function ApplicationReview({
           {username}
         </Link>
         <span className="text-sm text-muted-foreground">
-          como {TRANSFER_ROLES[role]} · <LocalShortDateTime iso={createdAt} />
+          como <RoleLabel role={role}>{TRANSFER_ROLES[role]}</RoleLabel> ·{" "}
+          <LocalShortDateTime iso={createdAt} />
         </span>
       </p>
       {note && (
