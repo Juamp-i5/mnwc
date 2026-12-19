@@ -15,6 +15,7 @@ import { getMyTeams } from "@/lib/teams/queries";
 import { getRanks } from "@/lib/tournaments/queries";
 import { FormSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
+import { RankSelect } from "@/components/rank-select";
 
 export const metadata: Metadata = { title: "Publicar scrim" };
 
@@ -36,10 +37,6 @@ async function PublishForm() {
 
   // Los servidores de sus equipos; la base revisa que el elegido sea del equipo.
   const servers = [...new Set(captained.flatMap(({ team }) => team.servers))].toSorted();
-  const rankOptions: Option[] = [
-    ["", "Cualquiera"],
-    ...ranks.map(({ id, name }): Option => [id, name]),
-  ];
 
   return (
     <ActionForm action={publishScrim} submitLabel="Publicar scrim">
@@ -84,17 +81,21 @@ async function PublishForm() {
           defaultValue="BO3"
         />
         <FieldRow>
-          <SelectField
+          <RankSelect
+            id="rango_min_id"
             name="rango_min_id"
             label="Rango buscado: desde"
-            options={rankOptions}
-            defaultValue=""
+            ranks={ranks}
+            edge="min"
+            emptyLabel="Cualquiera"
           />
-          <SelectField
+          <RankSelect
+            id="rango_max_id"
             name="rango_max_id"
             label="Rango buscado: hasta"
-            options={rankOptions}
-            defaultValue=""
+            ranks={ranks}
+            edge="max"
+            emptyLabel="Cualquiera"
           />
         </FieldRow>
       </FormSection>

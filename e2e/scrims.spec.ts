@@ -156,12 +156,14 @@ test("los filtros se aplican al cambiar, el día solo ya elegido", async ({ page
   await expect(page).toHaveURL(/servidor=NA/);
   await expect(page.getByLabel("Servidor")).toBeFocused();
 
-  // Con el teclado, las flechas filtran y el foco se queda en el campo.
+  // Con el teclado, elegir una liga filtra y el foco vuelve al campo.
   const rankFrom = page.getByLabel("Rango promedio: desde");
   await rankFrom.focus();
   await rankFrom.press("ArrowDown");
-  await rankFrom.press("ArrowDown");
-  await expect(page).toHaveURL(/rango_min=[^&]/);
+  await expect(page.getByRole("option", { name: "Hierro" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/rango_min=1(&|$)/);
   await expect(page.getByLabel("Rango promedio: desde")).toBeFocused();
 
   // Moverse por el calendario (otro mes) no filtra; elegir el día, sí.

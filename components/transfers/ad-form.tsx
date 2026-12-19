@@ -2,7 +2,6 @@ import { publishAd, withdrawAd } from "@/app/fichajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormSection } from "@/components/form-section";
-import { SelectField, type Option } from "@/components/form-fields";
 import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +9,8 @@ import { LANGUAGE_CODES, languageName } from "@/lib/profile/details";
 import { type Server } from "@/lib/servers";
 import { TRANSFER_ROLES } from "@/lib/transfers/options";
 import { type getTeamAd } from "@/lib/transfers/queries";
+import { RankSelect } from "@/components/rank-select";
+import type { RankRow } from "@/lib/ranks";
 
 type Ad = Awaited<ReturnType<typeof getTeamAd>>;
 
@@ -27,9 +28,8 @@ export function AdForm({
   ad: Ad;
   servers: Server[];
   teamServers: string[];
-  ranks: { id: number; name: string }[];
+  ranks: (RankRow & { name: string })[];
 }) {
-  const rankOptions: Option[] = [["", "Cualquiera"], ...ranks.map(({ id, name }): Option => [id, name])];
   return (
     <FormSection
       id={`anuncio-${teamId}`}
@@ -55,19 +55,23 @@ export function AdForm({
           selected={ad?.servers ?? teamServers}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
+          <RankSelect
             name="rango_min_id"
             id={`anuncio_${teamId}_rango_min`}
             label="Rango de SoloQ: desde"
-            options={rankOptions}
-            defaultValue={ad?.minRankId ?? ""}
+            ranks={ranks}
+            edge="min"
+            emptyLabel="Cualquiera"
+            defaultValue={ad?.minRankId}
           />
-          <SelectField
+          <RankSelect
             name="rango_max_id"
             id={`anuncio_${teamId}_rango_max`}
             label="Rango de SoloQ: hasta"
-            options={rankOptions}
-            defaultValue={ad?.maxRankId ?? ""}
+            ranks={ranks}
+            edge="max"
+            emptyLabel="Cualquiera"
+            defaultValue={ad?.maxRankId}
           />
         </div>
         <MultiSelect

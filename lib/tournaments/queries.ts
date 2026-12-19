@@ -151,5 +151,5 @@ export async function getRanks() {
     .select("id, liga, division")
     .order("id");
   if (error) fail(error);
-  return data.map((rank) => ({ id: rank.id, name: rankName(rank) }));
+  return data.map((rank) => ({ id: rank.id, league: rank.liga, name: rankName(rank) }));
 }

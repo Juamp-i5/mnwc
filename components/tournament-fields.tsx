@@ -1,9 +1,5 @@
 import { FormSection } from "@/components/form-section";
-import {
-  InputField,
-  SelectField,
-  type Option,
-} from "@/components/form-fields";
+import { InputField, SelectField } from "@/components/form-fields";
 import { DateTimeField } from "@/components/local-time";
 import { PrizePoolFields } from "@/components/prize-pool-fields";
 import { Input } from "@/components/ui/input";
@@ -13,6 +9,7 @@ import { formatHundredths } from "@/lib/tournaments/format";
 import { getRanks, type Tournament } from "@/lib/tournaments/queries";
 import { FormatField } from "@/components/tournament-format/format-field";
 import { MAX_TEAMS, MIN_TEAMS, SCHEDULES } from "@/lib/tournaments/options";
+import { RankSelect } from "@/components/rank-select";
 
 const DEFAULT_CAPACITY = 16;
 
@@ -38,10 +35,6 @@ export async function TournamentFields({
   tournament?: Tournament;
 }) {
   const ranks = await getRanks();
-  const rankOptions: Option[] = [
-    ["", "Sin límite"],
-    ...ranks.map(({ id, name }): Option => [id, name]),
-  ];
 
   return (
     <>
@@ -71,17 +64,23 @@ export async function TournamentFields({
             options={Object.entries(SCHEDULES)}
             defaultValue={tournament?.schedule}
           />
-          <SelectField
+          <RankSelect
+            id="rango_min_id"
             name="rango_min_id"
             label="Rango mínimo"
-            options={rankOptions}
-            defaultValue={tournament?.minRankId ?? ""}
+            ranks={ranks}
+            edge="min"
+            emptyLabel="Sin límite"
+            defaultValue={tournament?.minRankId}
           />
-          <SelectField
+          <RankSelect
+            id="rango_max_id"
             name="rango_max_id"
             label="Rango máximo"
-            options={rankOptions}
-            defaultValue={tournament?.maxRankId ?? ""}
+            ranks={ranks}
+            edge="max"
+            emptyLabel="Sin límite"
+            defaultValue={tournament?.maxRankId}
           />
         </div>
       </Group>

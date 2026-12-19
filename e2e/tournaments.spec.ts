@@ -25,7 +25,9 @@ test("un admin crea, edita, publica y cancela un torneo", async ({
   await page.getByLabel("Descripción").fill("Reglas:\nla primera");
   await page.getByLabel("Formato").selectOption("suizo");
   await page.getByLabel("Horario").selectOption("flexible");
-  await page.getByLabel("Rango mínimo").selectOption({ label: "Oro IV" });
+  // Solo ligas, sin divisiones: «desde Oro» es Oro IV.
+  await page.getByLabel("Rango mínimo").click();
+  await page.getByRole("option", { name: "Oro", exact: true }).click();
   await page.getByLabel("Bolsa (USD)").fill("50.5");
   await page.getByRole("button", { name: "Guardar borrador" }).click();
 
