@@ -38,6 +38,7 @@ import { RankLabel, RankRange } from "@/components/rank-label";
 import { ButtonBone, CardGridSkeleton, FiltersSkeleton, TextLines, TitleBone } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 import { FilterForm } from "@/components/filter-form";
+import { RankSelect } from "@/components/rank-select";
 
 export const metadata: Metadata = {
   title: "Fichajes",
@@ -506,18 +507,24 @@ async function Transfers({ searchParams }: { searchParams: SearchParams }) {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="rango_min">Rango: desde</Label>
-                  <Select id="rango_min" name="rango_min" defaultValue={filters.minRankId ?? ""}>
-                    {rankOptions}
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="rango_max">Hasta</Label>
-                  <Select id="rango_max" name="rango_max" defaultValue={filters.maxRankId ?? ""}>
-                    {rankOptions}
-                  </Select>
-                </div>
+                <RankSelect
+                  id="rango_min"
+                  name="rango_min"
+                  label="Rango: desde"
+                  ranks={ranks}
+                  edge="min"
+                  emptyLabel="Cualquiera"
+                  defaultValue={filters.minRankId}
+                />
+                <RankSelect
+                  id="rango_max"
+                  name="rango_max"
+                  label="Hasta"
+                  ranks={ranks}
+                  edge="max"
+                  emptyLabel="Cualquiera"
+                  defaultValue={filters.maxRankId}
+                />
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3">

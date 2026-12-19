@@ -20,6 +20,7 @@ import { getRanks } from "@/lib/tournaments/queries";
 import { ListSectionSkeleton } from "@/components/page-skeletons";
 import { Deferred } from "@/components/ui/skeleton";
 import { FilterForm } from "@/components/filter-form";
+import { RankSelect } from "@/components/rank-select";
 
 export const metadata: Metadata = {
   title: "Scrims",
@@ -111,16 +112,6 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
     filters.minRankId !== null ||
     filters.maxRankId !== null ||
     filters.day !== null;
-  const rankOptions = [
-    <option key="" value="">
-      Cualquiera
-    </option>,
-    ...ranks.map(({ id, name }) => (
-      <option key={id} value={id}>
-        {name}
-      </option>
-    )),
-  ];
 
   return (
     <section aria-labelledby="disponibles" className="grid gap-3">
@@ -145,26 +136,24 @@ async function AvailableScrims({ searchParams }: { searchParams: SearchParams })
           </Select>
         </div>
         <DateField id="fecha" name="fecha" label="Día" defaultValue={filters.day ?? ""} />
-        <div className="grid gap-2">
-          <Label htmlFor="rango_min">Rango promedio: desde</Label>
-          <Select
-            id="rango_min"
-            name="rango_min"
-            defaultValue={filters.minRankId ?? ""}
-          >
-            {rankOptions}
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="rango_max">Rango promedio: hasta</Label>
-          <Select
-            id="rango_max"
-            name="rango_max"
-            defaultValue={filters.maxRankId ?? ""}
-          >
-            {rankOptions}
-          </Select>
-        </div>
+        <RankSelect
+          id="rango_min"
+          name="rango_min"
+          label="Rango promedio: desde"
+          ranks={ranks}
+          edge="min"
+          emptyLabel="Cualquiera"
+          defaultValue={filters.minRankId}
+        />
+        <RankSelect
+          id="rango_max"
+          name="rango_max"
+          label="Rango promedio: hasta"
+          ranks={ranks}
+          edge="max"
+          emptyLabel="Cualquiera"
+          defaultValue={filters.maxRankId}
+        />
         <div className="flex flex-wrap items-center gap-3">
           {isFiltered && (
             <Link href="/scrims" className="text-sm underline underline-offset-4">
