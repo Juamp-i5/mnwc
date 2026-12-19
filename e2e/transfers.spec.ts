@@ -2,6 +2,7 @@ import { checkAccessibility } from "./accessibility";
 import { expect, test } from "./fixtures";
 import { createTeam } from "./teams";
 import { pick } from "./pick";
+import { chooseOption, iconSelect } from "./icon-select";
 
 test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", async ({
   newPlayer,
@@ -56,12 +57,15 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   await player.page.getByRole("link", { name: "Publicar mi ficha" }).click();
   await expect(player.page).toHaveURL("/fichajes/ficha");
   const listing = player.page.getByRole("region", { name: "Busco equipo" });
-  await listing.getByRole("combobox", { name: "Rol principal" }).selectOption("jungla");
-  await listing.getByRole("combobox", { name: "Segundo rol (opcional)" }).selectOption("top");
+  await chooseOption(listing, "Rol principal", "Jungla");
+  await chooseOption(listing, "Segundo rol (opcional)", "Top");
   await pick(listing, "Servidores donde juegas", "LAN");
   await pick(listing, "Disponibilidad", "Noche");
   await listing.getByRole("button", { name: "Publicar ficha" }).click();
   await expect(listing.getByText("Ficha publicada.")).toBeVisible();
+  // Tras guardar, los roles siguen siendo los guardados.
+  await expect(iconSelect(listing, "Rol principal")).toContainText("Jungla");
+  await expect(iconSelect(listing, "Segundo rol (opcional)")).toContainText("Top");
 
   // Sin sesión, sus detalles muestran sus roles y cuándo juega.
   await visitor.goto("/fichajes?ver=jugadores&rol=jungla");
@@ -69,7 +73,8 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
     .getByRole("button", { name: `Ver detalles de ${player.username}` })
     .click();
   const playerDetails = visitor.getByRole("dialog", { name: "Detalles del jugador" });
-  await expect(playerDetails).toContainText("Jungla, Top");
+  // Cada rol con su ícono, en orden.
+  await expect(playerDetails).toContainText(/Roles\s*Jungla\s*Top/);
   await expect(playerDetails).toContainText("Noche");
   await expect(playerDetails).toContainText("Sin cuenta de Riot vinculada.");
   await visitor.keyboard.press("Escape");
@@ -86,7 +91,7 @@ test("un equipo anuncia, un jugador publica su ficha y el equipo lo invita", asy
   const invite = `Invitar a ${player.username} como Jungla`;
   await card.getByRole("button", { name: invite }).click();
   const dialog = owner.page.getByRole("dialog", { name: invite });
-  await expect(dialog.getByRole("combobox", { name: "Rol de juego" })).toHaveValue("jungla");
+  await expect(iconSelect(dialog, "Rol de juego")).toContainText("Jungla");
   await dialog.getByRole("combobox", { name: "Tipo" }).selectOption("titular");
   await dialog.getByRole("textbox", { name: "Nota (opcional)" }).fill("Vimos tu ficha, ¿te unes?");
   await dialog.getByRole("button", { name: "Enviar invitación" }).click();
@@ -148,7 +153,7 @@ test("un jugador se postula a un rol del anuncio y el equipo lo acepta", async (
   await expect(owner.page).toHaveURL(`${team.path}/editar`);
   const applications = owner.page.getByRole("region", { name: "Postulaciones" });
   await expect(applications).toContainText("Main jungla, juego de noche.");
-  await expect(applications.getByRole("combobox", { name: "Rol de juego" })).toHaveValue("jungla");
+  await expect(iconSelect(applications, "Rol de juego")).toContainText("Jungla");
   await applications.getByRole("combobox", { name: "Tipo" }).selectOption("suplente");
   await applications.getByRole("button", { name: `Aceptar a ${player.username}` }).click();
   await expect(applications).toBeHidden();

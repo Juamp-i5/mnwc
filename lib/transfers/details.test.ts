@@ -115,7 +115,10 @@ describe("toPlayerDetails", () => {
     const details = toPlayerDetails(player);
     expect(details.team).toMatchObject({ name: "Lobos", membership: "Titular · Mid" });
     expect(details.otherTeams).toBe(1);
-    expect(details.roles).toEqual(["Mid", "Top"]);
+    expect(details.roles).toEqual([
+      { role: "mid", name: "Mid" },
+      { role: "top", name: "Top" },
+    ]);
     expect(details.languages).toBe("Español, Inglés");
     expect(details.country).toBe("México");
     expect(details.podiums.map(({ label }) => label)).toEqual([

@@ -11,6 +11,7 @@ import { TRANSFER_ROLES } from "@/lib/transfers/options";
 import { type getTeamAd } from "@/lib/transfers/queries";
 import { RankSelect } from "@/components/rank-select";
 import type { RankRow } from "@/lib/ranks";
+import { roleIcons } from "@/components/role-select";
 
 type Ad = Awaited<ReturnType<typeof getTeamAd>>;
 
@@ -46,6 +47,7 @@ export function AdForm({
           name="roles"
           legend="Roles que buscan"
           options={Object.entries(TRANSFER_ROLES)}
+          icons={roleIcons(TRANSFER_ROLES)}
           selected={ad?.roles}
         />
         <MultiSelect

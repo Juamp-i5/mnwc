@@ -7,6 +7,7 @@ import {
   returnToTab,
 } from "./notifications";
 import { createTeam, invite, type Player } from "./teams";
+import { chooseOption } from "./icon-select";
 
 async function inviteToNewTeam(captain: Player, guest: Player) {
   const team = await createTeam(captain.page);
@@ -111,7 +112,7 @@ test("al volver a la pestaña llegan los nuevos sin perder lo escrito", async ({
   await createTeam(captain.page, name);
   await page.goto("/equipos/crear");
   await page.getByLabel("Nombre del equipo").fill(name);
-  await page.getByLabel("Rol de juego").selectOption("mid");
+  await chooseOption(page, "Rol de juego", "Mid");
   await page.getByRole("button", { name: "Crear equipo" }).click();
   const error = text(page, "Ya existe un equipo con ese nombre.");
   await expect(error).toBeVisible();

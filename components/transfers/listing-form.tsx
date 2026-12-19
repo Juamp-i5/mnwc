@@ -1,7 +1,6 @@
 import { publishListing, withdrawListing } from "@/app/fichajes/actions";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { SelectField, type Option } from "@/components/form-fields";
 import { FormSection } from "@/components/form-section";
 import { MultiSelect } from "@/components/multi-select";
 import { Label } from "@/components/ui/label";
@@ -9,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type Server } from "@/lib/servers";
 import { AVAILABILITY, TRANSFER_ROLES } from "@/lib/transfers/options";
 import { type getMyListing } from "@/lib/transfers/queries";
+import { RoleSelect } from "@/components/role-select";
 
 type Listing = Awaited<ReturnType<typeof getMyListing>>;
 
@@ -16,7 +16,6 @@ const PRIORITIES = ["Rol principal", "Segundo rol (opcional)", "Tercer rol (opci
 
 /** La ficha del jugador en fichajes: publicarla, cambiarla o retirarla. */
 export function ListingForm({ listing, servers }: { listing: Listing; servers: Server[] }) {
-  const roleOptions: Option[] = Object.entries(TRANSFER_ROLES);
   return (
     <FormSection
       id="busco-equipo"
@@ -30,13 +29,14 @@ export function ListingForm({ listing, servers }: { listing: Listing; servers: S
       <ActionForm action={publishListing} submitLabel={listing ? "Guardar ficha" : "Publicar ficha"}>
         <div className="grid gap-4 sm:grid-cols-3">
           {PRIORITIES.map((label, index) => (
-            <SelectField
+            <RoleSelect
               key={label}
               name="roles"
               id={`ficha_rol_${index}`}
               label={label}
-              options={index === 0 ? roleOptions : [["", "Ninguno"], ...roleOptions]}
-              defaultValue={listing?.roles[index] ?? ""}
+              roles={TRANSFER_ROLES}
+              emptyLabel={index === 0 ? undefined : "Ninguno"}
+              defaultValue={listing?.roles[index]}
             />
           ))}
         </div>

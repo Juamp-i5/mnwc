@@ -1,5 +1,6 @@
 "use client";
 
+import { RoleIcon, RoleLabel } from "@/components/role-icon";
 import Link from "next/link";
 import { useId, useRef, useState, useTransition } from "react";
 import { loadPlayerDetails, loadTeamDetails } from "@/app/fichajes/details";
@@ -69,6 +70,10 @@ function TeamView({ team }: { team: TeamDetails }) {
             {team.roster.map((member) => (
               <li key={member.username} className="flex items-center gap-3 px-3 py-2">
                 <Avatar url={member.avatarUrl} username={member.username} size={32} className="size-8" />
+                {/* El rol también va escrito debajo del nombre. */}
+                <span className="flex w-5 shrink-0 justify-center text-muted-foreground">
+                  {member.role && <RoleIcon role={member.role} className="size-5" />}
+                </span>
                 <div className="grid min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
                     {member.nationality && <Flag code={member.nationality} labelled height={11} />}
@@ -114,7 +119,17 @@ function PlayerView({ player }: { player: PlayerDetails }) {
         <Fact label="Servidor principal">{player.server}</Fact>
         <Fact label="Idiomas">{player.languages}</Fact>
         <Fact label="Disponibilidad">{player.availability.join(", ")}</Fact>
-        <Fact label="Roles">{player.roles.join(", ")}</Fact>
+        <Fact label="Roles">
+          {player.roles.length > 0 && (
+            <span className="flex flex-wrap gap-x-2.5 gap-y-1">
+              {player.roles.map(({ role, name }) => (
+                <RoleLabel key={role} role={role}>
+                  {name}
+                </RoleLabel>
+              ))}
+            </span>
+          )}
+        </Fact>
         <Fact label="Equipo">
           {player.team &&
             `${player.team.name} · ${player.team.membership}${player.otherTeams > 0 ? ` (+${player.otherTeams})` : ""}`}

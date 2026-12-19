@@ -15,12 +15,15 @@ export function MultiSelect({
   options,
   selected = [],
   hint,
+  icons,
 }: {
   name: string;
   legend: string;
   options: [value: string, label: string][];
   selected?: string[];
   hint?: string;
+  /** Un ícono por opción para las etiquetas elegidas (decorativo). */
+  icons?: Record<string, React.ReactNode>;
 }) {
   const id = useId();
   const [values, setValues] = useState(() =>
@@ -51,6 +54,11 @@ export function MultiSelect({
             key={value}
             className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary/50 bg-primary/10 py-1 pl-3 pr-1 text-sm"
           >
+            {icons?.[value] && (
+              <span aria-hidden className="text-muted-foreground">
+                {icons[value]}
+              </span>
+            )}
             {labelOf.get(value)}
             <input type="hidden" name={name} value={value} />
             <button

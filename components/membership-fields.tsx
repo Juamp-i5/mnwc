@@ -6,6 +6,7 @@ import {
   type GameRole,
   type RosterType,
 } from "@/lib/teams/schemas";
+import { RoleSelect } from "@/components/role-select";
 
 /** El servidor valida que el rol esté presente salvo en staff. */
 export function MembershipFields({
@@ -40,20 +41,15 @@ export function MembershipFields({
         </Select>
       </div>
       <div className="grid content-start gap-2">
-        <Label htmlFor={roleId}>Rol de juego</Label>
-        <Select
+        <RoleSelect
           id={roleId}
           name="rol_juego"
-          defaultValue={role ?? ""}
-          aria-describedby={`${roleId}-ayuda`}
-        >
-          <option value="">Elige un rol</option>
-          {Object.entries(GAME_ROLES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+          label="Rol de juego"
+          roles={GAME_ROLES}
+          emptyLabel="Elige un rol"
+          defaultValue={role}
+          describedBy={`${roleId}-ayuda`}
+        />
         <p id={`${roleId}-ayuda`} className="text-xs text-muted-foreground">
           Opcional para staff.
         </p>

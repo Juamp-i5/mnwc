@@ -6,7 +6,6 @@ import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
 import { DuoContactInfo } from "@/components/duo/duo-contact";
-import { type Option } from "@/components/form-fields";
 import { LinkedText } from "@/components/linked-text";
 import { RoleIcon } from "@/components/role-icon";
 import { FormSection } from "@/components/form-section";
@@ -40,14 +39,13 @@ import { Deferred } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FilterForm } from "@/components/filter-form";
 import { RankSelect } from "@/components/rank-select";
+import { RoleSelect } from "@/components/role-select";
 
 export const metadata: Metadata = {
   title: "Buscador de duo",
   description:
     "Jugadores de League of Legends que buscan duo para SoloQ, por servidor, rol y rango.",
 };
-
-const ROLE_OPTIONS: Option[] = Object.entries(DUO_ROLES);
 
 /** Un filtro desconocido se ignora. */
 function readFilters(
@@ -387,17 +385,7 @@ async function Duo({ searchParams }: { searchParams: SearchParams }) {
   const userId = session?.profile ? session.userId : undefined;
   const sent = userId ? (await getMyDuo(userId)).sent : [];
   const roleSelect = (id: string, label: string, value?: DuoRole) => (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Select id={id} name={id} defaultValue={value ?? ""}>
-        <option value="">Cualquiera</option>
-        {ROLE_OPTIONS.map(([key, name]) => (
-          <option key={key} value={key}>
-            {name}
-          </option>
-        ))}
-      </Select>
-    </div>
+    <RoleSelect id={id} label={label} roles={DUO_ROLES} emptyLabel="Cualquiera" defaultValue={value} />
   );
 
   return (
